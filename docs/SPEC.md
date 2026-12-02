@@ -1,0 +1,164 @@
+# yield0r spec (v0.1)
+
+Solana yield finder. It reads a wallet, shows what each coin earns now, shows where the same kind
+of coin would earn more, and moves it there with one wallet approval. Every rate shows its risk.
+
+Built for Long Tail (CoinGecko API x Superteam), Trading & Financial Markets track. Build window
+1 to 15 Dec 2026. Judges ask: is it useful next week, does CoinGecko data drive it, does it run
+from the README, does it really use Solana, is the demo clear. Track lens: **are the numbers
+right, and is the risk handled?**
+
+## Rules for everyone working in this repo
+
+1. **Never invent a number, an address or an API fact.** Addresses come from `src/lib/registry.json`
+   or a live API response. If something cannot be fetched, the product says so in plain words.
+2. **Every number carries its source and time.** A rate with no source is a bug.
+3. **yield0r never holds money and never asks for keys.** The user's wallet signs. The server
+   only builds unsigned transactions and relays signed ones.
+4. **No fee of our own.** No platform fee, no referral fee, no extra instruction.
+5. No long dashes (U+2013, U+2014) and no hyphen used as punctuation, in code comments, copy or docs.
+6. British English in copy. Plain words: a reader who has never used DeFi should follow a money line.
+7. No new npm packages. Everything needed is installed. Node is v24.22.1.
+8. Tests are fixed at the cause, never weakened.
+9. The contract files are `src/lib/types.ts`, `src/lib/math.ts`, `src/lib/sprites.json`,
+   `src/lib/registry.json`, `src/lib/server/rpc.ts` and the signature in `src/lib/server/prices.ts`.
+   Do not change them. If one is wrong, say so in your report.
+
+## What CoinGecko data does here (this is the judged part)
+
+| Job | Data | Endpoint |
+|---|---|---|
+| Value every holding in USD | spot prices | `simple/price?ids=` (CoinGecko), fallback GeckoTerminal `simple/networks/solana/token_price/{mints}` |
+| **Measure** staking yield instead of trusting an advertised one | 30 days of hourly prices for the staking coin and for SOL; fit the growth of their ratio | `coins/{id}/market_chart?vs_currency=usd&days=30` |
+| Stablecoin risk | lowest price in 30 days | same chart endpoint |
+| Staking coin risk | deepest fall of the coin against SOL in 30 days | same series |
+| Exit risk | USD sitting in the coin's real trading pools | GeckoTerminal `networks/solana/tokens/{mint}/pools` |
+| Issuer risk | whether the issuer can freeze the coin, how concentrated holders are | GeckoTerminal `networks/solana/tokens/{mint}/info` |
+| Cost of a move in USD | value in minus value out at market price | spot prices |
+
+GeckoTerminal is CoinGecko's on-chain data. Without a key the public GeckoTerminal API is used.
+With `COINGECKO_API_KEY` set, the same calls go to the CoinGecko API (`/onchain/...`). The client
+must support both from day one: the hackathon key arrives later.
+
+## Sources checked live on 3 Dec 2026 (samples saved in `test/fixtures/`)
+
+**DefiLlama** `GET https://yields.llama.fi/pools` (10.9 MB, cache hard). Solana has 4,371 pools.
+Fields: `apy apyBase apyReward apyMean30d apyPct1D apyPct7D chain exposure ilRisk pool poolMeta
+project stablecoin symbol tvlUsd underlyingTokens`. Fixture: `llama-solana-slim.json` (466 pools).
+
+**CoinGecko, no key** `https://api.coingecko.com/api/v3`
+- `simple/price?ids=a,b,c&vs_currencies=usd&include_24hr_change=true`: many ids per call. Works.
+- `simple/token_price/solana?contract_addresses=`: **one address per call** without a key.
+- `coins/{id}/market_chart?vs_currency=usd&days=30`: 721 hourly points. With `&interval=daily`: 31.
+- `coins/solana/contract/{mint}/market_chart`: works for JitoSOL, 404 for receipt coins (jlUSDC).
+- `/onchain/...`: 401 without a key.
+- Public rate limit is low and shared by IP. Space calls 2.5 s apart and cache.
+- Key headers and the pro base URL are NOT verified. Read https://docs.coingecko.com before coding them.
+
+**GeckoTerminal, no key** `https://api.geckoterminal.com/api/v2`
+- `simple/networks/solana/token_price/{mint,mint,...}`: many per call. Works.
+- `networks/solana/tokens/{mint}/info`: `coingecko_coin_id decimals freeze_authority mint_authority
+  gt_score holders{count, distribution_percentage{top_10}} is_honeypot`.
+- `networks/solana/tokens/{mint}/pools`: `reserve_in_usd volume_usd{h24} pool_created_at name`.
+  **Trap:** SOL's top pool by reserve was a fake "MONERO / SOL" pool created the day before,
+  claiming $2.3 billion. Count a pool only when both of its coins are in our registry and it is
+  older than 7 days.
+- Limit about 30 calls a minute.
+
+**Jupiter** `https://lite-api.jup.ag`
+- `GET lend/v1/earn/tokens`: 8 vaults (USDC, SOL, USDT, USDS, USDG, EURC, JupUSD, USDGO).
+  `totalRate supplyRate rewardsRate` are integers in hundredths of a percent (389 = 3.89%).
+  DefiLlama showed 3.96644% for the same vault in the same minute, which equals 3.89% compounded
+  daily (`aprToApy`). So DefiLlama treats the number as a simple yearly rate. Whether Jupiter means
+  it that way is NOT verified: check https://developers.jup.ag/docs/lend/earn/api and state the
+  method in the rate's `source`.
+- `GET lend/v1/earn/positions?users={wallet}`: one row per vault with `shares underlyingAssets
+  underlyingBalance`, zeros when empty.
+- `POST lend/v1/earn/deposit-instructions` and `.../withdraw-instructions` with
+  `{asset, amount, signer}`. **`amount` is in the smallest unit** ("1000000" = 1 USDC). Returns
+  `{instructions:[{programId, accounts:[{pubkey,isSigner,isWritable}], data}]}`, data is base64.
+  One instruction each. Redeem by shares and SOL wrapping are NOT verified.
+- `GET swap/v1/quote?inputMint&outputMint&amount&slippageBps`: `outAmount otherAmountThreshold
+  priceImpactPct routePlan[].swapInfo.label`.
+- `POST swap/v1/swap-instructions {userPublicKey, quoteResponse}`: `computeBudgetInstructions
+  setupInstructions swapInstruction cleanupInstruction otherInstructions addressLookupTableAddresses`.
+- `GET tokens/v2/tag?query=lst`: 162 staking coins with `id symbol decimals liquidity holderCount isVerified`.
+
+**Kamino** `https://api.kamino.finance`
+- `GET v2/kamino-market`: markets. Primary is `7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF`.
+- `GET kamino-market/{market}/reserves/metrics`: 58 reserves. `supplyApy` is a fraction
+  (0.041786 = 4.18%, matches DefiLlama's 4.1806 for the same reserve). `totalSupplyUsd`.
+- `GET kamino-market/{market}/users/{wallet}/obligations`: `[]` when empty. Shape with deposits NOT verified.
+- `POST ktx/klend/deposit-instructions {wallet, market, reserve, amount}`. **`amount` is in whole
+  coins** ("1" = 1 USDC). First deposit returns 9 instructions (it opens the user's account) and
+  `lutsByAddress`. Instructions are `{programAddress, accounts:[{address, role}], data}` with roles
+  like `WRITABLE_SIGNER`, `WRITABLE`.
+- `POST ktx/klend/withdraw-instructions`: 400 `KLEND_OBLIGATION_NOT_FOUND` when the wallet has none.
+- API reference: `https://api.kamino.finance/openapi/json` (610 KB) and `/documentation/json`.
+
+**Solana RPC** default `https://api.mainnet-beta.solana.com` (env `SOLANA_RPC_URL`). The public
+endpoint answers 429 quickly on heavy calls. Use `withBackoff` from `src/lib/server/rpc.ts`.
+
+## Venues (what the board lists)
+
+Built from `registry.json` (25 coins on 3 Dec, generated from live data by `tools/gen-registry.py`).
+
+| Kind | Which | Rate | Can yield0r move you there |
+|---|---|---|---|
+| Jupiter Lend | all 8 Earn vaults | Jupiter's rate, compounded; reward part split out | yes |
+| Kamino Lend | main market reserves with at least $5M supplied and a rate above 0 | Kamino's `supplyApy` | yes |
+| Liquid staking | staking coins in the registry (`isLst`) | **measured** from CoinGecko history | yes, by swapping SOL for the coin |
+| Watch only | up to 15 other Solana single-coin pools on DefiLlama with at least $10M | DefiLlama | no, link out |
+
+Family rule: a suggestion never changes what the user is exposed to. SOL family moves among SOL
+and staking coins. USD family moves among stablecoins, and when the coin itself changes (USDC to
+USDS) the suggestion and the plan say so, because the issuer changes. OTHER moves only to a venue
+for the very same coin.
+
+## Risk flags (each is one sentence with its number and its source)
+
+| Code | Fires when | Level |
+|---|---|---|
+| `reward-share` | rewards are over 30% of the rate | caution |
+| `rate-above-mean` | today's rate is over 1.5 times the 30 day mean and at least 1 point above it | caution |
+| `small-pool` | under $5M deposited; under $1M | caution; danger |
+| `peg-low` | stablecoin's lowest price in 30 days: always shown; under $0.995; under $0.98 | info; caution; danger |
+| `lst-dip` | deepest fall against SOL in 30 days: always shown; over 0.5%; over 2% | info; caution; danger |
+| `thin-exit` | USD in the coin's real pools: always shown for staking coins; under $1M | info; caution |
+| `can-freeze` | the issuer holds a freeze key | info |
+| `not-checked` | a check could not run because its data was missing | info |
+
+Thresholds are ours and are stated in the README as such.
+
+## API (all under `src/app/api`, all `GET`/`POST` JSON, shapes in `src/lib/types.ts`)
+
+- `GET /api/yields` -> `YieldsResponse`. Never waits more than 8 s: slow measurements arrive on a
+  later call and the venue carries `not-checked` until then.
+- `GET /api/portfolio?address=` -> `Portfolio`. 400 with `{error}` for a bad address.
+- `POST /api/move/plan` body `MoveRequest` -> `MovePlan` (200 even when `ok` is false).
+- `POST /api/move/send` body `SendRequest` -> `SendResponse`.
+- `GET /api/move/status?signature=&lastValidBlockHeight=` -> `StatusResponse`.
+
+## A move
+
+1. Leave the source: Jupiter Lend withdraw, Kamino withdraw, or nothing (wallet, staking coin).
+2. Swap through Jupiter if the coin changes.
+3. Enter the destination: Jupiter Lend deposit, Kamino deposit, or nothing (staking coin, wallet).
+
+- One transaction when it fits (1,232 bytes). Otherwise two: [leave + swap] then [enter]. The
+  wallet is asked once (`signAllTransactions`) and they are sent in order, each after the one
+  before is confirmed. If the second fails the money is in the user's wallet as the destination
+  coin, and the screen says exactly that.
+- After a swap the deposit uses the guaranteed minimum. Any surplus stays in the wallet as change.
+- Moving native SOL with "max" leaves 0.02 SOL for fees.
+- Every plan is simulated on mainnet before the user sees it. A plan that fails simulation is
+  shown as failed with the reason. It is never offered for signing.
+- Top level instructions must belong to an allowlist of programs. The wallet must be the only signer.
+- The plan shows: steps, amount in, expected and minimum out, price impact, network fee, rent,
+  swap loss in USD, and the payback time from `breakEven`.
+- A pasted address (no wallet) gets the same plan and simulation, marked **practice run**. It cannot sign.
+
+## Not in v0.1 (listed on the site in the under construction strip)
+
+Borrowing and leveraged positions. Liquidity pool positions. Kamino vaults. Claiming rewards.
+More protocols. Automatic rebalancing. A phone wallet deep link.

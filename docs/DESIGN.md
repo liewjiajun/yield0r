@@ -1,0 +1,141 @@
+# yield0r design system
+
+Design read: a money tool for crypto users and hackathon judges, dressed as a 1997 personal homepage,
+built with plain CSS, a pixel font and stepped animation, under rules strict enough to check by script.
+
+Dials (taste skill): variance 6, motion 7, density 6.
+
+## The one idea
+
+**Every 90s gimmick carries a real fact.** Nothing on the page is decoration only.
+
+| Gimmick | Its job |
+|---|---|
+| Scrolling marquee (one, at the top) | Live ticker of the top rates |
+| Hit counter digits | Odometer for real numbers: the best rate now, and what the wallet earns per year |
+| Blinking NEW badge | A venue whose rate rose in the last 24 hours (real data) |
+| Under construction strip | The honest list of what is not built yet |
+| Windows 95 dialog box | The confirmation for a move, and every error |
+| Chunky progress bar | Which transaction of the move has landed |
+| Spinning coin | The zero in the name, and the loading and success mascot |
+| Visited link colour | Not used. Links have one colour per ground. |
+
+If a gimmick cannot be given a job, it does not ship. No fake hit counter, no guestbook, no sound,
+no cursor trail, no custom cursor.
+
+## Rules a script checks (`python3 tools/lint-design.py`)
+
+1. **16 colours.** Every colour in CSS, TSX and every PNG is one of the 16 below. All are from the
+   216 colour web-safe set.
+2. **No curves.** `border-radius` is never set. Corners are square everywhere.
+3. **Nothing eases.** Every `animation` and `transition` uses `steps()`. Frame times and fixed
+   durations are 125, 250, 500 or 1000 ms only. A sprite strip runs for frames times its frame
+   time, set through a CSS variable.
+4. **Even pixels.** Every `px` length is even. Spacing is a multiple of 4.
+5. **No long dashes** (U+2013, U+2014) anywhere in `src`.
+6. **No gradients, shadows or filters in CSS.** A gradient is a dithered PNG tile. Depth is a bevel.
+
+## Palette (one job each)
+
+| Token | Hex | Job |
+|---|---|---|
+| `--navy` | `#000033` | Page ground. Text on light surfaces. Stands in for black. |
+| `--deep` | `#000066` | Wells and table stripes on the dark ground |
+| `--royal` | `#000099` | Title bars, the primary button |
+| `--link` | `#0000CC` | Links on grey panels |
+| `--cyan` | `#00CCFF` | Links and anything clickable on the dark ground |
+| `--lime` | `#00FF66` | Every rate (a percent) on the dark ground. Nothing else is lime. |
+| `--green` | `#006600` | Every rate on grey panels |
+| `--sun` | `#FFCC00` | Money amounts, coins, the caution level |
+| `--hot` | `#FF0099` | The webmaster's voice: page headings and badges. Never on a money fact. |
+| `--red` | `#FF3333` | Danger level on the dark ground |
+| `--blood` | `#990000` | Danger level on grey panels |
+| `--paper` | `#FFFFCC` | Body text on the dark ground |
+| `--grey` | `#CCCCCC` | Panel face: windows, buttons, table headers |
+| `--white` | `#FFFFFF` | Bevel highlight only |
+| `--shade` | `#666666` | Bevel shadow only |
+| `--coal` | `#333333` | Bevel dark edge, secondary text on grey |
+
+Text pairs that pass WCAG AA (checked by hand, the lane re-checks by script): paper, cyan, lime,
+sun, hot and red on navy; navy, coal, green, link and blood on grey; paper on royal; navy on sun,
+lime and hot. White text on hot fails: use navy.
+
+One theme, locked. No light mode: the look is the brief.
+
+## Type (three faces, three jobs)
+
+| Face | Job |
+|---|---|
+| Pixelify Sans (self-hosted from `@fontsource/pixelify-sans`, 400 and 700) | Headings, buttons, title bars, badges, labels |
+| Times New Roman stack (`"Times New Roman", Times, serif`) | Paragraphs. It is the 1997 browser default, which is why a serif is right here. |
+| Courier New stack (`"Courier New", Courier, monospace`) | Every number and every address, so columns line up |
+
+Sizes: 16, 18 (body), 24, 32, 48. Check in a screenshot that one font pixel of Pixelify Sans is a
+whole number of CSS pixels at each size used; drop a size that blurs.
+
+## Shape and surface
+
+- **Art pixel = 2 CSS px.** Sprites are drawn small and shown at exactly 2x, 4x or 8x with
+  `image-rendering: pixelated`. Never a fraction.
+- **One bevel.** Raised: 2px border, white on top and left, shade on bottom and right, with a 2px
+  coal outer edge on bottom and right. Sunken (wells, inputs, pressed buttons): the same, swapped.
+- **Windows.** Grey face, raised bevel, a royal title bar with paper text in Pixelify Sans, and a
+  square close box. Used for the wallet box, the move dialog and errors.
+- **Ground.** Navy with the `stars` tile. Content sits in one centred column, 960px at most,
+  16px gutters on a phone.
+- **Focus.** A 2px dotted outline in paper (on dark) or navy (on grey), 2px offset. Always visible.
+- **Press.** A pressed button swaps to the sunken bevel and its label moves 2px down and right.
+  No easing.
+
+## Motion
+
+Low frame counts and stepped timing are the "poorly made" part. The geometry stays exact.
+
+| Motion | Spec | Why it moves |
+|---|---|---|
+| Marquee | Jumps 4px every 125 ms. Pauses on hover and focus. One per page. | Live rates |
+| Blink | 1 Hz, `steps(1)`. Only on NEW and on the one thing the user must do next. | Attention |
+| Sprites | Frame swap with `steps(n)` on `background-position` | Identity, loading |
+| Odometer | Digits roll in 4 steps over 500 ms when the number changes | A number changed |
+| Progress bar | One 16px block appears per stage, no slide | A transaction landed |
+
+`prefers-reduced-motion: reduce` stops everything: sprites show frame 1, the marquee becomes a
+still line. A visible **Stop animations** button does the same and remembers the choice
+(WCAG 2.2.2). Animate only `transform`, `opacity`, `background-position` and `visibility`.
+
+## Sprites
+
+The contract is `src/lib/sprites.json` (name, width, height, frames, ms). Files are horizontal
+strips at `public/px/<name>.png`. Colours: the 16 above plus transparent. No anti-aliasing.
+Token logos from outside are drawn through a 16x16 canvas and shown at 32px pixelated, so they
+join the system (`PixelIcon`).
+
+Risk levels are typographic, in Pixelify Sans inside a small bevel box: `i` (info, cyan or link),
+`!` (caution, navy on sun), `X` (danger, paper on red or blood). Always followed by the sentence.
+
+## Words
+
+- **Jokes live in the chrome. Money lines are plain.** Headings, the marquee frame and badges may
+  sound like a 1997 homepage. Amounts, rates, risks, costs, confirmations and errors are plain,
+  exact English with the number in the sentence.
+- No leetspeak beyond the name. No "elevate", "seamless", "unleash".
+- No long dashes. No hyphen used as punctuation. Sentence case. Short sentences.
+- A rate always says where it came from and when. A risk is always a sentence, never only a colour.
+- Buttons name the action: "Move it", "Approve in wallet", "Look at this wallet", "Cancel".
+
+## Layout
+
+- Desktop: header (wordmark, one line of what it does, odometer), marquee, then two stacked
+  windows: **Your wallet** and **Top rates**. Then how a move works, the under construction strip,
+  and the footer with data credits.
+- Phone (390px wide): one column. Tables become two-line rows: name and rate on the first line,
+  the rest under it. Nothing scrolls sideways except the marquee. Tap targets are 44px or taller.
+- Data credit sits next to the data it covers: "Prices by CoinGecko", "Pool data by GeckoTerminal",
+  each a link. Text credit only: do not redraw their logos.
+
+## Taste skill rules we override on purpose, and why
+
+Marquee, blink, serif body, pure white (bevel highlight only), many colours, single theme. The
+brief asks for 1997. Everything else in the skill stands: no long dashes, no fake numbers, no
+filler verbs, hero fits the first screen, one label per action, full loading, empty and error
+states, AA contrast, reduced motion.

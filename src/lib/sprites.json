@@ -1,0 +1,19 @@
+{
+  "_note": "Contract between the pixel lane and the interface. Horizontal strips at public/px/<name>.png. w and h are one frame in art pixels. Shown at 2x unless a component says 4x or 8x. ms is the time for one frame.",
+  "wordmark":  { "w": 64, "h": 16, "frames": 6, "ms": 125, "alt": "yield0r", "about": "The name in a hand-made 7 pixel tall bitmap letter set. The zero is the spinning coin." },
+  "coin":      { "w": 16, "h": 16, "frames": 6, "ms": 125, "alt": "", "about": "Spinning coin. Loading and success mascot. Also shown at 4x." },
+  "stars":     { "w": 64, "h": 64, "frames": 2, "ms": 1000, "alt": "", "about": "Page ground tile. Navy with a few stars in paper, cyan and sun. Frame 2 moves the twinkle." },
+  "titlebar":  { "w": 64, "h": 2,  "frames": 1, "ms": 0, "alt": "", "about": "Title bar fill: royal to link, ordered dither, tiles sideways." },
+  "rule":      { "w": 64, "h": 4,  "frames": 1, "ms": 0, "alt": "", "about": "Divider: hot to sun, ordered dither, tiles sideways." },
+  "hazard":    { "w": 16, "h": 16, "frames": 1, "ms": 0, "alt": "", "about": "Diagonal sun and navy stripes. Under construction strip tile." },
+  "sign":      { "w": 32, "h": 32, "frames": 2, "ms": 500, "alt": "Under construction", "about": "Roadworks sign with a lamp that flashes on frame 2." },
+  "new":       { "w": 32, "h": 16, "frames": 2, "ms": 500, "alt": "New", "about": "NEW burst. Frame 2 swaps sun and hot." },
+  "hourglass": { "w": 16, "h": 16, "frames": 4, "ms": 250, "alt": "Working", "about": "Sand runs down, then it turns." },
+  "arrow":     { "w": 16, "h": 16, "frames": 2, "ms": 250, "alt": "", "about": "Arrow pointing right that nudges 2 art pixels on frame 2." },
+  "ok":        { "w": 16, "h": 16, "frames": 1, "ms": 0, "alt": "Done", "about": "Tick." },
+  "bad":       { "w": 16, "h": 16, "frames": 1, "ms": 0, "alt": "Failed", "about": "Cross." },
+  "step-out":  { "w": 16, "h": 16, "frames": 1, "ms": 0, "alt": "Take out", "about": "Arrow leaving a box." },
+  "step-swap": { "w": 16, "h": 16, "frames": 1, "ms": 0, "alt": "Swap", "about": "Two arrows, one each way." },
+  "step-in":   { "w": 16, "h": 16, "frames": 1, "ms": 0, "alt": "Put in", "about": "Arrow entering a box." },
+  "block":     { "w": 8,  "h": 12, "frames": 1, "ms": 0, "alt": "", "about": "One progress bar block in royal with a 1 pixel link highlight." }
+}

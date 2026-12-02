@@ -1,0 +1,1 @@
+{"statusCode":400,"message":"Vanilla type Kamino Lend obligation does not exist for wallet 11111111111111111111111111111111. It must first be created by using a /deposit transaction","error":"Bad Request","code":"KLEND_OBLIGATION_NOT_FOUND"}

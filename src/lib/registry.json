@@ -1,0 +1,317 @@
+{
+  "generatedAt": "2026-12-02T19:01:12Z",
+  "wsol": "So11111111111111111111111111111111111111112",
+  "kaminoMainMarket": "7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF",
+  "tokens": [
+    {
+      "mint": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+      "symbol": "cbBTC",
+      "name": "Coinbase Wrapped BTC",
+      "decimals": 8,
+      "seenIn": [
+        "kamino-lend"
+      ],
+      "coingeckoId": "coinbase-wrapped-btc",
+      "family": "OTHER",
+      "isLst": false
+    },
+    {
+      "mint": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+      "symbol": "EURC",
+      "name": "EURC",
+      "decimals": 6,
+      "seenIn": [
+        "jupiter-lend"
+      ],
+      "coingeckoId": "euro-coin",
+      "family": "OTHER",
+      "isLst": false
+    },
+    {
+      "mint": "3orqhCKM5admbcHkHQhRAEKbXhUT5VPgsQqz7fBa6QdF",
+      "symbol": "fBTC",
+      "name": "Fire Bitcoin",
+      "decimals": 8,
+      "seenIn": [
+        "kamino-lend"
+      ],
+      "coingeckoId": "ignition-fbtc",
+      "family": "OTHER",
+      "isLst": false
+    },
+    {
+      "mint": "CtzPWv73Sn1dMGVU3ZtLv9yWSyUAanBni19YWDaznnkn",
+      "symbol": "xBTC",
+      "name": "OKX Wrapped BTC",
+      "decimals": 8,
+      "seenIn": [
+        "kamino-lend"
+      ],
+      "coingeckoId": "okx-wrapped-btc",
+      "family": "OTHER",
+      "isLst": false
+    },
+    {
+      "mint": "BNso1VUJnh4zcfpZa6986Ea66P6TCp59hvtNJ8b1X85",
+      "symbol": "BNSOL",
+      "name": "Binance Staked SOL",
+      "decimals": 9,
+      "seenIn": [
+        "lst"
+      ],
+      "coingeckoId": "binance-staked-sol",
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1",
+      "symbol": "bSOL",
+      "name": "BlazeStake Staked SOL (bSOL)",
+      "decimals": 9,
+      "seenIn": [
+        "kamino-lend"
+      ],
+      "coingeckoId": "blazestake-staked-sol",
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "sctmB7GPi5L2Q5G9tUSzXvhZ4YiDMEGcRov9KfArQpx",
+      "symbol": "dfdvSOL",
+      "name": "DeFi Development Corp Staked SOL",
+      "decimals": 9,
+      "seenIn": [
+        "lst",
+        "kamino-lend"
+      ],
+      "coingeckoId": "dfdv-staked-sol",
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "Dso1bDeDjCQxTrWHqUUi63oBvV7Mdm6WaobLbQ7gnPQ",
+      "symbol": "dSOL",
+      "name": "Drift Staked SOL",
+      "decimals": 9,
+      "seenIn": [
+        "lst",
+        "kamino-lend"
+      ],
+      "coingeckoId": "drift-staked-sol",
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "DYNoyS3x5qgbccZg7RPXagm4xQzfnm5iwd9o8pMyJtdE",
+      "symbol": "dynoSOL",
+      "name": "dynoSOL",
+      "decimals": 9,
+      "seenIn": [
+        "lst"
+      ],
+      "coingeckoId": null,
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "cPQPBN7WubB3zyQDpzTK2ormx1BMdAym9xkrYUJsctm",
+      "symbol": "fwdSOL",
+      "name": "Forward Industries Staked SOL",
+      "decimals": 9,
+      "seenIn": [
+        "lst"
+      ],
+      "coingeckoId": null,
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A",
+      "symbol": "hSOL",
+      "name": "Helius Staked SOL",
+      "decimals": 9,
+      "seenIn": [
+        "kamino-lend"
+      ],
+      "coingeckoId": "helius-staked-sol",
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "5oVNBeEEQvYi1cX3ir8Dx5n1P7pdxydbGF2X4TxVusJm",
+      "symbol": "INF",
+      "name": "Infinity",
+      "decimals": 9,
+      "seenIn": [
+        "lst"
+      ],
+      "coingeckoId": "socean-staked-sol",
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+      "symbol": "JitoSOL",
+      "name": "Jito Staked SOL",
+      "decimals": 9,
+      "seenIn": [
+        "lst",
+        "kamino-lend"
+      ],
+      "coingeckoId": "jito-staked-sol",
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v",
+      "symbol": "JupSOL",
+      "name": "Jupiter Staked SOL",
+      "decimals": 9,
+      "seenIn": [
+        "lst",
+        "kamino-lend"
+      ],
+      "coingeckoId": "jupiter-staked-sol",
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
+      "symbol": "mSOL",
+      "name": "Marinade staked SOL (mSOL)",
+      "decimals": 9,
+      "seenIn": [
+        "lst",
+        "kamino-lend"
+      ],
+      "coingeckoId": "msol",
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "sctmAy9zFfZznZUWxEMgGtF6PHZ3gwoiCGcfwRua1AZ",
+      "symbol": "sctmSOL",
+      "name": "Sanctum Staked SOL",
+      "decimals": 9,
+      "seenIn": [
+        "lst"
+      ],
+      "coingeckoId": null,
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "So11111111111111111111111111111111111111112",
+      "symbol": "SOL",
+      "name": "Solana",
+      "decimals": 9,
+      "seenIn": [
+        "native",
+        "jupiter-lend",
+        "kamino-lend"
+      ],
+      "coingeckoId": "wrapped-solana",
+      "family": "SOL",
+      "isLst": false
+    },
+    {
+      "mint": "vSoLxydx6akxyMD9XEcPvGYNGq6Nn66oqVb3UkGkei7",
+      "symbol": "vSOL",
+      "name": "The Vault",
+      "decimals": 9,
+      "seenIn": [
+        "kamino-lend"
+      ],
+      "coingeckoId": "the-vault-staked-sol",
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD",
+      "symbol": "JupUSD",
+      "name": "Jupiter USD",
+      "decimals": 6,
+      "seenIn": [
+        "jupiter-lend"
+      ],
+      "coingeckoId": "jupusd",
+      "family": "USD",
+      "isLst": false
+    },
+    {
+      "mint": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+      "symbol": "PYUSD",
+      "name": "PayPal USD",
+      "decimals": 6,
+      "seenIn": [
+        "kamino-lend"
+      ],
+      "coingeckoId": "paypal-usd",
+      "family": "USD",
+      "isLst": false
+    },
+    {
+      "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6,
+      "seenIn": [
+        "jupiter-lend",
+        "kamino-lend"
+      ],
+      "coingeckoId": "usd-coin",
+      "family": "USD",
+      "isLst": false
+    },
+    {
+      "mint": "2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH",
+      "symbol": "USDG",
+      "name": "Global Dollar",
+      "decimals": 6,
+      "seenIn": [
+        "jupiter-lend",
+        "kamino-lend"
+      ],
+      "coingeckoId": "global-dollar",
+      "family": "USD",
+      "isLst": false
+    },
+    {
+      "mint": "72puLt71H93Z9CzHuBRTwFpL4TG3WZUhnoCC7p8gxigu",
+      "symbol": "USDGO",
+      "name": "USDGO",
+      "decimals": 6,
+      "seenIn": [
+        "jupiter-lend"
+      ],
+      "coingeckoId": "usdgo",
+      "family": "USD",
+      "isLst": false
+    },
+    {
+      "mint": "USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA",
+      "symbol": "USDS",
+      "name": "USDS",
+      "decimals": 6,
+      "seenIn": [
+        "jupiter-lend"
+      ],
+      "coingeckoId": "usds",
+      "family": "USD",
+      "isLst": false
+    },
+    {
+      "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+      "symbol": "USDT",
+      "name": "USDT",
+      "decimals": 6,
+      "seenIn": [
+        "jupiter-lend",
+        "kamino-lend"
+      ],
+      "coingeckoId": "tether",
+      "family": "USD",
+      "isLst": false
+    }
+  ]
+}
