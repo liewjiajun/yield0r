@@ -461,6 +461,12 @@ input {
   flex: none;
 }
 
+/* The moving strip is wider than 1280px. iPhone Safari paints a wide moving layer in tiles and can
+   leave parts of it blank, so each item gets a small layer of its own. Not yet checked on an iPhone. */
+.marquee-inner > * {
+  will-change: transform;
+}
+
 .marquee-inner {
   display: flex;
   align-items: center;

@@ -21,7 +21,7 @@ export function sortFlags(flags: RiskFlag[]): RiskFlag[] {
 
 /** Every flag as a sentence with its source, worst first. */
 export function RiskList({ flags, className }: { flags: RiskFlag[]; className?: string }) {
-  if (flags.length === 0) return <p className={`risks-none ${className ?? ""}`}>No risk checks fired for this one.</p>;
+  if (flags.length === 0) return <p className={`risks-none ${className ?? ""}`}>None of yield0r's checks raised a flag here. That is not the same as no risk.</p>;
   return (
     <ul className={`risks ${className ?? ""}`}>
       {sortFlags(flags).map((f) => (
