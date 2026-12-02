@@ -1,36 +1,136 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# yield0r
 
-## Getting Started
+Find where your Solana coins earn more, and move them with one wallet approval.
 
-First, run the development server:
+yield0r reads a wallet, shows what each coin earns where it sits, lists better places for the
+same kind of coin, and builds the move: take it out, swap if the coin changes, put it in. Every
+rate names its source and carries its risks as plain sentences. yield0r never holds money and
+never sees keys. The wallet signs every move.
+
+Built for the Long Tail hackathon (CoinGecko API and Superteam), Trading and Financial Markets
+track. All of the code in this repository was written from 3 December 2026.
+
+## Status on 3 December 2026
+
+Working and checked:
+
+- The rates list: 46 places on the day of writing (8 Jupiter Lend vaults, 13 Kamino Lend
+  reserves, 10 liquid staking coins, 15 others to compare against).
+- A wallet view for any address: holdings, yearly earnings, and up to three better places for
+  each coin.
+- A move plan for each suggestion, built as unsigned Solana transactions and test-run on
+  mainnet before it is shown.
+
+Not yet proven:
+
+- **No real wallet has signed a yield0r move.** Every move so far was built and test-run on
+  mainnet with Solana's simulation, which signs and sends nothing. Connecting a wallet in the
+  browser and signing is wired but untested.
+- **The CoinGecko key path has not been run.** No key was available yet, so everything was
+  tested on the public CoinGecko and GeckoTerminal endpoints.
+- Five of the ten staking coins show "Not measured" today, each with the reason (see below).
+
+## Run it
+
+Needs Node 24 (built and tested on v24.22.1).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local      # optional: add a CoinGecko key and a private Solana RPC
+npm run dev                     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Without a key yield0r uses the public endpoints, which are slow and rate limited: the first
+load of the rates takes a few seconds, and staking rates fill in over the next minutes as 30
+days of price history arrive for each coin. The public Solana RPC also refuses bursts, so a
+private `SOLANA_RPC_URL` is strongly advised for real use.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`/lab` shows every screen state on sample data, with each number labelled as a sample.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Checks:
 
-## Learn More
+```bash
+npm test                        # unit tests, on saved API samples in test/fixtures
+npm run typecheck
+npm run lint
+python3 tools/lint-design.py    # the design rules in docs/DESIGN.md (needs Pillow)
+LIVE=1 npx vitest run test/live # against the real sources. Simulation only, nothing is signed or sent
+```
 
-To learn more about Next.js, take a look at the following resources:
+## How the CoinGecko API is used
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+CoinGecko data does three jobs here. Without it there would be no measured staking rates, no
+coin risks and no dollar values.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. **Staking rates are measured, not copied.** For each liquid staking coin yield0r fetches 30
+   days of hourly prices for the coin and for SOL (`/coins/{id}/market_chart`), divides one by
+   the other, takes each day's median, and fits the yearly growth of that ratio. A staking coin
+   is worth a little more SOL every day, and that slope is the staking yield. A rate is shown
+   only when the fit is clean (r2 of 0.90 or more) and lands between 4% and 11% a year.
+   Otherwise the coin shows "Not measured" with the reason, and is never ranked or suggested.
+2. **Risk comes from the same history.** For a stablecoin: its lowest price in 30 days. For a
+   staking coin: its deepest fall against SOL in 30 days.
+3. **Prices** for every holding and every cost come from `/simple/price`. A price CoinGecko
+   last updated more than 6 hours ago is not used.
 
-## Deploy on Vercel
+On-chain data comes from GeckoTerminal (CoinGecko's on-chain API):
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `/networks/solana/tokens/{mint}/pools`: how much money sits in trading pools for a coin, which
+  is how easily it can be sold. A pool counts only when it is over a week old and both of its
+  coins are on yield0r's list. That rule exists because on 1 December a day old pool claimed
+  $2.3 billion against SOL.
+- `/networks/solana/tokens/{mint}/info`: whether the issuer can freeze the coin, and how much of
+  it the ten largest wallets hold.
+- `/simple/networks/solana/token_price/{mints}`: a price when CoinGecko has none.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+With `COINGECKO_API_KEY` set, the GeckoTerminal calls go to CoinGecko's `/onchain` paths with
+the key instead. Credits are shown beside the data, as text links, following CoinGecko's
+attribution guide.
+
+Other sources: Jupiter Lend and Kamino Lend give their own rates and build their own deposit
+and withdrawal instructions. DefiLlama gives 30 day averages, daily changes and the
+compare-only rows.
+
+## How Solana is used
+
+- **Reads.** A wallet's SOL and token balances (Token and Token-2022) come from a Solana RPC.
+  Positions come from Jupiter Lend and Kamino.
+- **Builds.** A move becomes one version 0 transaction when it fits in 1,232 bytes, otherwise
+  two. The instructions come from Jupiter Lend, Jupiter's swap and Kamino Lend, packed with
+  their address lookup tables.
+- **Guards.** Before a plan is returned, every instruction must call a program on a short
+  allowlist, the wallet must be the only signer and the fee payer, and Solana's own programs may
+  only wrap SOL and open the wallet's own accounts. A token transfer or an approval is refused.
+- **Tests.** Every plan is simulated on mainnet. A plan that fails is shown with the reason and
+  is never offered for signing.
+- **Signs and sends.** The wallet signs once (`signAllTransactions`). The server relays the
+  signed transactions in order and reports when each lands. It never signs.
+
+## Risk flags
+
+Each is one sentence with its number and its source. The thresholds are yield0r's own choices.
+
+| Flag | Caution | Danger |
+|---|---|---|
+| Rewards as a share of the rate | over 30% | |
+| Today's rate against its 30 day average | over 1.5 times and 1 point above | |
+| Money deposited | under $5M | under $1M |
+| Stablecoin lowest price in 30 days | under $0.995 | under $0.98 |
+| Staking coin deepest fall against SOL in 30 days | over 0.5% | over 2% |
+| Money in trading pools | under $1M | |
+
+A place with a danger flag is never suggested.
+
+## Not built yet
+
+Borrowing and leveraged positions. Liquidity pool positions. Kamino vaults. Claiming rewards.
+More protocols. Automatic rebalancing. A phone wallet deep link.
+
+## Layout
+
+- `docs/SPEC.md`: what it does and what was checked against each source.
+- `docs/DESIGN.md`: the design rules. One 16 colour palette, square corners, stepped animation.
+- `src/lib/server`: rates, prices, risk, wallets. `src/lib/server/move`: the move engine.
+- `src/components`, `src/app`: the interface. `tools/pixels`: every picture, drawn by code.
+
+Rates change. A higher rate usually means more risk. This is not financial advice.

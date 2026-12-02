@@ -66,12 +66,13 @@ One theme, locked. No light mode: the look is the brief.
 
 | Face | Job |
 |---|---|
-| Pixelify Sans (self-hosted from `@fontsource/pixelify-sans`, 400 and 700) | Headings, buttons, title bars, badges, labels |
+| Pixelify Sans (self-hosted from `@fontsource/pixelify-sans`, weight 400 only) | Headings, buttons, title bars, badges, labels |
 | Times New Roman stack (`"Times New Roman", Times, serif`) | Paragraphs. It is the 1997 browser default, which is why a serif is right here. |
 | Courier New stack (`"Courier New", Courier, monospace`) | Every number and every address, so columns line up |
 
-Sizes: 16, 18 (body), 24, 32, 48. Check in a screenshot that one font pixel of Pixelify Sans is a
-whole number of CSS pixels at each size used; drop a size that blurs.
+Pixelify Sans is used at 22px and 44px only. The font is drawn on a grid of 11 units to the em, so
+one font pixel is 2 CSS px at 22 and 4 CSS px at 44, the same as one art pixel at 2x and 4x. Every
+other size blurs. Times and Courier use 16 and 18 (body).
 
 ## Shape and surface
 

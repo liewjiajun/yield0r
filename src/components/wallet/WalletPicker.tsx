@@ -1,0 +1,95 @@
+"use client";
+
+import { useId, useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/Button";
+import { Well } from "@/components/ui/Well";
+import { PixelIcon } from "@/components/ui/PixelIcon";
+
+export interface WalletChoice {
+  name: string;
+  icon: string;
+}
+
+interface Props {
+  wallets: WalletChoice[];
+  connecting: string | null;
+  onConnect: (name: string) => void;
+  onPaste: (address: string) => void;
+  error?: string | null;
+}
+
+const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+/** Wallets found in this browser, each with "Connect", and a box to paste any address to look at. */
+export function WalletPicker({ wallets, connecting, onConnect, onPaste, error }: Props) {
+  const id = useId();
+  const [text, setText] = useState("");
+  const [bad, setBad] = useState<string | null>(null);
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const a = text.trim();
+    if (!BASE58.test(a)) {
+      setBad("That does not look like a Solana address. It should be 32 to 44 letters and numbers.");
+      return;
+    }
+    setBad(null);
+    onPaste(a);
+  }
+
+  return (
+    <div className="picker">
+      <div className="picker-wallets">
+        <h3 className="sub-h">Connect a wallet</h3>
+        {wallets.length === 0 ? (
+          <Well role="status">
+            No Solana wallet was found in this browser. Phantom, Solflare and Backpack appear here once installed. You can
+            still paste an address below to see what it could earn.
+          </Well>
+        ) : (
+          <ul className="wallet-list">
+            {wallets.map((w) => (
+              <li key={w.name} className="wallet-row">
+                <PixelIcon src={w.icon} symbol={w.name} />
+                <span className="wallet-name">{w.name}</span>
+                <Button onClick={() => onConnect(w.name)} disabled={connecting !== null}>
+                  {connecting === w.name ? "Connecting..." : "Connect"}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {error ? (
+          <Well role="alert" className="state">
+            {error}
+          </Well>
+        ) : null}
+      </div>
+      <form className="picker-paste" onSubmit={submit} noValidate>
+        <h3 className="sub-h">
+          <label htmlFor={`${id}-a`}>Or paste any address</label>
+        </h3>
+        <p className="muted" id={`${id}-h`}>
+          Watch only. Every plan for it is a practice run, because only the owner&apos;s wallet can sign.
+        </p>
+        <input
+          id={`${id}-a`}
+          className="field sunken num"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+          aria-describedby={bad ? `${id}-h ${id}-e` : `${id}-h`}
+          aria-invalid={bad ? true : undefined}
+          placeholder="Solana address"
+        />
+        {bad ? (
+          <p className="field-err" id={`${id}-e`} role="alert">
+            {bad}
+          </p>
+        ) : null}
+        <Button type="submit">Look at this wallet</Button>
+      </form>
+    </div>
+  );
+}

@@ -28,8 +28,8 @@ right, and is the risk handled?**
 
 | Job | Data | Endpoint |
 |---|---|---|
-| Value every holding in USD | spot prices | `simple/price?ids=` (CoinGecko), fallback GeckoTerminal `simple/networks/solana/token_price/{mints}` |
-| **Measure** staking yield instead of trusting an advertised one | 30 days of hourly prices for the staking coin and for SOL; fit the growth of their ratio | `coins/{id}/market_chart?vs_currency=usd&days=30` |
+| Value every holding in USD | spot prices. A CoinGecko price last updated over 6 hours ago is not used | `simple/price?ids=` (CoinGecko), fallback GeckoTerminal `simple/networks/solana/token_price/{mints}` |
+| **Measure** staking yield instead of trusting an advertised one | 30 days of hourly prices for the staking coin and for SOL; divide them, take each day's median, fit the growth. Used only when r2 is 0.90 or more and the result is between 4% and 11% a year | `coins/{id}/market_chart?vs_currency=usd&days=30` |
 | Stablecoin risk | lowest price in 30 days | same chart endpoint |
 | Staking coin risk | deepest fall of the coin against SOL in 30 days | same series |
 | Exit risk | USD sitting in the coin's real trading pools | GeckoTerminal `networks/solana/tokens/{mint}/pools` |
@@ -69,9 +69,10 @@ project stablecoin symbol tvlUsd underlyingTokens`. Fixture: `llama-solana-slim.
 - `GET lend/v1/earn/tokens`: 8 vaults (USDC, SOL, USDT, USDS, USDG, EURC, JupUSD, USDGO).
   `totalRate supplyRate rewardsRate` are integers in hundredths of a percent (389 = 3.89%).
   DefiLlama showed 3.96644% for the same vault in the same minute, which equals 3.89% compounded
-  daily (`aprToApy`). So DefiLlama treats the number as a simple yearly rate. Whether Jupiter means
-  it that way is NOT verified: check https://developers.jup.ag/docs/lend/earn/api and state the
-  method in the rate's `source`.
+  daily (`aprToApy`). So DefiLlama treats the number as a simple yearly rate. Jupiter's API reference
+  does not say which it is. Checked on 3 Dec at 06:03 SGT: for all 8 vaults the APY shown on
+  jup.ag/lend/earn equalled the API number compounded daily, to two decimals (USDGO 898 and 9.39%,
+  USDC 388 and 3.96%). yield0r compounds it daily and says so in the rate's `source`.
 - `GET lend/v1/earn/positions?users={wallet}`: one row per vault with `shares underlyingAssets
   underlyingBalance`, zeros when empty.
 - `POST lend/v1/earn/deposit-instructions` and `.../withdraw-instructions` with
@@ -107,8 +108,8 @@ Built from `registry.json` (25 coins on 3 Dec, generated from live data by `tool
 |---|---|---|---|
 | Jupiter Lend | all 8 Earn vaults | Jupiter's rate, compounded; reward part split out | yes |
 | Kamino Lend | main market reserves with at least $5M supplied and a rate above 0 | Kamino's `supplyApy` | yes |
-| Liquid staking | staking coins in the registry (`isLst`) | **measured** from CoinGecko history | yes, by swapping SOL for the coin |
-| Watch only | up to 15 other Solana single-coin pools on DefiLlama with at least $10M | DefiLlama | no, link out |
+| Liquid staking | staking coins in the registry (`isLst`) | **measured** from CoinGecko history. When the measurement is missing or not trusted the venue is marked `rateUnknown`: shown as "Not measured", ranked last, never suggested | yes, by swapping SOL for the coin |
+| Watch only | up to 15 other Solana single-coin pools on DefiLlama with at least $10M. A pool DefiLlama lists twice (same coin, rate within 0.01 points, size within 1%) is shown once | DefiLlama | no, link out |
 
 Family rule: a suggestion never changes what the user is exposed to. SOL family moves among SOL
 and staking coins. USD family moves among stablecoins, and when the coin itself changes (USDC to
@@ -124,7 +125,7 @@ for the very same coin.
 | `small-pool` | under $5M deposited; under $1M | caution; danger |
 | `peg-low` | stablecoin's lowest price in 30 days: always shown; under $0.995; under $0.98 | info; caution; danger |
 | `lst-dip` | deepest fall against SOL in 30 days: always shown; over 0.5%; over 2% | info; caution; danger |
-| `thin-exit` | USD in the coin's real pools: always shown for staking coins; under $1M | info; caution |
+| `thin-exit` | USD in the pools yield0r counts for the coin (over a week old, both coins in the registry, among the first 20 GeckoTerminal lists): always shown for staking coins; under $1M | info; caution |
 | `can-freeze` | the issuer holds a freeze key | info |
 | `not-checked` | a check could not run because its data was missing | info |
 
@@ -133,10 +134,11 @@ Thresholds are ours and are stated in the README as such.
 ## API (all under `src/app/api`, all `GET`/`POST` JSON, shapes in `src/lib/types.ts`)
 
 - `GET /api/yields` -> `YieldsResponse`. Never waits more than 8 s: slow measurements arrive on a
-  later call and the venue carries `not-checked` until then.
+  later call and the venue carries `not-checked` and `rateUnknown` until then.
 - `GET /api/portfolio?address=` -> `Portfolio`. 400 with `{error}` for a bad address.
 - `POST /api/move/plan` body `MoveRequest` -> `MovePlan` (200 even when `ok` is false).
-- `POST /api/move/send` body `SendRequest` -> `SendResponse`.
+- `POST /api/move/send` body `SendRequest` -> `SendResponse`. Relays only a transaction with one signer
+  and at least one Jupiter Lend, Jupiter swap or Kamino Lend instruction.
 - `GET /api/move/status?signature=&lastValidBlockHeight=` -> `StatusResponse`.
 
 ## A move

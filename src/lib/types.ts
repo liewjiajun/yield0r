@@ -47,6 +47,7 @@ export interface Venue {
   receipt: TokenInfo | null;     // what you hold afterwards (jlUSDC, JitoSOL). null when there is no coin, as on Kamino.
   family: Family;
   rate: Rate;                    // the rate used for ranking
+  rateUnknown?: boolean;         // true when rate.apy is a placeholder 0 because the rate could not be measured: show "not measured", never rank or suggest it
   measured: Rate | null;         // our own measurement from CoinGecko history, when one is possible
   apyChange1d: number | null;    // percentage points over the last 24 hours, null when unknown
   tvlUsd: number | null;
@@ -76,6 +77,7 @@ export interface Holding {
   usd: number | null;
   priceSource: string;           // "CoinGecko" or "GeckoTerminal"
   currentApy: number;            // percent, 0 when idle
+  rateUnknown?: boolean;         // true when currentApy is a placeholder 0 because the rate is not known: left out of the earnings total
   earningPerYearUsd: number | null;
 }
 

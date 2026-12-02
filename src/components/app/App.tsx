@@ -1,0 +1,104 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { WalletReadyState, type WalletName } from "@solana/wallet-adapter-base";
+import { Header, Counter } from "@/components/page/Header";
+import { Odometer } from "@/components/ui/Odometer";
+import { StopAnimations } from "@/components/page/StopAnimations";
+import { Ticker } from "@/components/rates/Ticker";
+import { RatesWindow } from "@/components/rates/RatesWindow";
+import { WalletWindow } from "@/components/wallet/WalletWindow";
+import { WalletPicker } from "@/components/wallet/WalletPicker";
+import { MoveDialog } from "@/components/move/MoveDialog";
+import { HowItWorks } from "@/components/page/HowItWorks";
+import { StillBuilding } from "@/components/page/StillBuilding";
+import { Footer } from "@/components/page/Footer";
+import { bestRate, yearlyEarning } from "@/components/page/odometer";
+import { usePortfolio, useYields } from "@/lib/client/useYields";
+import { useMove } from "@/lib/client/useMove";
+import { phaseText } from "@/components/move/MoveBody";
+
+/** The real page. Everything here is live; nothing is sample data. */
+export function App() {
+  const { load: yields, retry } = useYields();
+  const w = useWallet();
+  const [watched, setWatched] = useState<string | null>(null);
+  const [connectErr, setConnectErr] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState<string | null>(null);
+
+  const connected = w.connected && w.publicKey ? w.publicKey.toBase58() : null;
+  const address = connected ?? watched;
+  const mode = connected ? "wallet" : watched ? "watch" : null;
+  const { load: portfolio, reload } = usePortfolio(address);
+  const venues = yields.state === "ok" ? yields.data.venues : [];
+  const move = useMove(address, !connected, venues, connected ? w.signAllTransactions : undefined, reload);
+
+  const found = w.wallets
+    .filter((x) => x.readyState === WalletReadyState.Installed || x.readyState === WalletReadyState.Loadable)
+    .map((x) => ({ name: x.adapter.name, icon: x.adapter.icon }));
+
+  const connect = useCallback(
+    async (name: string) => {
+      setConnectErr(null);
+      setConnecting(name);
+      try {
+        const target = w.wallets.find((x) => x.adapter.name === name);
+        if (!target) throw new Error("That wallet is no longer available.");
+        w.select(name as WalletName);
+        await target.adapter.connect();
+        setWatched(null);
+      } catch (e) {
+        const msg = (e as Error).message || "";
+        setConnectErr(`${name} did not connect. ${msg ? `It said: ${msg}` : "You can try again or paste an address instead."}`);
+        w.select(null);
+      } finally {
+        setConnecting(null);
+      }
+    },
+    [w],
+  );
+
+  const forget = useCallback(() => {
+    if (connected) w.disconnect().catch(() => undefined);
+    setWatched(null);
+  }, [connected, w]);
+
+  const odo = portfolio?.state === "ok" ? yearlyEarning(portfolio.data) : bestRate(yields);
+  const credits = yields.state === "ok" ? yields.data.attribution : [];
+
+  return (
+    <div className="page">
+      <Header
+        odometer={
+          <Counter label={odo.label} note={odo.note}>
+            <Odometer value={odo.value} cells={odo.cells} tone={odo.tone} label={odo.label} />
+          </Counter>
+        }
+        tools={<StopAnimations />}
+      />
+      <Ticker load={yields} />
+      <main id="main" className="main">
+        <WalletWindow
+          address={address}
+          mode={mode}
+          load={portfolio}
+          venues={venues}
+          picker={<WalletPicker wallets={found} connecting={connecting} onConnect={connect} onPaste={setWatched} error={connectErr} />}
+          onMove={move.open}
+          onForget={forget}
+          onRetry={reload}
+          busy={move.ctx !== null}
+        />
+        <RatesWindow load={yields} onRetry={retry} />
+        <HowItWorks />
+        <StillBuilding />
+      </main>
+      <Footer credits={credits} />
+      <p className="sr" aria-live="polite" role="status">
+        {move.ctx ? phaseText(move.phase, move.ctx) : ""}
+      </p>
+      {move.ctx ? <MoveDialog ctx={move.ctx} phase={move.phase} onApprove={move.approve} onClose={move.close} /> : null}
+    </div>
+  );
+}
