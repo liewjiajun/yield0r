@@ -8,10 +8,11 @@ interface Props {
   venues: Venue[];
   onMove: (h: Holding, s: Suggestion, v: Venue) => void;
   busy: boolean;
+  canSign: boolean;
 }
 
 /** One row per holding: what it is, where it sits, what it earns, and better places for it. */
-export function Holdings({ portfolio, venues, onMove, busy }: Props) {
+export function Holdings({ portfolio, venues, onMove, busy, canSign }: Props) {
   const byId = new Map(venues.map((v) => [v.id, v]));
   return (
     <ul className="holdings">
@@ -44,7 +45,7 @@ export function Holdings({ portfolio, venues, onMove, busy }: Props) {
                 </p>
               </div>
             </div>
-            <Suggestions holding={h} suggestions={sugg} byId={byId} onMove={onMove} busy={busy} />
+            <Suggestions holding={h} suggestions={sugg} byId={byId} onMove={onMove} busy={busy} canSign={canSign} />
           </li>
         );
       })}

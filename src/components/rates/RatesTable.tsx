@@ -4,6 +4,7 @@ import { RiskList } from "@/components/ui/RiskBadge";
 import { usdShort, points } from "@/lib/client/format";
 import { isNew } from "@/lib/client/load";
 import { MeanCell, RateCell } from "./RateCell";
+import "@/components/app/ux.css";
 
 /** The rates for one family. On a phone each row becomes two lines through CSS alone. */
 export function RatesTable({ venues, caption }: { venues: Venue[]; caption: string }) {
@@ -30,8 +31,12 @@ export function RatesTable({ venues, caption }: { venues: Venue[]; caption: stri
                 {isNew(v) ? (
                   <Sprite name="new" scale={2} label={`New: the rate rose ${points(v.apyChange1d ?? 0)} in the last day`} />
                 ) : null}
+                {v.actionable ? null : (
+                  <span className="tag ux-compare">
+                    compare only<span className="sr">: yield0r cannot move you here</span>
+                  </span>
+                )}
               </span>
-              {v.actionable ? null : <span className="where-note">To compare only. yield0r cannot move you here.</span>}
             </th>
             <td className="c-rate" data-label="Rate">
               <RateCell rate={v.rate} unknown={v.rateUnknown === true} />

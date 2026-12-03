@@ -43,6 +43,7 @@
   --danger-face: var(--red);
   --danger-ink: var(--navy);
   --stripe: var(--deep);
+  --line: var(--deep);
 }
 
 .grey {
@@ -579,6 +580,41 @@ html[data-still] .marquee {
 
 .top-tools {
   grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+/* The colour switch: two toggle buttons side by side. The pressed one is sunken in the selection
+   colours. It is drawn from <html data-theme>, so it is right before any script runs;
+   aria-pressed says the same to a screen reader once the page is interactive. */
+.theme-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.theme-switch .btn {
+  min-width: 88px;
+}
+
+html:not([data-theme="light"]) .theme-dark,
+html[data-theme="light"] .theme-light {
+  border-color: var(--shade) var(--white) var(--white) var(--shade);
+  background: var(--royal);
+  color: var(--paper);
+}
+
+html:not([data-theme="light"]) .theme-dark::after,
+html[data-theme="light"] .theme-light::after {
+  inset: 0;
+  border-color: var(--coal) transparent transparent var(--coal);
+}
+
+html:not([data-theme="light"]) .theme-dark .btn-label,
+html[data-theme="light"] .theme-light .btn-label {
+  transform: translate(2px, 2px);
 }
 
 .counter {
@@ -626,7 +662,7 @@ html[data-still] .marquee {
 }
 
 .tick-src {
-  color: var(--paper);
+  color: var(--ink);
   font-size: 16px;
 }
 
@@ -647,7 +683,7 @@ html[data-still] .marquee {
 }
 
 .state.good {
-  border-left: 8px solid var(--lime);
+  border-left: 8px solid var(--rate);
 }
 
 .state + .state,
@@ -699,7 +735,7 @@ html[data-still] .marquee {
 
 .more {
   padding: 12px;
-  border-top: 2px solid var(--deep);
+  border-top: 2px solid var(--line);
 }
 
 .lab-wait {
@@ -751,7 +787,7 @@ html[data-still] .marquee {
 .where-note {
   display: block;
   margin-top: 4px;
-  color: var(--paper);
+  color: var(--ink);
   font-style: italic;
 }
 
@@ -779,11 +815,11 @@ html[data-still] .marquee {
 }
 
 .tag-measured {
-  color: var(--lime);
+  color: var(--rate);
 }
 
 .tag-stated {
-  color: var(--cyan);
+  color: var(--a);
 }
 
 .tag-watch {
@@ -791,7 +827,7 @@ html[data-still] .marquee {
 }
 
 .rate-src {
-  color: var(--paper);
+  color: var(--ink);
 }
 
 .c-mean,
@@ -812,7 +848,7 @@ html[data-still] .marquee {
 }
 
 .risks-none {
-  color: var(--paper);
+  color: var(--ink);
 }
 
 /* Wallet window */
@@ -1342,7 +1378,7 @@ html[data-still] .marquee {
   .c-size::before {
     content: attr(data-label) " ";
     font-family: var(--serif);
-    color: var(--paper);
+    color: var(--ink);
   }
 
   .rates .c-risk {

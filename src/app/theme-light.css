@@ -1,0 +1,274 @@
+/* The light theme: a Windows 95 desktop. Teal ground, silver bevelled windows with navy title bars,
+   dark text on pale data panels. Everything here sits under html[data-theme="light"], so the dark
+   theme in globals.css is untouched when the attribute says "dark" or is missing.
+
+   Colour jobs in this theme (all AA, checked by script):
+   teal     the desktop, and nothing else. Only text on it: navy (5.7:1).
+   white    data panels (wells, tables, odometer, marquee), as Win95 list views and fields are white.
+            Also title bar text and the selection, as in Win95.
+   paper    table stripes, notes, tooltips on the desktop.
+   grey     windows, buttons, tabs, headers, the footer bar.
+   royal    title bars, headings on pale or grey, the primary button.
+   navy     text. green rates, link links, blood danger, as on grey panels in the dark theme.
+   sun, hot and lime keep their badge and sprite jobs; they never carry text on a pale ground. */
+
+html[data-theme="light"] {
+  --teal: #009999;
+  color-scheme: light;
+  background: var(--teal);
+  animation: none;
+
+  /* Ground tokens: text that sits straight on the desktop */
+  --ink: var(--navy);
+  --soft: var(--navy);
+  --rate: var(--navy);
+  --money: var(--navy);
+  --a: var(--navy);
+  --danger: var(--navy);
+  --focus: var(--navy);
+}
+
+html[data-theme="light"] body {
+  color: var(--navy);
+}
+
+html[data-theme="light"] ::selection {
+  background: var(--royal);
+  color: var(--white);
+}
+
+/* Pale data panels: every .dark well, the rates panel, the payback box, the marquee and the counter
+   digits. One token set, the same jobs as on grey. */
+html[data-theme="light"] .dark,
+html[data-theme="light"] .marquee,
+html[data-theme="light"] .how-step {
+  --ink: var(--navy);
+  --soft: var(--coal);
+  --rate: var(--green);
+  --money: var(--navy);
+  --a: var(--link);
+  --danger: var(--blood);
+  --focus: var(--navy);
+  --info-face: var(--grey);
+  --info-ink: var(--link);
+  --danger-face: var(--blood);
+  --danger-ink: var(--paper);
+  --stripe: var(--paper);
+  --line: var(--grey);
+  color: var(--ink);
+}
+
+html[data-theme="light"] .well,
+html[data-theme="light"] .tab-panel,
+html[data-theme="light"] .payback,
+html[data-theme="light"] .marquee,
+html[data-theme="light"] .how-step,
+html[data-theme="light"] .odo-cell {
+  background: var(--white);
+}
+
+/* Grey surfaces outside .grey windows: the same tokens as .grey */
+html[data-theme="light"] .counter,
+html[data-theme="light"] .how,
+html[data-theme="light"] .build-body,
+html[data-theme="light"] .foot {
+  --ink: var(--navy);
+  --soft: var(--coal);
+  --rate: var(--green);
+  --money: var(--navy);
+  --a: var(--link);
+  --danger: var(--blood);
+  --focus: var(--navy);
+  --info-face: var(--grey);
+  --info-ink: var(--link);
+  --danger-face: var(--blood);
+  --danger-ink: var(--paper);
+  background: var(--grey);
+  color: var(--ink);
+}
+
+/* Windows: a flat navy title bar with white text, as in Windows 95. Focus on the close box shows white. */
+html[data-theme="light"] .win-bar {
+  --focus: var(--white);
+  background: var(--royal);
+}
+
+html[data-theme="light"] .win-title {
+  color: var(--white);
+}
+
+/* The dialog sits on the bare desktop */
+html[data-theme="light"] .backdrop {
+  background: var(--teal);
+}
+
+/* Sections that float on the dark page become windows on the desktop: raised silver frame, title bar */
+html[data-theme="light"] .counter,
+html[data-theme="light"] .how,
+html[data-theme="light"] .foot {
+  position: relative;
+  margin-right: 2px;
+  margin-bottom: 2px;
+  padding: 2px;
+  border: 2px solid;
+  border-color: var(--white) var(--shade) var(--shade) var(--white);
+}
+
+html[data-theme="light"] .counter::after,
+html[data-theme="light"] .how::after,
+html[data-theme="light"] .foot::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: -2px -4px -4px -2px;
+  border: 2px solid;
+  border-color: transparent var(--coal) var(--coal) transparent;
+}
+
+html[data-theme="light"] .counter-label,
+html[data-theme="light"] .how > .section-h {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 2px 8px;
+  background: var(--royal);
+  color: var(--white);
+  text-align: left;
+}
+
+/* Header: the wordmark and tagline sit on the desktop. Small text gets a tooltip behind it. */
+html[data-theme="light"] .top-line,
+html[data-theme="light"] .still-note {
+  background: var(--paper);
+  color: var(--navy);
+  border: 2px solid var(--navy);
+}
+
+/* The hit counter is a small window: title bar, digits on white cells, the source as its status line */
+html[data-theme="light"] .counter {
+  gap: 0;
+  justify-items: stretch;
+}
+
+html[data-theme="light"] .counter .odo {
+  padding: 8px;
+}
+
+html[data-theme="light"] .counter-note {
+  max-width: 360px;
+  width: auto;
+  margin: 0 8px 8px;
+  padding: 4px 8px;
+  background: var(--grey);
+  color: var(--coal);
+  border: 2px solid;
+  border-color: var(--shade) var(--white) var(--white) var(--shade);
+}
+
+html[data-theme="light"] .odo-rate {
+  --odo: var(--green);
+}
+
+html[data-theme="light"] .odo-money {
+  --odo: var(--navy);
+}
+
+/* Marquee: a white field, a royal head, green rates */
+html[data-theme="light"] .tick-head {
+  color: var(--royal);
+}
+
+/* Rates: a Windows 95 list view. Bevelled column headers, white rows with paper stripes. */
+html[data-theme="light"] .rates thead th {
+  border: 2px solid;
+  border-color: var(--white) var(--shade) var(--shade) var(--white);
+}
+
+/* Headings on pale or grey are royal: hot pink text fails contrast there */
+html[data-theme="light"] .section-h,
+html[data-theme="light"] .sub-h,
+html[data-theme="light"] .payback-h,
+html[data-theme="light"] .how-h {
+  color: var(--royal);
+}
+
+html[data-theme="light"] .how > .section-h {
+  color: var(--white);
+}
+
+/* Warnings: a pale yellow note, with the sun edge kept from the dark theme */
+html[data-theme="light"] .state.warn {
+  background: var(--paper);
+}
+
+/* How a move works: a window holding three white panels */
+html[data-theme="light"] .how {
+  gap: 0;
+}
+
+html[data-theme="light"] .how-steps {
+  padding: 16px;
+}
+
+html[data-theme="light"] .how-note {
+  width: auto;
+  max-width: none;
+  margin: 0 16px 16px;
+  padding: 0;
+  background: transparent;
+}
+
+/* Under construction: a silver panel between the two hazard tapes */
+html[data-theme="light"] .build-list {
+  color: var(--navy);
+}
+
+html[data-theme="light"] .build-list li::marker {
+  color: var(--royal);
+}
+
+html[data-theme="light"] .build-list li > * {
+  color: var(--navy);
+}
+
+/* Footer: a silver bar at the foot of the desktop */
+html[data-theme="light"] .foot {
+  padding: 12px 16px;
+}
+
+html[data-theme="light"] .foot p,
+html[data-theme="light"] .credits {
+  width: auto;
+  padding: 0;
+  background: transparent;
+}
+
+/* Text that the components colour paper for the dark ground. On a pale panel it takes the panel's ink.
+   Listed by class so later notes and disclosures get it by reusing these classes. */
+html[data-theme="light"] .where-note,
+html[data-theme="light"] .rate-src,
+html[data-theme="light"] .risks-none,
+html[data-theme="light"] .tick-src,
+html[data-theme="light"] .rates .where-name .tag,
+html[data-theme="light"] .tab-panel .tag:not(.tag-measured):not(.tag-stated),
+html[data-theme="light"] .tab-panel p {
+  color: var(--ink);
+}
+
+html[data-theme="light"] .tab-panel > :not(table):not(.well) {
+  border-color: var(--line);
+}
+
+@media (max-width: 720px) {
+  html[data-theme="light"] .counter {
+    justify-items: stretch;
+  }
+
+  html[data-theme="light"] .how-steps {
+    padding: 12px;
+  }
+
+  html[data-theme="light"] .how-note {
+    margin: 0 12px 12px;
+  }
+}

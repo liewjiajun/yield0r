@@ -8,6 +8,9 @@ import json, os, re, sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), '..'))
 PALETTE = {'#000033', '#000066', '#000099', '#0000CC', '#00CCFF', '#00FF66', '#006600', '#FFCC00',
            '#FF0099', '#FF3333', '#990000', '#FFFFCC', '#CCCCCC', '#FFFFFF', '#666666', '#333333'}
+# The light theme adds one colour, the Windows 95 desktop teal (web safe), and only in its own file.
+LIGHT_ONLY = {'#009999'}
+LIGHT_FILE = os.path.join('src', 'app', 'theme-light.css')
 DURATIONS = {125, 250, 500, 1000}
 problems = []
 
@@ -28,14 +31,16 @@ def strip_comments(text):
 def check_text(path):
     raw = open(path, encoding='utf-8').read()
     is_css = path.endswith('.css')
+    allowed = PALETTE | LIGHT_ONLY if os.path.relpath(path, ROOT) == LIGHT_FILE else PALETTE
     text = strip_comments(raw) if is_css else raw
     for n, line in enumerate(text.split('\n'), 1):
         if re.search('[\u2013\u2014]', raw.split('\n')[n - 1]):
             bad(path, n, 'long dash (U+2013 or U+2014)')
         for h in re.findall(r'#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b', line):
             if is_css or re.search(r'''['"`]#''', line):
-                if norm_hex(h) not in PALETTE:
-                    bad(path, n, f'colour {h} is not in the 16 colour palette')
+                if norm_hex(h) not in allowed:
+                    where = 'the 16 colour palette' if allowed is PALETTE else 'the palette plus the light theme teal'
+                    bad(path, n, f'colour {h} is not in {where}')
         if re.search(r'\b(rgba?|hsla?|oklch|oklab|color-mix)\s*\(', line):
             bad(path, n, 'colour function: use a palette token')
         if not is_css:

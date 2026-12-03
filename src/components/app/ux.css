@@ -1,0 +1,50 @@
+/* Simplification pass: preview versus signing, shorter lists, one legend instead of a line per row.
+   Same rules as globals.css: palette tokens only, square corners, even pixels, no easing. */
+
+/* Wallet: the button that opens the other places for a coin */
+.ux-more {
+  margin-top: 8px;
+}
+
+/* Rates: "compare only" sits on the name line instead of a sentence under every such row */
+.rates .where-name .ux-compare {
+  margin: 0;
+  color: var(--paper);
+}
+
+.ux-legend .tag {
+  margin: 0 4px 0 0;
+}
+
+.ux-legend {
+  padding: 12px;
+  border-bottom: 2px solid var(--deep);
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--paper);
+}
+
+/* Move dialog: one line above the buttons saying what the buttons do and do not do */
+.ux-dlg-note {
+  margin-top: 16px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.ux-dlg-note.ux-practice {
+  padding-left: 12px;
+  border-left: 8px solid var(--sun);
+}
+
+/* Wallet picker: with no wallet in the browser the paste box comes first */
+.picker-none {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+@media (max-width: 720px) {
+  .ux-more .btn {
+    width: 100%;
+    white-space: normal;
+  }
+}

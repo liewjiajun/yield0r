@@ -22,8 +22,15 @@ export function FamilyRates({ data, family }: { data: YieldsResponse; family: Fa
     );
   }
   const shown = all ? venues : venues.slice(0, FIRST);
+  const compare = shown.filter((v) => !v.actionable).length;
   return (
     <>
+      {compare > 0 ? (
+        <p className="ux-legend">
+          Rows marked <span className="tag ux-compare">compare only</span> are listed so you can compare. yield0r cannot move
+          you there. Every other row can be a move.
+        </p>
+      ) : null}
       <RatesTable venues={shown} caption={`${label} rates, highest first`} />
       {venues.length > FIRST ? (
         <div className="more">

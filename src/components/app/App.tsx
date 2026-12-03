@@ -89,6 +89,8 @@ export function App() {
           onForget={forget}
           onRetry={reload}
           busy={move.ctx !== null}
+          canSign={connected !== null && w.signAllTransactions !== undefined}
+          shared={yields.state === "ok" ? yields.data.warnings : []}
         />
         <RatesWindow load={yields} onRetry={retry} />
         <HowItWorks />
@@ -98,7 +100,7 @@ export function App() {
       <p className="sr" aria-live="polite" role="status">
         {move.ctx ? phaseText(move.phase, move.ctx) : ""}
       </p>
-      {move.ctx ? <MoveDialog ctx={move.ctx} phase={move.phase} onApprove={move.approve} onClose={move.close} /> : null}
+      {move.ctx ? <MoveDialog ctx={move.ctx} phase={move.phase} onApprove={move.approve} onClose={move.close} pasted={!connected} /> : null}
     </div>
   );
 }

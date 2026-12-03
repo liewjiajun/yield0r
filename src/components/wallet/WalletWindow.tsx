@@ -22,6 +22,10 @@ interface Props {
   onRetry: () => void;
   busy: boolean;
   sample?: boolean;
+  /** Whether a move can be signed here. Defaults to a connected wallet; a pasted address only gets practice runs. */
+  canSign?: boolean;
+  /** Notes already shown under Top rates. The wallet list leaves these out instead of repeating them. */
+  shared?: string[];
 }
 
 export function WalletWindow(p: Props) {
@@ -71,6 +75,9 @@ function WalletBody(p: Props & { load: Load<Portfolio> }) {
     );
   }
   const pf = load.data;
+  const shared = new Set(p.shared ?? []);
+  const own = pf.warnings.filter((w) => !shared.has(w));
+  const repeated = pf.warnings.length - own.length;
   if (pf.holdings.length === 0) {
     return (
       <Well role="status" className="state">
@@ -99,16 +106,19 @@ function WalletBody(p: Props & { load: Load<Portfolio> }) {
         ) : null}
         .
       </p>
-      <Holdings portfolio={pf} venues={p.venues} onMove={p.onMove} busy={p.busy} />
-      {pf.warnings.length > 0 ? (
+      <Holdings portfolio={pf} venues={p.venues} onMove={p.onMove} busy={p.busy} canSign={p.canSign ?? p.mode === "wallet"} />
+      {own.length > 0 ? (
         <Well role="status" className="state warn">
           <p>Notes on this wallet:</p>
           <ul className="dots">
-            {pf.warnings.map((w) => (
+            {own.map((w) => (
               <li key={w}>{w}</li>
             ))}
           </ul>
+          {repeated > 0 ? <p>The notes on the data sources are under Top rates.</p> : null}
         </Well>
+      ) : repeated > 0 ? (
+        <p className="muted">The notes on the data sources are under Top rates.</p>
       ) : null}
       {pf.otherTokens > 0 ? (
         <p className="muted">

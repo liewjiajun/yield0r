@@ -15,7 +15,8 @@ export function phaseText(p: MovePhase, ctx: MoveContext): string {
     case "planning":
       return "Building the plan and testing it on Solana.";
     case "plan":
-      return p.plan.ok ? "The plan is ready. Read it, then approve it in your wallet." : "This move cannot be made right now.";
+      if (!p.plan.ok) return "This move cannot be made right now.";
+      return ctx.practice ? "The practice plan is ready. Nothing can be signed from here." : "The plan is ready. Read it, then approve it in your wallet.";
     case "refresh":
       return "Getting a fresh plan, because prices move.";
     case "requote":

@@ -34,7 +34,7 @@ export function RatesWindow({ load, onRetry, sample = false }: Props) {
   }
 
   return (
-    <Window title={sample ? "Top rates today (sample)" : "Top rates today"} titleId={`${base}-h`} status={status} className="rates-win">
+    <Window title={sample ? "Top rates today (sample)" : "Top rates today"} titleId="compare-rates" status={status} className="rates-win">
       {load.state === "loading" ? (
         <Well role="status" className="state">
           <Sprite name="hourglass" scale={2} label="" />

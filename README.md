@@ -129,7 +129,7 @@ More protocols. Automatic rebalancing. A phone wallet deep link.
 ## Layout
 
 - `docs/SPEC.md`: what it does and what was checked against each source.
-- `docs/DESIGN.md`: the design rules. One 16 colour palette, square corners, stepped animation.
+- `docs/DESIGN.md`: the design rules. A 1997 dark theme and a Windows 95 light theme, square corners and stepped animation.
 - `src/lib/server`: rates, prices, risk, wallets. `src/lib/server/move`: the move engine.
 - `src/components`, `src/app`: the interface. `tools/pixels`: every picture, drawn by code.
 

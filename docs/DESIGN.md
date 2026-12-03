@@ -25,7 +25,7 @@ no cursor trail, no custom cursor.
 
 ## Rules a script checks (`python3 tools/lint-design.py`)
 
-1. **16 colours.** Every colour in CSS, TSX and every PNG is one of the 16 below. All are from the
+1. **16 shared colours.** Only the light stylesheet can add desktop teal (#009999). All colours come from the
    216 colour web-safe set.
 2. **No curves.** `border-radius` is never set. Corners are square everywhere.
 3. **Nothing eases.** Every `animation` and `transition` uses `steps()`. Frame times and fixed
@@ -60,7 +60,7 @@ Text pairs that pass WCAG AA (checked by hand, the lane re-checks by script): pa
 sun, hot and red on navy; navy, coal, green, link and blood on grey; paper on royal; navy on sun,
 lime and hot. White text on hot fails: use navy.
 
-One theme, locked. No light mode: the look is the brief.
+Dark keeps the original star desktop. Light takes its cues from Windows 95: a teal desktop, silver bevelled controls, navy title bars with white text, and white data panels. On first visit use the system setting. The Dark and Light buttons remember a manual choice on this device. Changing the theme never changes the wallet state or the data.
 
 ## Type (three faces, three jobs)
 
@@ -136,7 +136,7 @@ Risk levels are typographic, in Pixelify Sans inside a small bevel box: `i` (inf
 
 ## Taste skill rules we override on purpose, and why
 
-Marquee, blink, serif body, pure white (bevel highlight only), many colours, single theme. The
+Marquee, blink, serif body, a restrained palette with white data panels in light mode. The
 brief asks for 1997. Everything else in the skill stands: no long dashes, no fake numbers, no
 filler verbs, hero fits the first screen, one label per action, full loading, empty and error
 states, AA contrast, reduced motion.
