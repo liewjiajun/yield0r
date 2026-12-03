@@ -1,13 +1,31 @@
-import type { MovePlan, MoveStep, Venue } from "@/lib/types";
+import type { ReactNode } from "react";
+import type { MoveLeg, MovePlan, MoveStep, Venue } from "@/lib/types";
 import { Sprite } from "@/components/ui/Sprite";
 import { RiskList } from "@/components/ui/RiskBadge";
+import { CoinLogo } from "@/components/ui/Logo";
 import { coins, pct, sol, usdOrUnknown } from "@/lib/client/format";
 import type { SpriteName } from "@/lib/client/sprites";
 
 const STEP_SPRITE: Record<MoveStep["kind"], SpriteName> = { withdraw: "step-out", swap: "step-swap", deposit: "step-in" };
 
+/**
+ * The logo for one side of the move, from the exact mint in the request. The plan names only the
+ * symbol, so the logo shows only when that symbol is the one the request asked for.
+ */
+function legLogo(leg: MoveLeg | undefined, symbol: string): ReactNode {
+  if (!leg || leg.symbol !== symbol) return null;
+  return <CoinLogo mint={leg.mint} symbol={symbol} size={24} />;
+}
+
+interface Props {
+  plan: MovePlan;
+  venue: Venue;
+  /** The two sides of the request, for the coin logos next to the amounts. */
+  legs?: { from: MoveLeg; to: MoveLeg };
+}
+
 /** Everything the user must know before signing, in plain lines with the numbers in them. */
-export function PlanView({ plan, venue }: { plan: MovePlan; venue: Venue }) {
+export function PlanView({ plan, venue, legs }: Props) {
   const two = plan.transactions.length > 1;
   const loss = plan.costs.swapLossUsd;
   const rentUnsure = plan.warnings.some((w) => w.startsWith("Rent for new accounts could not be measured"));
@@ -25,8 +43,13 @@ export function PlanView({ plan, venue }: { plan: MovePlan; venue: Venue }) {
         ))}
       </ol>
       <dl className="facts">
-        <Fact k="You put in" v={`${coins(plan.inAmount, 6)} ${plan.inSymbol}`} money />
-        <Fact k="Expected to arrive" v={`${coins(plan.outAmountExpected, 6)} ${plan.outSymbol}`} money />
+        <Fact k="You put in" v={`${coins(plan.inAmount, 6)} ${plan.inSymbol}`} money logo={legLogo(legs?.from, plan.inSymbol)} />
+        <Fact
+          k="Expected to arrive"
+          v={`${coins(plan.outAmountExpected, 6)} ${plan.outSymbol}`}
+          money
+          logo={legLogo(legs?.to, plan.outSymbol)}
+        />
         <Fact k="At least" v={`${coins(plan.outAmountMin, 6)} ${plan.outSymbol}`} money note="If the swap would give less, it cancels itself." />
         {plan.swap ? (
           <Fact
@@ -61,12 +84,20 @@ export function PlanView({ plan, venue }: { plan: MovePlan; venue: Venue }) {
   );
 }
 
-function Fact({ k, v, note, money }: { k: string; v: string; note?: string; money?: boolean }) {
+function Fact({ k, v, note, money, logo }: { k: string; v: string; note?: string; money?: boolean; logo?: ReactNode }) {
+  const value = <span className={money ? "num money" : "num"}>{v}</span>;
   return (
     <div className="fact">
       <dt>{k}</dt>
       <dd>
-        <span className={money ? "num money" : "num"}>{v}</span>
+        {logo ? (
+          <span className="logo-amt">
+            {logo}
+            {value}
+          </span>
+        ) : (
+          value
+        )}
         {note ? <span className="fact-note">{note}</span> : null}
       </dd>
     </div>

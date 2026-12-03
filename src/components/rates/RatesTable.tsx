@@ -1,6 +1,8 @@
 import type { Venue } from "@/lib/types";
 import { Sprite } from "@/components/ui/Sprite";
 import { RiskList } from "@/components/ui/RiskBadge";
+import { LogoName, TokenLogo } from "@/components/ui/Logo";
+import { venueCoin } from "@/lib/client/logos";
 import { usdShort, points } from "@/lib/client/format";
 import { isNew } from "@/lib/client/load";
 import { MeanCell, RateCell } from "./RateCell";
@@ -26,7 +28,7 @@ export function RatesTable({ venues, caption }: { venues: Venue[]; caption: stri
             <th scope="row" className="c-where">
               <span className="where-name">
                 <a href={v.url} target="_blank" rel="noopener noreferrer">
-                  {v.name}
+                  <LogoName logo={<TokenLogo token={venueCoin(v)} size={24} />} text={v.name} />
                 </a>
                 {isNew(v) ? (
                   <Sprite name="new" scale={2} label={`New: the rate rose ${points(v.apyChange1d ?? 0)} in the last day`} />

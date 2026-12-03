@@ -557,13 +557,32 @@ html[data-still] .marquee {
   border: 2px solid currentColor;
 }
 
-/* Header */
+/* Header. Wide: the wordmark on the left; the theme button in the upper right with the counter under it.
+   Every item is placed by line, so the phone layout below only has to move them. */
 .top {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 16px 32px;
   align-items: end;
   padding-top: 16px;
+}
+
+.top-brand {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.top-theme {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  justify-self: end;
+  align-self: start;
+}
+
+.top-odo {
+  grid-column: 2;
+  grid-row: 2;
 }
 
 .top-name {
@@ -580,41 +599,46 @@ html[data-still] .marquee {
 
 .top-tools {
   grid-column: 1 / -1;
+  grid-row: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 16px;
 }
 
-/* The colour switch: two toggle buttons side by side. The pressed one is sunken in the selection
-   colours. It is drawn from <html data-theme>, so it is right before any script runs;
-   aria-pressed says the same to a screen reader once the page is interactive. */
-.theme-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+/* The theme button: one square bevelled button, icon only. It shows where a press goes: a sun on the
+   dark page, a crescent moon on the light one. Both glyphs and their names are in the HTML; this rule
+   reads <html data-theme> and hides the other one, so the icon and the accessible name are right before
+   any script runs. 48px square, over the 44px target size. */
+.theme-toggle {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 6px;
 }
 
-.theme-switch .btn {
-  min-width: 88px;
+.theme-to-light,
+.theme-to-dark {
+  display: flex;
 }
 
-html:not([data-theme="light"]) .theme-dark,
-html[data-theme="light"] .theme-light {
-  border-color: var(--shade) var(--white) var(--white) var(--shade);
-  background: var(--royal);
-  color: var(--paper);
+html:not([data-theme="light"]) .theme-to-dark,
+html[data-theme="light"] .theme-to-light {
+  display: none;
 }
 
-html:not([data-theme="light"]) .theme-dark::after,
-html[data-theme="light"] .theme-light::after {
-  inset: 0;
-  border-color: var(--coal) transparent transparent var(--coal);
+.theme-glyph {
+  display: block;
+  width: 32px;
+  height: 32px;
 }
 
-html:not([data-theme="light"]) .theme-dark .btn-label,
-html[data-theme="light"] .theme-light .btn-label {
-  transform: translate(2px, 2px);
+.theme-glyph-fill {
+  fill: var(--sun);
+}
+
+.theme-glyph-ink {
+  fill: var(--navy);
 }
 
 .counter {
@@ -1280,9 +1304,20 @@ html[data-theme="light"] .theme-light .btn-label {
 
 /* Phone: one column. Table rows become two-line blocks. Nothing scrolls sideways but the marquee. */
 @media (max-width: 720px) {
+  /* The theme button shares the first row with the wordmark, in the corner the 256px wordmark leaves
+     free. It is 50px tall with its edge, so it ends above the tagline, which starts 80px down. */
   .top {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
+  }
+
+  .top-brand {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .top-odo {
+    grid-column: 1 / -1;
   }
 
   .counter {
@@ -1383,5 +1418,21 @@ html[data-theme="light"] .theme-light .btn-label {
 
   .rates .c-risk {
     flex: 0 0 100%;
+  }
+}
+
+/* Under 360px the wordmark and the button do not both fit in one row: the button gets a row of its own,
+   still in the upper right, and everything else moves down one row. */
+@media (width < 360px) {
+  .top-brand {
+    grid-row: 2;
+  }
+
+  .top-odo {
+    grid-row: 3;
+  }
+
+  .top-tools {
+    grid-row: 4;
   }
 }

@@ -3,7 +3,8 @@
 import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Well } from "@/components/ui/Well";
-import { PixelIcon } from "@/components/ui/PixelIcon";
+import { LogoName, WalletLogo } from "@/components/ui/Logo";
+import { EXAMPLE_WALLETS } from "@/lib/client/logos";
 import "@/components/app/ux.css";
 
 export interface WalletChoice {
@@ -20,6 +21,24 @@ interface Props {
 }
 
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+/**
+ * "Phantom, Solflare and Backpack", each name with its logo. Plain words, not links: nothing here
+ * connects, it only shows what to look for once a wallet is installed.
+ */
+function Examples() {
+  const last = EXAMPLE_WALLETS.length - 1;
+  return (
+    <>
+      {EXAMPLE_WALLETS.map((name, i) => (
+        <span key={name}>
+          {i === 0 ? "" : i === last ? " and " : ", "}
+          <LogoName logo={<WalletLogo name={name} size={20} />} text={name} />
+        </span>
+      ))}
+    </>
+  );
+}
 
 /**
  * Wallets found in this browser, each with "Connect", and a box to paste any address to look at.
@@ -47,13 +66,13 @@ export function WalletPicker({ wallets, connecting, onConnect, onPaste, error }:
       <h3 className="sub-h">Connect a wallet</h3>
       {none ? (
         <Well role="status" className="picker-none">
-          No Solana wallet was found in this browser. Phantom, Solflare and Backpack appear here once installed.
+          No Solana wallet was found in this browser. <Examples /> appear here once installed.
         </Well>
       ) : (
         <ul className="wallet-list">
           {wallets.map((w) => (
             <li key={w.name} className="wallet-row">
-              <PixelIcon src={w.icon} symbol={w.name} />
+              <WalletLogo name={w.name} icon={w.icon} size={32} />
               <span className="wallet-name">{w.name}</span>
               <Button onClick={() => onConnect(w.name)} disabled={connecting !== null}>
                 {connecting === w.name ? "Connecting..." : "Connect"}

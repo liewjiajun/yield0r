@@ -5,7 +5,9 @@ import type { Holding, RiskFlag, Suggestion, Venue } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { Sprite } from "@/components/ui/Sprite";
 import { RiskBadge, sortFlags } from "@/components/ui/RiskBadge";
+import { LogoName, TokenLogo } from "@/components/ui/Logo";
 import { pct, points, usdOrUnknown } from "@/lib/client/format";
+import { venueCoin } from "@/lib/client/logos";
 import "@/components/app/ux.css";
 
 interface Props {
@@ -65,7 +67,11 @@ export function Suggestions({ holding, suggestions, byId, onMove, busy, canSign 
             <li key={s.venueId} className="sugg">
               <div className="sugg-text">
                 <p>
-                  <Sprite name="arrow" scale={2} label="" /> <strong>{v.name}</strong> pays{" "}
+                  <Sprite name="arrow" scale={2} label="" />{" "}
+                  <strong>
+                    <LogoName logo={<TokenLogo token={venueCoin(v)} size={20} />} text={v.name} />
+                  </strong>{" "}
+                  pays{" "}
                   <span className="num rate">{pct(v.rate.apy)}</span>, {points(s.apyGain)} more
                   {s.extraPerYearUsd !== null ? (
                     <>

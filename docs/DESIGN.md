@@ -60,7 +60,7 @@ Text pairs that pass WCAG AA (checked by hand, the lane re-checks by script): pa
 sun, hot and red on navy; navy, coal, green, link and blood on grey; paper on royal; navy on sun,
 lime and hot. White text on hot fails: use navy.
 
-Dark keeps the original star desktop. Light takes its cues from Windows 95: a teal desktop, silver bevelled controls, navy title bars with white text, and white data panels. On first visit use the system setting. The Dark and Light buttons remember a manual choice on this device. Changing the theme never changes the wallet state or the data.
+Dark keeps the original star desktop. Light takes its cues from Windows 95: silver bevelled controls, navy title bars with white text, and white data panels. The desktop behind them is a static, original pixel landscape inspired by Windows XP. Desktop teal remains the fallback. The wallpaper has its own landscape palette; it does not change the colours of the interface or sprites. Rebuild it with `python3 tools/pixels/dayhill.py`. On first visit use the system setting. One pixel button in the top right corner switches themes and remembers the choice on this device. Its moon switches to dark; its sun switches to light. Changing the theme never changes the wallet state or the data.
 
 ## Type (three faces, three jobs)
 
@@ -108,8 +108,8 @@ still line. A visible **Stop animations** button does the same and remembers the
 
 The contract is `src/lib/sprites.json` (name, width, height, frames, ms). Files are horizontal
 strips at `public/px/<name>.png`. Colours: the 16 above plus transparent. No anti-aliasing.
-Token logos from outside are drawn through a 16x16 canvas and shown at 32px pixelated, so they
-join the system (`PixelIcon`).
+Wallet and token logos keep their original colours and proportions. Use a small local PNG beside
+the name; look up coins by mint, not by ticker. Sources are listed in `docs/LOGOS.md`.
 
 Risk levels are typographic, in Pixelify Sans inside a small bevel box: `i` (info, cyan or link),
 `!` (caution, navy on sun), `X` (danger, paper on red or blood). Always followed by the sentence.

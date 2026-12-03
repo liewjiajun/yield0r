@@ -1,9 +1,9 @@
-/* The light theme: a Windows 95 desktop. Teal ground, silver bevelled windows with navy title bars,
+/* The light theme: an original pixel landscape behind silver Windows 95 windows with navy title bars,
    dark text on pale data panels. Everything here sits under html[data-theme="light"], so the dark
    theme in globals.css is untouched when the attribute says "dark" or is missing.
 
    Colour jobs in this theme (all AA, checked by script):
-   teal     the desktop, and nothing else. Only text on it: navy (5.7:1).
+   teal     the wallpaper fallback and the quiet ground behind move dialogs.
    white    data panels (wells, tables, odometer, marquee), as Win95 list views and fields are white.
             Also title bar text and the selection, as in Win95.
    paper    table stripes, notes, tooltips on the desktop.
@@ -30,6 +30,24 @@ html[data-theme="light"] {
 
 html[data-theme="light"] body {
   color: var(--navy);
+  isolation: isolate;
+}
+
+/* A viewport layer, not a background stretched to the full height of the rates table. */
+html[data-theme="light"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--teal) url("/wallpaper/dayhill.png") center / cover no-repeat;
+  image-rendering: pixelated;
+}
+
+@media (orientation: portrait) {
+  html[data-theme="light"] body::before {
+    background-position: 24% center;
+  }
 }
 
 html[data-theme="light"] ::selection {

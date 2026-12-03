@@ -64,7 +64,7 @@ export function Lab() {
             venues={venues}
             picker={
               <WalletPicker
-                wallets={id === "nowallet" ? [] : [{ name: "Phantom", icon: "" }, { name: "Solflare", icon: "" }]}
+                wallets={id === "nowallet" ? [] : [{ name: "Phantom", icon: "" }, { name: "Solflare", icon: "" }, { name: "Backpack", icon: "" }]}
                 connecting={null}
                 onConnect={noop}
                 onPaste={noop}

@@ -1,0 +1,66 @@
+/* Coin and wallet logos. Small, clean and at a fixed size, so nothing moves while a file loads.
+   Same rules as globals.css: palette tokens only, square corners, even pixels, no easing. */
+
+.logo {
+  flex: none;
+  display: inline-block;
+  width: var(--logo-size);
+  height: var(--logo-size);
+  vertical-align: middle;
+  object-fit: contain;
+  /* The page draws pixel art hard edged. Outside logos are scaled down, so they stay smooth. */
+  image-rendering: auto;
+}
+
+.logo-16 {
+  --logo-size: 16px;
+  --logo-font: 12px;
+}
+
+.logo-20 {
+  --logo-size: 20px;
+  --logo-font: 14px;
+}
+
+.logo-24 {
+  --logo-size: 24px;
+  --logo-font: 16px;
+}
+
+.logo-32 {
+  --logo-size: 32px;
+  --logo-font: 22px;
+}
+
+/* No file, or it failed: the first letter in a small bevel box of the same size */
+.logo-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 2px solid;
+  border-color: var(--white) var(--shade) var(--shade) var(--white);
+  background: var(--grey);
+  color: var(--navy);
+  font: 400 var(--logo-font) / 1 var(--pixel);
+}
+
+.logo-letter::before {
+  content: attr(data-letter);
+}
+
+/* A logo inside running text stays on the line with the first word of its name */
+.logo-name {
+  white-space: nowrap;
+}
+
+.logo-name > .logo {
+  margin-right: 6px;
+}
+
+/* Amounts in the move plan: the coin's logo, then the number and symbol */
+.logo-amt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

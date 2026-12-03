@@ -1,0 +1,209 @@
+{
+  "_note": "Pinned logo sources for tools/logos/build.py. Each file is checked against sha256 before use. Why each source is trusted: docs/LOGOS.md.",
+  "wallets": [
+    {
+      "name": "phantom",
+      "package": "@solana/wallet-adapter-phantom",
+      "version": "0.9.30",
+      "tarball": "https://registry.npmjs.org/@solana/wallet-adapter-phantom/-/wallet-adapter-phantom-0.9.30.tgz",
+      "integrity": "sha512-EZlliQ0EchqsGZ4P2xbP3Zn1/YuqSvi8mCueXhVIYRcu15xSGt/JhvYaIGXtVlyQBwCMoTaSyXdMJhtrMFSgRQ==",
+      "file": "package/lib/esm/adapter.js",
+      "iconSha256": "f0a1e2263ef6cdf30ab88d2f53e6d4e16a40e66fc3f4d28755d6bc11bb19ec81"
+    },
+    {
+      "name": "solflare",
+      "package": "@solana/wallet-adapter-solflare",
+      "version": "0.6.34",
+      "tarball": "https://registry.npmjs.org/@solana/wallet-adapter-solflare/-/wallet-adapter-solflare-0.6.34.tgz",
+      "integrity": "sha512-tlbdn8ScgIqVswBDTihtIj8K5GLWtgmotWeu1GpAIfu4PtCq6DGnVYDAgP8V6XKX9x1rkm3DT52PddqaGxc8Nw==",
+      "file": "package/lib/esm/adapter.js",
+      "iconSha256": "3657af4bb3ce6c20f8703d7620cd965a6441d0806121cea9c5d013ff793b298e"
+    },
+    {
+      "name": "backpack",
+      "package": "@solana/wallet-adapter-backpack",
+      "version": "0.1.14",
+      "tarball": "https://registry.npmjs.org/@solana/wallet-adapter-backpack/-/wallet-adapter-backpack-0.1.14.tgz",
+      "integrity": "sha512-DfNLd5S1P7rmrgqMp+jRd21ryuXUxia1mu4qmZ+cau1NGFO2v5ep14LhzYXmqPde6kgbzPLPkLdRnkffLdI4TA==",
+      "file": "package/lib/esm/adapter.js",
+      "iconSha256": "1b6e91e5c3778ca6a51a8ecbc9fcf05330c3060cec12ef4ea05cf873586a970d"
+    }
+  ],
+  "tokens": [
+    {
+      "mint": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+      "symbol": "cbBTC",
+      "url": "https://gateway.pinata.cloud/ipfs/QmZ7L8yd5j36oXXydUiYFiFsRHbi3EdgC4RuFwvM7dcqge",
+      "sha256": "d43e85e73b77180a873c36ebed62c56a0153dab872e7803e453acc8af686f1cf",
+      "svg": false
+    },
+    {
+      "mint": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+      "symbol": "EURC",
+      "url": "https://www.circle.com/eurc-icon",
+      "sha256": "021b08c57fdc28eadf6a307041a69a44877e95428cbdc603ad3493d5a6ec7811",
+      "svg": false
+    },
+    {
+      "mint": "3orqhCKM5admbcHkHQhRAEKbXhUT5VPgsQqz7fBa6QdF",
+      "symbol": "fBTC",
+      "url": "https://gateway.pinata.cloud/ipfs/bafybeicsdeoph4uvwcifivcqppwacgtry26ai2kp3bdgf2m2qe7zdvnqnq",
+      "sha256": "a9ad551d3322f063b587d87eab1915e8e44fad1d086b45d73c30d01689a4c346",
+      "svg": false
+    },
+    {
+      "mint": "CtzPWv73Sn1dMGVU3ZtLv9yWSyUAanBni19YWDaznnkn",
+      "symbol": "xBTC",
+      "url": "https://static.coinall.ltd/cdn/oksupport/common/20250512-095503.72e1f41d9b9a06.png",
+      "sha256": "b279b9731cbf527baefd2df03a9dd56a7f38a6f6ef15bac99831821e4d7a78fe",
+      "svg": false
+    },
+    {
+      "mint": "BNso1VUJnh4zcfpZa6986Ea66P6TCp59hvtNJ8b1X85",
+      "symbol": "BNSOL",
+      "url": "https://arweave.net/LepI-hea-JrbLMb4L_HpMzaq9k0aHY2-lVSGiBtwvFM?ext=png",
+      "sha256": "669d1ea00af4d16133b8c062fa41dd7ade858ea5cbed732a35f5a02eedb2e58a",
+      "svg": false
+    },
+    {
+      "mint": "bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1",
+      "symbol": "bSOL",
+      "url": "https://raw.githubusercontent.com/solana-labs/token-list/main/assets/mainnet/bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1/logo.png",
+      "sha256": "a1f4d2ad6cb8cf2cadd4930d151b613f0053c9806d80e93da1742abe25c08e88",
+      "svg": false
+    },
+    {
+      "mint": "sctmB7GPi5L2Q5G9tUSzXvhZ4YiDMEGcRov9KfArQpx",
+      "symbol": "dfdvSOL",
+      "url": "https://pbs.twimg.com/profile_images/1897064824317861888/I02i5oX3_400x400.jpg",
+      "sha256": "e049ba2bc78cd67cea9e0ca052b4554d79a5ef63bfeeb636481b48caf0dfc488",
+      "svg": false
+    },
+    {
+      "mint": "Dso1bDeDjCQxTrWHqUUi63oBvV7Mdm6WaobLbQ7gnPQ",
+      "symbol": "dSOL",
+      "url": "https://drift-public.s3.eu-central-1.amazonaws.com/dSOL.svg",
+      "sha256": "3f8b6763ca76ca895c81bbf33aea58855e9a3a1e27530351c4ad7b0c2ace5290",
+      "svg": true
+    },
+    {
+      "mint": "DYNoyS3x5qgbccZg7RPXagm4xQzfnm5iwd9o8pMyJtdE",
+      "symbol": "dynoSOL",
+      "url": "https://ycfcqd4kivi3yuj7dy6djscn2a7mql24ntvvufef7ltbqri5fila.arweave.net/wIooD4pFUbxRPx48NMhN0D7IL1xs61oUhfrmGEUdKhY",
+      "sha256": "7d36982d06321e2c73495bb50dc985e3de53a57dbe5f38c776f8d4a5a70f5de4",
+      "svg": false
+    },
+    {
+      "mint": "cPQPBN7WubB3zyQDpzTK2ormx1BMdAym9xkrYUJsctm",
+      "symbol": "fwdSOL",
+      "url": "https://arweave.net/sCrxsrKza0FmAjP5ijzBGyLasIK9mYJFNUy04fNNAeA",
+      "sha256": "aa5f49c19e8932a0a2f4eae82b1715dec924e83a8a413577f437e1cf883fd943",
+      "svg": false
+    },
+    {
+      "mint": "he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A",
+      "symbol": "hSOL",
+      "url": "https://raw.githubusercontent.com/igneous-labs/lst-offchain-metadata/master/hSOL/hSOL.png",
+      "sha256": "de137cba2286df82130df5ab2ed382a2f605399fdb2e1860a5ef4f43a169bbf4",
+      "svg": false
+    },
+    {
+      "mint": "5oVNBeEEQvYi1cX3ir8Dx5n1P7pdxydbGF2X4TxVusJm",
+      "symbol": "INF",
+      "url": "https://arweave.net/CtPUchyfybiHymdCNAA_cDkPZ7p0xZDLmBYvHWOsAkE",
+      "sha256": "abceaf7515bbdc1223eac9ef4350b77b86e5c6303e0e09d7cf6c79b1c9eac6e1",
+      "svg": false
+    },
+    {
+      "mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+      "symbol": "JitoSOL",
+      "url": "https://storage.googleapis.com/token-metadata/JitoSOL-256.png",
+      "sha256": "e20ee15a9582c62d2257b5fe306e3619ba2d14d745341dbc6498f14429bd9730",
+      "svg": false
+    },
+    {
+      "mint": "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v",
+      "symbol": "JupSOL",
+      "url": "https://static.jup.ag/jupSOL/icon.png",
+      "sha256": "b7acd8e9094739758bdabb0885a114bc610f4ad5f41f4fce4c9d163315e2b04a",
+      "svg": false
+    },
+    {
+      "mint": "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
+      "symbol": "mSOL",
+      "url": "https://raw.githubusercontent.com/solana-labs/token-list/main/assets/mainnet/mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So/logo.png",
+      "sha256": "ba4d12c86b66832be40c0954adc4b20e87fcff49e264e111d335990fbab2eacf",
+      "svg": false
+    },
+    {
+      "mint": "sctmAy9zFfZznZUWxEMgGtF6PHZ3gwoiCGcfwRua1AZ",
+      "symbol": "sctmSOL",
+      "url": "https://static.datapi.jup.ag/token-icons/152baed7b1ae12e84936c6360aa7d5d3f34c9efe67949a67745849cd1f85c27e.webp",
+      "sha256": "152baed7b1ae12e84936c6360aa7d5d3f34c9efe67949a67745849cd1f85c27e",
+      "svg": false
+    },
+    {
+      "mint": "So11111111111111111111111111111111111111112",
+      "symbol": "SOL",
+      "url": "https://raw.githubusercontent.com/solana-labs/token-list/main/assets/mainnet/So11111111111111111111111111111111111111112/logo.png",
+      "sha256": "943c48e760ec717f55363835067d501ff4bd6825a29732a18955e141ba536602",
+      "svg": false
+    },
+    {
+      "mint": "vSoLxydx6akxyMD9XEcPvGYNGq6Nn66oqVb3UkGkei7",
+      "symbol": "vSOL",
+      "url": "https://thevault.finance/vsol-512.png",
+      "sha256": "ba35da703a5054e435c0c46f613c5668fcabfef4b6aa29885cfbd608c7174e5a",
+      "svg": false
+    },
+    {
+      "mint": "JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD",
+      "symbol": "JupUSD",
+      "url": "https://static.jup.ag/jupUSD/icon.png",
+      "sha256": "6adb6919b0b76b08e4207893b9da3cbb0f6c9a7eb370ecb392f5f41cc6f5bb66",
+      "svg": false
+    },
+    {
+      "mint": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+      "symbol": "PYUSD",
+      "url": "https://424565.fs1.hubspotusercontent-na1.net/hubfs/424565/PYUSDLOGO.png",
+      "sha256": "a4905d4321ebab83993a8ac4c5a2d6902cffd354deb3bf5db9d21eaeca0e8033",
+      "svg": false
+    },
+    {
+      "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "symbol": "USDC",
+      "url": "https://raw.githubusercontent.com/solana-labs/token-list/main/assets/mainnet/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v/logo.png",
+      "sha256": "6d14601d0b1109046e366592b8c0f256ffb075f69180b65dddd97ae665d49f9e",
+      "svg": false
+    },
+    {
+      "mint": "2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH",
+      "symbol": "USDG",
+      "url": "https://coin-images.coingecko.com/coins/images/51281/large/GDN_USDG_Token_200x200.png?1730484111",
+      "sha256": "f398f6aad2fe260847cda3d99336fd2a514766f14634f8f1a3c255d218d4a4c3",
+      "svg": false
+    },
+    {
+      "mint": "72puLt71H93Z9CzHuBRTwFpL4TG3WZUhnoCC7p8gxigu",
+      "symbol": "USDGO",
+      "url": "https://static.anchorage-production.com/stablecoins/USDGO/icon.png",
+      "sha256": "1a79de546dba0fc41bab4452ed4249c46fcbb3cc3984f69d8418d0a384d35df3",
+      "svg": false
+    },
+    {
+      "mint": "USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA",
+      "symbol": "USDS",
+      "url": "https://gateway.pinata.cloud/ipfs/QmTW9HWfb2wsQqEVJiixkQ73Nsfp2Rx4ESaDSiQ7ThwnFM",
+      "sha256": "ba0f7c1e3023de6487005bbfd91816df4f374dd38dcddd823fc43496cc55e129",
+      "svg": true
+    },
+    {
+      "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+      "symbol": "USDT",
+      "url": "https://raw.githubusercontent.com/solana-labs/token-list/main/assets/mainnet/Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB/logo.svg",
+      "sha256": "ebe5e8004bc8a9e681f3208c5f838abd5536ed8e4eae243486a430ba70a90ab1",
+      "svg": true
+    }
+  ]
+}

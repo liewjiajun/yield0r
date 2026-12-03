@@ -3,8 +3,9 @@ import { Sprite } from "@/components/ui/Sprite";
 import { ThemeSwitch } from "./ThemeSwitch";
 
 /**
- * The first screen: wordmark at 4x, what the site does in one line, and the odometer slot. The tools row
- * holds the page's own tools (Stop animations) and the colour switch, which every page with a header gets.
+ * The first screen: wordmark at 4x, what the site does in one line, and the odometer slot. The theme
+ * button sits in the upper right of every page with a header. The tools row holds the page's own tools
+ * (Stop animations).
  */
 export function Header({ odometer, tools }: { odometer: ReactNode; tools?: ReactNode }) {
   return (
@@ -15,11 +16,13 @@ export function Header({ odometer, tools }: { odometer: ReactNode; tools?: React
         </h1>
         <p className="top-line">Find where your Solana coins earn more. Move them with one approval.</p>
       </div>
+      <div className="top-theme">
+        <ThemeSwitch />
+      </div>
       <div className="top-odo">{odometer}</div>
       <div className="top-tools">
         <a className="btn raised btn-small" href="#compare-rates"><span className="btn-label">Compare rates</span></a>
         {tools}
-        <ThemeSwitch />
       </div>
     </header>
   );

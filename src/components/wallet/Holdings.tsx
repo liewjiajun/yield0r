@@ -1,6 +1,6 @@
 import type { Holding, Portfolio, Suggestion, Venue } from "@/lib/types";
 import { coins, pct, usdOrUnknown, PROTOCOL_NAME } from "@/lib/client/format";
-import { PixelIcon } from "@/components/ui/PixelIcon";
+import { TokenLogo } from "@/components/ui/Logo";
 import { Suggestions } from "./Suggestions";
 
 interface Props {
@@ -22,7 +22,7 @@ export function Holdings({ portfolio, venues, onMove, busy, canSign }: Props) {
         return (
           <li key={h.id} className="holding raised">
             <div className="hold-top">
-              <PixelIcon src={h.token.icon} symbol={h.token.symbol} />
+              <TokenLogo token={h.token} size={32} />
               <div className="hold-what">
                 <p className="hold-amt">
                   <span className="num money">

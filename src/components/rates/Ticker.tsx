@@ -1,6 +1,8 @@
 import type { Venue, YieldsResponse } from "@/lib/types";
 import { Marquee } from "@/components/ui/Marquee";
 import { Sprite } from "@/components/ui/Sprite";
+import { TokenLogo } from "@/components/ui/Logo";
+import { venueCoin } from "@/lib/client/logos";
 import { clock, pct } from "@/lib/client/format";
 import { byRate, type Load } from "@/lib/client/load";
 
@@ -41,7 +43,7 @@ export function Ticker({ load, sample = false }: { load: Load<YieldsResponse>; s
       <span className="tick-head">{sample ? "SAMPLE RATES" : "LIVE RATES"} {clock(load.data.at)}</span>
       {top.map((v) => (
         <span key={v.id} className="tick">
-          <Sprite name="coin" scale={2} label="" play={false} />
+          <TokenLogo token={venueCoin(v)} size={24} fallback={<Sprite name="coin" scale={2} label="" play={false} />} />
           <span>{v.name}</span>
           <span className="num rate">{pct(v.rate.apy)}</span>
           <span className="tick-src">({v.rate.method === "measured" ? "measured" : "stated"}, {v.rate.source})</span>
