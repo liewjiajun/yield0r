@@ -20,10 +20,7 @@ export function Header({ odometer, tools }: { odometer: ReactNode; tools?: React
         <ThemeSwitch />
       </div>
       <div className="top-odo">{odometer}</div>
-      <div className="top-tools">
-        <a className="btn raised btn-small" href="#compare-rates"><span className="btn-label">Compare rates</span></a>
-        {tools}
-      </div>
+      {tools ? <div className="top-tools">{tools}</div> : null}
     </header>
   );
 }

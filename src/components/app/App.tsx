@@ -80,8 +80,6 @@ export function App() {
         }
       />
       <main id="main" className="main">
-        <TopYields load={yields} onRetry={retry} />
-        <RatesWindow load={yields} pools={pools} onRetry={retry} />
         <WalletWindow
           address={address}
           mode={mode}
@@ -96,6 +94,8 @@ export function App() {
           shared={yields.state === "ok" ? yields.data.warnings : []}
         />
         <HowItWorks />
+        <TopYields load={yields} onRetry={retry} />
+        <RatesWindow load={yields} pools={pools} onRetry={retry} />
         <PoolsLink />
         <StillBuilding />
       </main>

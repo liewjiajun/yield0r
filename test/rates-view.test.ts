@@ -258,14 +258,15 @@ describe('footer', () => {
 
 describe('home page', () => {
   const app = readFileSync(new URL('../src/components/app/App.tsx', import.meta.url), 'utf8');
-  it('has no animation switch and keeps the order Top yields, All rates, wallet, how it works, pools, still building', () => {
+  it('has no animation switch and keeps the order wallet, how it works, Top yields, All rates, pools, still building', () => {
     expect(app).not.toMatch(/StopAnimations|Stop animations/);
     const at = (s: string) => app.indexOf(s);
-    const order = ['<TopYields', '<RatesWindow', '<WalletWindow', '<HowItWorks', '<PoolsLink', '<StillBuilding', '<Footer'].map(at);
+    const order = ['<WalletWindow', '<HowItWorks', '<TopYields', '<RatesWindow', '<PoolsLink', '<StillBuilding', '<Footer'].map(at);
     expect(order.every((n) => n > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     const layout = readFileSync(new URL('../src/app/layout.tsx', import.meta.url), 'utf8');
     expect(layout).toContain('href="#compare-rates"');
+    expect(readFileSync(new URL('../src/components/page/Header.tsx', import.meta.url), 'utf8')).not.toContain('Compare rates');
     expect(readFileSync(new URL('../src/components/rates/RatesWindow.tsx', import.meta.url), 'utf8')).toContain('titleId="compare-rates"');
   });
 });
