@@ -6,24 +6,6 @@
   margin-top: 8px;
 }
 
-/* Rates: "compare only" sits on the name line instead of a sentence under every such row */
-.rates .where-name .ux-compare {
-  margin: 0;
-  color: var(--paper);
-}
-
-.ux-legend .tag {
-  margin: 0 4px 0 0;
-}
-
-.ux-legend {
-  padding: 12px;
-  border-bottom: 2px solid var(--deep);
-  font-size: 16px;
-  line-height: 24px;
-  color: var(--paper);
-}
-
 /* Move dialog: one line above the buttons saying what the buttons do and do not do */
 .ux-dlg-note {
   margin-top: 16px;
@@ -41,6 +23,92 @@
   font-size: 16px;
   line-height: 24px;
 }
+
+/* Disclosure: a 44px summary line in the pixel face, link coloured, with a plus or minus box in front.
+   Used wherever detail is folded away: notes, how to read, more filters, risk details. */
+.fold ul {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.fold > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 400 22px/28px var(--pixel);
+  color: var(--a);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.fold-label::before {
+  content: "+";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid currentColor;
+  font: 400 22px/20px var(--pixel);
+  text-decoration: none;
+}
+
+details[open] > summary .fold-label::before {
+  content: "-";
+}
+
+.notes {
+  margin-top: 16px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+/* Skeleton: grey blocks shaped like the rows they stand in for, while data loads */
+.skel-block {
+  display: block;
+  height: 24px;
+  background: var(--shade);
+}
+
+html[data-theme="light"] .skel-block {
+  background: var(--grey);
+}
+
+.skel-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 16px;
+  padding: 16px;
+}
+
+.skel-row + .skel-row {
+  border-top: 2px solid var(--line);
+}
+
+.skel-row .skel-block {
+  width: 64%;
+}
+
+.skel-row .skel-wide {
+  width: 80%;
+}
+
 
 @media (max-width: 720px) {
   .ux-more .btn {

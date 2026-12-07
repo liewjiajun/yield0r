@@ -34,7 +34,7 @@ export async function getJson<T>(url: string, body?: unknown, signal?: AbortSign
 }
 
 export const FAMILY_TABS: { family: Family; label: string }[] = [
-  { family: "USD", label: "Dollars" },
+  { family: "USD", label: "Stables" },
   { family: "SOL", label: "SOL" },
   { family: "OTHER", label: "Other" },
 ];

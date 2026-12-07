@@ -24,7 +24,7 @@ interface Props {
   sample?: boolean;
   /** Whether a move can be signed here. Defaults to a connected wallet; a pasted address only gets practice runs. */
   canSign?: boolean;
-  /** Notes already shown under Top rates. The wallet list leaves these out instead of repeating them. */
+  /** Notes already shown under All rates. The wallet list leaves these out instead of repeating them. */
   shared?: string[];
 }
 
@@ -61,7 +61,7 @@ function WalletBody(p: Props & { load: Load<Portfolio> }) {
     return (
       <Well role="status" className="state">
         <Sprite name="coin" scale={4} label="" />
-        <span>Reading this wallet and its Jupiter Lend and Kamino positions. The first look at a wallet can take up to a minute.</span>
+        <span>Reading this wallet. The first look can take a minute.</span>
       </Well>
     );
   }
@@ -83,8 +83,7 @@ function WalletBody(p: Props & { load: Load<Portfolio> }) {
       <Well role="status" className="state">
         <span>
           This wallet holds none of the coins yield0r tracks yet.
-          {pf.otherTokens > 0 ? ` It holds ${pf.otherTokens} other ${pf.otherTokens === 1 ? "coin" : "coins"} we cannot rate.` : ""} The
-          rates below still show where SOL and dollars earn the most.
+          {pf.otherTokens > 0 ? ` It holds ${pf.otherTokens} other ${pf.otherTokens === 1 ? "coin" : "coins"} we cannot rate.` : ""}
         </span>
       </Well>
     );
@@ -115,10 +114,10 @@ function WalletBody(p: Props & { load: Load<Portfolio> }) {
               <li key={w}>{w}</li>
             ))}
           </ul>
-          {repeated > 0 ? <p>The notes on the data sources are under Top rates.</p> : null}
+          {repeated > 0 ? <p>The notes on the data sources are under All rates.</p> : null}
         </Well>
       ) : repeated > 0 ? (
-        <p className="muted">The notes on the data sources are under Top rates.</p>
+        <p className="muted">The notes on the data sources are under All rates.</p>
       ) : null}
       {pf.otherTokens > 0 ? (
         <p className="muted">

@@ -1,0 +1,40 @@
+// Read only pool data. LP rows are not executable venues or wallet suggestions.
+export interface LpComparison {
+  startAt: string;
+  endAt: string;
+  priceEffectPct: number;
+  source: string;
+}
+export interface LpPool {
+  address: string;
+  dex: string;
+  tokenA: { mint: string; symbol: string };
+  tokenB: { mint: string; symbol: string };
+  kind: 'full' | 'concentrated' | 'other';
+  tvlUsd: number | null;
+  volume24hUsd: number | null;
+  fee24hUsd: number | null;
+  rewardAprPct: number | null;
+  poolFeePct: number | null;
+  source: string;
+  sourceUrl: string;
+  at: string;
+  createdAt?: string | null;
+  priceChange24hPct?: number | null;
+  buys24h?: number | null;
+  sells24h?: number | null;
+  buyers24h?: number | null;
+  sellers24h?: number | null;
+  volume1hUsd?: number | null;
+  tokenAPriceUsd?: number | null;
+  tokenBPriceUsd?: number | null;
+  feeSource?: string;
+  feeAt?: string;
+  feeSourceUrl?: string;
+  comparison: LpComparison | null;
+}
+export interface LpResponse {
+  at: string;
+  pools: LpPool[];
+  warnings: string[];
+}

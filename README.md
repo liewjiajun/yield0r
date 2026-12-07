@@ -21,13 +21,13 @@ Working and checked:
 - A move plan for each suggestion, built as unsigned Solana transactions and test-run on
   mainnet before it is shown.
 
+On 4 December 2026, the local preview used the CoinGecko Pro API on the server. Live checks covered spot prices, 30 days of SOL price history and Solana trading pools. The browser does not need an API key.
+
 Not yet proven:
 
 - **No real wallet has signed a yield0r move.** Every move so far was built and test-run on
   mainnet with Solana's simulation, which signs and sends nothing. Connecting a wallet in the
   browser and signing is wired but untested.
-- **The CoinGecko key path has not been run.** No key was available yet, so everything was
-  tested on the public CoinGecko and GeckoTerminal endpoints.
 - Five of the ten staking coins show "Not measured" today, each with the reason (see below).
 
 ## Run it
@@ -121,9 +121,15 @@ Each is one sentence with its number and its source. The thresholds are yield0r'
 
 A place with a danger flag is never suggested.
 
+## Compare liquidity pools
+
+Open `/pools` to compare Solana pools by pair, exchange, liquidity and activity. Both token addresses must be in the registry. The directory excludes pools seven days old or younger and pools reporting less than $100,000 in liquidity. Discovery is bounded; it is not a list of every pool on Solana.
+
+Fees belong to the whole pool. Incentives are separate. Neither is the net return of a wallet position. Open market details to request daily price and volume history for the base coin. Where the full range model applies, the comparison with holding uses CoinGecko prices and excludes fees and incentives. Pool comparisons do not create transactions.
+
 ## Not built yet
 
-Borrowing and leveraged positions. Liquidity pool positions. Kamino vaults. Claiming rewards.
+Borrowing and leveraged positions. Personal liquidity pool positions, deposits and withdrawals. Kamino vaults. Claiming rewards.
 More protocols. Automatic rebalancing. A phone wallet deep link.
 
 ## Layout

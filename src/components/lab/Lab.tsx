@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { Header, Counter } from "@/components/page/Header";
 import { Odometer } from "@/components/ui/Odometer";
-import { Ticker } from "@/components/rates/Ticker";
 import { RatesWindow } from "@/components/rates/RatesWindow";
+import { TopYields } from "@/components/rates/TopYields";
 import { WalletWindow } from "@/components/wallet/WalletWindow";
 import { WalletPicker } from "@/components/wallet/WalletPicker";
 import { MoveDialog } from "@/components/move/MoveDialog";
@@ -55,8 +55,8 @@ export function Lab() {
           }
           tools={<StopAnimations />}
         />
-        <Ticker load={s.yields} sample />
         <main id="main" className="main">
+          <TopYields load={s.yields} />
           <WalletWindow
             address={s.wallet ? MOCK_WALLET : null}
             mode="wallet"

@@ -53,7 +53,7 @@ export function WalletPicker({ wallets, connecting, onConnect, onPaste, error }:
     e.preventDefault();
     const a = text.trim();
     if (!BASE58.test(a)) {
-      setBad("That does not look like a Solana address. It should be 32 to 44 letters and numbers.");
+      setBad("That is not a Solana address: it should be 32 to 44 letters and numbers.");
       return;
     }
     setBad(null);
@@ -66,7 +66,7 @@ export function WalletPicker({ wallets, connecting, onConnect, onPaste, error }:
       <h3 className="sub-h">Connect a wallet</h3>
       {none ? (
         <Well role="status" className="picker-none">
-          No Solana wallet was found in this browser. <Examples /> appear here once installed.
+          No wallet found in this browser. <Examples /> show here once installed.
         </Well>
       ) : (
         <ul className="wallet-list">
@@ -93,9 +93,6 @@ export function WalletPicker({ wallets, connecting, onConnect, onPaste, error }:
       <h3 className="sub-h">
         <label htmlFor={`${id}-a`}>{none ? "Paste any address" : "Or paste any address"}</label>
       </h3>
-      <p className="muted" id={`${id}-h`}>
-        Watch only. Every plan for it is a practice run, because only the owner&apos;s wallet can sign.
-      </p>
       <input
         id={`${id}-a`}
         className="field sunken num"
@@ -103,7 +100,7 @@ export function WalletPicker({ wallets, connecting, onConnect, onPaste, error }:
         onChange={(e) => setText(e.target.value)}
         autoComplete="off"
         spellCheck={false}
-        aria-describedby={bad ? `${id}-h ${id}-e` : `${id}-h`}
+        aria-describedby={bad ? `${id}-e` : undefined}
         aria-invalid={bad ? true : undefined}
         placeholder="Solana address"
       />

@@ -1,0 +1,104 @@
+// The home page overview and the rates table, rendered to HTML from typed sample rows. Sample rows live
+// only in this test and in /lab: the real page shows nothing but /api/yields.
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import type { RiskFlag, Venue, YieldsResponse } from '../src/lib/types';
+import type { Load } from '../src/lib/client/load';
+import { MOCK_VENUES } from '../src/lib/client/mock';
+import { TopYields } from '../src/components/rates/TopYields';
+import { RatesTable } from '../src/components/rates/RatesTable';
+import { RatesWindow } from '../src/components/rates/RatesWindow';
+import { StillBuilding } from '../src/components/page/StillBuilding';
+import { HowItWorks } from '../src/components/page/HowItWorks';
+import { riskWord, topYields, worstLevel } from '../src/components/rates/view';
+
+const AT = '2026-12-04T06:00:00.000Z';
+const base = MOCK_VENUES[0];
+const flag = (level: RiskFlag['level'], text = `A ${level} sentence.`): RiskFlag => ({ code: 'x', level, text, value: null, source: 'Sample source' });
+const venue = (id: string, apy: number, over: Partial<Venue> = {}): Venue => ({
+  ...base, id, name: `${id} venue`, rate: { ...base.rate, apy }, actionable: true, rateUnknown: undefined, risk: [], ...over,
+});
+const data = (venues: Venue[], warnings: string[] = []): YieldsResponse =>
+  ({ at: AT, venues, warnings, attribution: [] }) as unknown as YieldsResponse;
+const ok = (d: YieldsResponse): Load<YieldsResponse> => ({ state: 'ok', data: d });
+const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+
+describe('top yields overview', () => {
+  it('shows at most five, highest rate first, never a rate that could not be measured or a compare only row', () => {
+    const rows = [
+      venue('a', 3), venue('b', 9), venue('unknown', 0, { rateUnknown: true }), venue('c', 7), venue('d', 5),
+      venue('compare', 20, { actionable: false }), venue('e', 4), venue('f', 1), venue('unknown-high', 50, { rateUnknown: true }),
+    ];
+    expect(topYields(rows).map((v) => v.id)).toEqual(['b', 'c', 'd', 'e', 'a']);
+    expect(topYields([venue('x', 0, { rateUnknown: true })])).toEqual([]);
+  });
+
+  it('names one quiet risk word only for caution or danger', () => {
+    expect(worstLevel([])).toBeNull();
+    expect(riskWord([])).toBeNull();
+    expect(riskWord([flag('info')])).toBeNull();
+    expect(riskWord([flag('info'), flag('caution')])).toBe('Caution');
+    expect(riskWord([flag('caution'), flag('danger'), flag('info')])).toBe('Higher risk');
+  });
+
+  it('draws one line per rate with coin, venue and rate, and one primary action', () => {
+    const html = renderToStaticMarkup(createElement(TopYields, { load: ok(data([venue('b', 9.5, { risk: [flag('caution')] }), venue('c', 7)])) }));
+    const t = text(html);
+    expect(t).toContain('Top yields now');
+    expect(t).toContain('USDC Jupiter Lend Caution 9.50%');
+    expect(t).toContain('USDC Jupiter Lend 7.00%');
+    expect(t).not.toContain('A caution sentence.');
+    expect(t).not.toContain('Check your wallet');
+  });
+
+  it('loads as grey blocks and says one short line plus one action when empty', () => {
+    const l = renderToStaticMarkup(createElement(TopYields, { load: { state: 'loading' } }));
+    expect(l).toContain('skel-block');
+    expect(text(l)).not.toMatch(/seconds/);
+    const z = text(renderToStaticMarkup(createElement(TopYields, { load: ok(data([])), onRetry: () => undefined })));
+    expect(z).toContain('No rates came back this time. Check again');
+  });
+});
+
+describe('rates table', () => {
+  const v = venue('r', 6.12, { risk: [flag('info', 'An info sentence.'), flag('danger', 'A danger sentence.')] });
+  const html = renderToStaticMarkup(createElement(RatesTable, { venues: [v], caption: 'Dollar rates' }));
+  const row = html.split('<tr class="venue-body"')[0];
+
+  it('shows where, rate, average, size and one risk level per row, with no sentences', () => {
+    const t = text(row);
+    expect(t).toContain('r venue');
+    expect(t).toContain('6.12%');
+    expect(t).toContain('$412.0M');
+    expect(row).toContain('risk-danger');
+    expect(row).not.toContain('risk-info');
+    expect(t).not.toContain('sentence');
+    expect(t).toContain('Details');
+  });
+
+  it('keeps every risk sentence, worst first, with its source, in the hidden details row', () => {
+    expect(html).toMatch(/<tr class="venue-body" id="[^"]+" hidden="">/);
+    const details = text(html.slice(html.indexOf('<tr class="venue-body"')));
+    expect(details.indexOf('A danger sentence.')).toBeLessThan(details.indexOf('An info sentence.'));
+    expect(details).toContain('Source: Sample source.');
+    expect(details).toContain('Jupiter Lend, compounded daily');
+  });
+
+  it('folds the source notes to one line and keeps their text', () => {
+    const w = renderToStaticMarkup(createElement(RatesWindow, { load: ok(data([v], ['CoinGecko had no history for 2 coins.'])) }));
+    expect(w).toMatch(/<details class="fold notes ">/);
+    expect(text(w)).toContain('Notes on this list from the data sources (1) CoinGecko had no history for 2 coins.');
+  });
+});
+
+describe('quieter sections', () => {
+  it('keeps the how it works detail and the not yet list, folded', () => {
+    const how = renderToStaticMarkup(createElement(HowItWorks));
+    expect(how).toContain('<details class="fold how-note">');
+    expect(text(how)).toContain('A plan that fails the test is never offered for signing.');
+    const build = renderToStaticMarkup(createElement(StillBuilding));
+    expect(build).toContain('<details class="fold">');
+    expect(text(build)).toContain('Kamino vaults');
+  });
+});

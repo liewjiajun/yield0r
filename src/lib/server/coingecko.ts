@@ -6,7 +6,7 @@
 // COINGECKO_API_KEY holds the key. COINGECKO_PLAN=demo or =pro says which kind it is. When the plan is
 // not given, the first call tries Pro and, if CoinGecko refuses it (400, 401 or 403), tries Demo, and
 // remembers whichever worked.
-// The keyed paths have not been run yet: no key exists on this machine today.
+// Live checks on 4 December 2026 covered Pro spot prices and 30 day price history.
 import type { SeriesPoint } from '../math';
 import { getJson, HttpError, makeLimiter, type Priority } from './http';
 

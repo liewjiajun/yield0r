@@ -6,6 +6,7 @@ import { Window } from "@/components/ui/Window";
 import { Well } from "@/components/ui/Well";
 import { Sprite } from "@/components/ui/Sprite";
 import { Button } from "@/components/ui/Button";
+import { Notes } from "@/components/ui/Notes";
 import { ago, clock } from "@/lib/client/format";
 import { FAMILY_TABS, type Load } from "@/lib/client/load";
 import { FamilyRates } from "./FamilyRates";
@@ -22,7 +23,7 @@ export function RatesWindow({ load, onRetry, sample = false }: Props) {
   const base = useId();
   const status =
     load.state === "ok"
-      ? `${sample ? "Sample rates. " : ""}Fetched at ${clock(load.data.at)} (${ago(load.data.at)}). Each rate names its source.`
+      ? `${sample ? "Sample rates. " : ""}Fetched at ${clock(load.data.at)} (${ago(load.data.at)}). Details names each source.`
       : null;
 
   function onKey(e: KeyboardEvent, i: number) {
@@ -34,12 +35,21 @@ export function RatesWindow({ load, onRetry, sample = false }: Props) {
   }
 
   return (
-    <Window title={sample ? "Top rates today (sample)" : "Top rates today"} titleId="compare-rates" status={status} className="rates-win">
+    <Window title={sample ? "All rates (sample)" : "All rates"} titleId="compare-rates" status={status} className="rates-win">
       {load.state === "loading" ? (
-        <Well role="status" className="state">
-          <Sprite name="hourglass" scale={2} label="" />
-          <span>Fetching rates from Jupiter, Kamino, CoinGecko and DefiLlama. This takes up to 8 seconds.</span>
-        </Well>
+        <div className="tab-panel dark sunken" role="status">
+          <span className="sr">Fetching rates.</span>
+          <ul aria-hidden="true">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <li key={i} className="skel-row">
+                <span className="skel-block skel-wide" />
+                <span className="skel-block" />
+                <span className="skel-block" />
+                <span className="skel-block" />
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : load.state === "error" ? (
         <Well role="alert" className="state">
           <Sprite name="bad" scale={2} label="" />
@@ -48,16 +58,6 @@ export function RatesWindow({ load, onRetry, sample = false }: Props) {
         </Well>
       ) : (
         <>
-          {load.data.warnings.length > 0 ? (
-            <Well role="status" className="state warn">
-              <p>Notes on this list from the data sources:</p>
-              <ul className="dots">
-                {load.data.warnings.map((w) => (
-                  <li key={w}>{w}</li>
-                ))}
-              </ul>
-            </Well>
-          ) : null}
           <div className="tabs" role="tablist" aria-label="Kind of coin">
             {FAMILY_TABS.map((t, i) => (
               <button
@@ -82,6 +82,7 @@ export function RatesWindow({ load, onRetry, sample = false }: Props) {
           <div className="tab-panel dark sunken" role="tabpanel" id={`${base}-p`} aria-labelledby={`${base}-t-${tab}`}>
             <FamilyRates key={tab} data={load.data} family={tab} />
           </div>
+          <Notes notes={load.data.warnings} />
         </>
       )}
     </Window>

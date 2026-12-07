@@ -141,6 +141,12 @@ Thresholds are ours and are stated in the README as such.
   and at least one Jupiter Lend, Jupiter swap or Kamino Lend instruction.
 - `GET /api/move/status?signature=&lastValidBlockHeight=` -> `StatusResponse`.
 
+## Liquidity pool comparison
+
+The separate pool view is for research. It must not create a wallet suggestion, sign a transaction or count pool income in portfolio earnings. Use the registered mint addresses, not token names. Keep data source and observation time visible. A pool trading fee is not a personal return. Missing fee income, incentives and historical returns are unknown, not zero.
+
+For an identified full range constant product pool, the price effect model compares an initial equal value of each coin with holding the same quantities. For relative price change r, the percentage difference is 100 times (2 sqrt(r) / (1 + r) minus 1). Use observed time matched CoinGecko prices near the two ends of a 30 day period. Exclude fees and incentives. Do not apply this formula to stable curves, concentrated positions, pools younger than the period or unspecified pool designs. A net return requires more data than price history.
+
 ## A move
 
 1. Leave the source: Jupiter Lend withdraw, Kamino withdraw, or nothing (wallet, staking coin).
@@ -162,5 +168,5 @@ Thresholds are ours and are stated in the README as such.
 
 ## Not in v0.1 (listed on the site in the under construction strip)
 
-Borrowing and leveraged positions. Liquidity pool positions. Kamino vaults. Claiming rewards.
+Borrowing and leveraged positions. Personal liquidity pool positions, deposits and withdrawals. Kamino vaults. Claiming rewards.
 More protocols. Automatic rebalancing. A phone wallet deep link.

@@ -6,8 +6,9 @@ import { WalletReadyState, type WalletName } from "@solana/wallet-adapter-base";
 import { Header, Counter } from "@/components/page/Header";
 import { Odometer } from "@/components/ui/Odometer";
 import { StopAnimations } from "@/components/page/StopAnimations";
-import { Ticker } from "@/components/rates/Ticker";
 import { RatesWindow } from "@/components/rates/RatesWindow";
+import { TopYields } from "@/components/rates/TopYields";
+import { PoolsLink } from "@/components/pools/PoolsLink";
 import { WalletWindow } from "@/components/wallet/WalletWindow";
 import { WalletPicker } from "@/components/wallet/WalletPicker";
 import { MoveDialog } from "@/components/move/MoveDialog";
@@ -77,8 +78,8 @@ export function App() {
         }
         tools={<StopAnimations />}
       />
-      <Ticker load={yields} />
       <main id="main" className="main">
+        <TopYields load={yields} onRetry={retry} />
         <WalletWindow
           address={address}
           mode={mode}
@@ -93,6 +94,7 @@ export function App() {
           shared={yields.state === "ok" ? yields.data.warnings : []}
         />
         <RatesWindow load={yields} onRetry={retry} />
+        <PoolsLink />
         <HowItWorks />
         <StillBuilding />
       </main>

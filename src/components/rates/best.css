@@ -1,0 +1,87 @@
+/* Top yields now: the first window on the home page. One line per rate, the rate big, one action under it.
+   Same rules as globals.css: palette tokens only, square corners, even pixels, no easing. */
+
+.best-list {
+  display: grid;
+  background: var(--navy);
+}
+
+.best-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 64px;
+  padding: 16px;
+}
+
+.best-row:nth-child(even) {
+  background: var(--stripe);
+}
+
+.best-where {
+  flex: 1 1 0;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-width: 0;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.best-coin {
+  font: 400 22px/28px var(--pixel);
+  color: var(--ink);
+}
+
+.best-venue {
+  color: var(--ink);
+}
+
+/* One quiet word, in the text colour: no badge fill, no hot colour */
+.best-risk {
+  padding: 0 8px;
+  border: 2px solid currentColor;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.best-rate {
+  flex: none;
+  font-size: 22px;
+  line-height: 28px;
+}
+
+.best-act {
+  margin-top: 24px;
+}
+
+.best-row .skel-block {
+  width: 64px;
+}
+
+.best-row .skel-wide {
+  width: 240px;
+  max-width: 64%;
+}
+
+html[data-theme="light"] .best-list {
+  background: var(--white);
+}
+
+@media (max-width: 720px) {
+  .best-row {
+    flex-wrap: nowrap;
+    padding: 16px 8px;
+  }
+
+  .best-where {
+    gap: 8px;
+  }
+
+  .best-act .btn {
+    width: 100%;
+  }
+}

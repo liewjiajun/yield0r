@@ -20,9 +20,7 @@ export function bestRate(load: Load<YieldsResponse>): OdoView {
     .filter((v) => v.actionable && !v.rateUnknown && !v.risk.some((f) => f.level === "danger"))
     .sort((a, b) => b.rate.apy - a.rate.apy)[0];
   if (!top) return { ...base, value: null, note: "No rates came back this time." };
-  const cautions = top.risk.filter((f) => f.level === "caution").length;
-  const warn = cautions === 0 ? "" : ` It carries ${cautions} ${cautions === 1 ? "caution" : "cautions"}: read them in the list below.`;
-  return { ...base, value: `${top.rate.apy.toFixed(2)}%`, note: `${top.name}, ${top.rate.source}, at ${clock(top.rate.at)}.${warn}` };
+  return { ...base, value: `${top.rate.apy.toFixed(2)}%`, note: `${top.name}, at ${clock(top.rate.at)}.` };
 }
 
 export function yearlyEarning(p: Portfolio): OdoView {

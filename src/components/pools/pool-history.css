@@ -1,0 +1,201 @@
+/* Pool price and volume history (PoolHistory.tsx). Everything is namespaced .ph-*.
+   Same rules as globals.css: palette tokens only, square corners, even pixels, no easing. */
+
+.ph-wrap {
+  margin-top: 8px;
+}
+
+.ph-wrap .btn {
+  white-space: normal;
+  text-align: left;
+}
+
+.ph {
+  margin-top: 8px;
+  font: 16px/24px var(--serif);
+}
+
+.ph-lead {
+  margin: 0;
+}
+
+.ph-note {
+  margin: 12px 0 0;
+  padding-left: 12px;
+}
+
+.ph-not {
+  border-left: 8px solid var(--soft);
+}
+
+.ph-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin: 12px 0 0;
+}
+
+.ph-facts dt {
+  color: var(--soft);
+}
+
+.ph-facts dd {
+  margin: 0;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.ph-figure {
+  margin: 16px 0 0;
+}
+
+.ph-cap,
+.ph-scale {
+  margin: 0;
+}
+
+.ph-scale {
+  color: var(--soft);
+}
+
+.ph-svg {
+  display: block;
+  width: 100%;
+  border-left: 2px solid var(--soft);
+}
+
+.ph-price {
+  height: 160px;
+}
+
+.ph-vol {
+  height: 64px;
+  margin-top: 4px;
+}
+
+.ph-ohlc line {
+  stroke: var(--money);
+  stroke-width: 2px;
+}
+
+.ph-bar {
+  fill: var(--ink);
+}
+
+.ph-base {
+  stroke: var(--soft);
+  stroke-width: 2px;
+}
+
+.ph-dates {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0 0;
+  color: var(--soft);
+}
+
+.ph-source {
+  margin: 12px 0 0;
+}
+
+.ph-more {
+  margin-top: 12px;
+}
+
+.ph-more summary {
+  min-height: 44px;
+  padding: 8px 0;
+  font: 400 22px/28px var(--pixel);
+  color: var(--a);
+  cursor: pointer;
+}
+
+.ph-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ph-table caption {
+  padding: 4px 0 8px;
+  text-align: left;
+}
+
+.ph-table th,
+.ph-table td {
+  padding: 4px 8px;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+  border-bottom: 2px solid var(--line);
+}
+
+.ph-table thead th {
+  background: var(--grey);
+  color: var(--navy);
+  font: 400 22px/28px var(--pixel);
+}
+
+.ph-table .ph-vol-cell,
+.ph-table thead th:nth-child(3) {
+  text-align: right;
+}
+
+.ph-table th[scope="row"] {
+  white-space: nowrap;
+}
+
+.ph-ohl {
+  color: var(--soft);
+}
+
+.ph-gap td,
+.ph-gap th {
+  color: var(--soft);
+}
+
+.ph-again {
+  margin-top: 12px;
+}
+
+@media (max-width: 720px) {
+  .ph-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ph-price {
+    height: 128px;
+  }
+
+  /* Phone: day, close and volume on one line, open, high and low on the next. */
+  .ph-table thead {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ph-table tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0 8px;
+    padding: 4px 0;
+    border-bottom: 2px solid var(--line);
+  }
+
+  .ph-table th,
+  .ph-table td {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .ph-table .ph-ohl,
+  .ph-table .ph-gap-cell {
+    grid-column: 1 / -1;
+  }
+
+  .ph-wrap .btn {
+    width: 100%;
+  }
+}

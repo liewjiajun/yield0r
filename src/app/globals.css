@@ -792,12 +792,12 @@ html[data-theme="light"] .theme-to-light {
   font-weight: 400;
 }
 
-.rates tbody tr:nth-child(even) {
+.rates > tbody:nth-of-type(even) {
   background: var(--stripe);
 }
 
 .c-where {
-  width: 22%;
+  width: 40%;
 }
 
 .where-name {
@@ -816,26 +816,11 @@ html[data-theme="light"] .theme-to-light {
 }
 
 .c-rate {
-  width: 18%;
+  width: 16%;
 }
 
-.rate-cell {
-  display: grid;
-  gap: 4px;
-}
-
-.rate-cell .rate {
+.c-rate .rate {
   font-size: 18px;
-}
-
-.rate-how {
-  display: grid;
-  gap: 4px;
-  justify-items: start;
-}
-
-.rate-how .tag {
-  margin: 0;
 }
 
 .tag-measured {
@@ -850,25 +835,38 @@ html[data-theme="light"] .theme-to-light {
   color: var(--blood);
 }
 
-.rate-src {
-  color: var(--ink);
-}
-
 .c-mean,
 .c-size {
   width: 10%;
   white-space: nowrap;
 }
 
-.c-risk .risk-line {
-  gap: 8px;
+.c-risk {
+  width: 1%;
+  text-align: right;
 }
 
-.c-risk .risk {
+.c-risk .risk,
+.venue-more .risk {
   width: 24px;
   height: 24px;
   font-size: 22px;
   line-height: 20px;
+}
+
+.rates .venue-body > td {
+  padding: 0 16px 24px;
+}
+
+.venue-more {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border: 2px solid var(--line);
+}
+
+.venue-more .tag {
+  margin: 0;
 }
 
 .risks-none {
@@ -1358,11 +1356,17 @@ html[data-theme="light"] .theme-to-light {
   }
 
   .rates,
-  .rates tbody {
+  .rates tbody,
+  .rates .venue-body:not([hidden]),
+  .rates .venue-body > td {
     display: block;
   }
 
-  .rates tr {
+  .rates .venue-body > td {
+    padding: 0 12px 12px;
+  }
+
+  .rates tr:not(.venue-body) {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -1370,7 +1374,7 @@ html[data-theme="light"] .theme-to-light {
     padding: 12px;
   }
 
-  .rates td,
+  .rates tr:not(.venue-body) > td,
   .rates tbody th {
     display: block;
     width: auto;
@@ -1378,25 +1382,12 @@ html[data-theme="light"] .theme-to-light {
   }
 
   .rates .c-where {
-    flex: 1 1 0;
+    flex: 0 0 100%;
     min-width: 0;
   }
 
-  .rates .c-rate,
-  .rates .rate-cell {
-    display: contents;
-  }
-
-  .rates .c-rate .rate {
+  .rates .c-rate {
     flex: none;
-  }
-
-  .rate-how {
-    flex: 0 0 100%;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 8px;
   }
 
   .rates .c-mean,
@@ -1405,25 +1396,28 @@ html[data-theme="light"] .theme-to-light {
   }
 
   .rates .c-size {
-    margin-left: auto;
-    text-align: right;
+    text-align: left;
   }
 
   .c-mean::before,
   .c-size::before {
-    content: attr(data-label) " ";
+    content: attr(data-short) " ";
     font-family: var(--serif);
     color: var(--ink);
   }
 
   .rates .c-risk {
-    flex: 0 0 100%;
+    margin-left: auto;
   }
 }
 
 /* Under 360px the wordmark and the button do not both fit in one row: the button gets a row of its own,
    still in the upper right, and everything else moves down one row. */
 @media (width < 360px) {
+  .tab {
+    padding: 4px 8px;
+  }
+
   .top-brand {
     grid-row: 2;
   }
