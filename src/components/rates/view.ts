@@ -1,5 +1,7 @@
 // Pure helpers for the home page overview and the rates table. Nothing here fetches or guesses.
-import type { RiskFlag, RiskLevel, Venue } from "@/lib/types";
+import type { Family, RiskFlag, RiskLevel, Venue } from "@/lib/types";
+import type { LpPool } from "@/lib/lp-types";
+import { type Category, type RateFilter, type RateRow, type RateSort, CATEGORY_LABEL, ALL_RATES } from "./rows";
 
 export const TOP_COUNT = 5;
 
@@ -28,4 +30,139 @@ const WORD: Partial<Record<RiskLevel, string>> = { caution: "Caution", danger: "
 export function riskWord(flags: RiskFlag[]): string | null {
   const w = worstLevel(flags);
   return w ? (WORD[w] ?? null) : null;
+}
+
+// ---------- All rates: one list of every rate, with filters ----------
+// Invariant: a rate that is missing (a staking coin not measured, a pool with no fee or no size) is
+// never shown as zero and always sorts after every known rate, whatever the order.
+
+const finite = (n: number | null | undefined): n is number => typeof n === "number" && Number.isFinite(n);
+
+/** Names of lending markets and their vaults: a watch row naming one of these is lending. */
+const LENDING_NAMES = /\b(lend|lending|kamino|save|marginfi|loopscale|drift|project 0|solend)\b/i;
+
+/** What kind of yield a row is. Watch rows are read from their own name; anything unclear is Other. */
+export function categoryOf(r: RateRow): Category {
+  if (r.kind === "lp") return "lp";
+  const v = r.v;
+  if (v.protocol === "jupiter-lend" || v.protocol === "kamino-lend") return "lending";
+  if (v.protocol === "lst") return "staking";
+  if (v.protocol === "watch") {
+    const text = `${v.protocolName} ${v.name}`;
+    if (LENDING_NAMES.test(text)) return "lending";
+    // A single coin pool that takes plain SOL and is not a lending market is SOL staking.
+    if (v.deposit.symbol === "SOL") return "staking";
+  }
+  return "other";
+}
+
+/** The fee yield of a pool, a yearly percent, and which window it came from. Null when it cannot be worked out. */
+export function lpFeeYield(p: Pick<LpPool, "fee7dUsd" | "fee24hUsd" | "tvlUsd">): { pct: number; window: "7d" | "24h" } | null {
+  if (!finite(p.tvlUsd) || p.tvlUsd <= 0) return null;
+  if (finite(p.fee7dUsd) && p.fee7dUsd >= 0) return { pct: (p.fee7dUsd / p.tvlUsd) * (365 / 7) * 100, window: "7d" };
+  if (finite(p.fee24hUsd) && p.fee24hUsd >= 0) return { pct: (p.fee24hUsd / p.tvlUsd) * 365 * 100, window: "24h" };
+  return null;
+}
+
+/** The rate a row ranks by, or null when it is not known. */
+export function rowRate(r: RateRow): number | null {
+  if (r.kind === "lp") return lpFeeYield(r.p)?.pct ?? null;
+  return r.v.rateUnknown === true || !finite(r.v.rate.apy) ? null : r.v.rate.apy;
+}
+
+export function rowSize(r: RateRow): number | null {
+  const n = r.kind === "lp" ? r.p.tvlUsd : r.v.tvlUsd;
+  return finite(n) ? n : null;
+}
+
+export function rowMean(r: RateRow): number | null {
+  return r.kind === "lp" || r.v.rateUnknown === true ? null : finite(r.v.rate.apy30dMean) ? r.v.rate.apy30dMean : null;
+}
+
+/** "You earn": what kind of money the rate is. */
+export function earnWord(r: RateRow): string {
+  if (r.kind === "lp") return finite(r.p.rewardAprPct) && r.p.rewardAprPct > 0 ? "Trading fees + incentives" : "Trading fees";
+  const c = categoryOf(r);
+  if (c === "lending") return "Interest";
+  if (c === "staking") return "Staking rewards";
+  return "Rate set by the venue";
+}
+
+/** Asset type of a row. A pool takes the family of its coins when both agree, else Other. */
+export function rowFamily(r: RateRow, familyOf: (mint: string) => Family | undefined): Family {
+  if (r.kind === "venue") return r.v.family;
+  const a = familyOf(r.p.tokenA.mint), b = familyOf(r.p.tokenB.mint);
+  return a && a === b ? a : "OTHER";
+}
+
+export function rowSymbols(r: RateRow): string[] {
+  if (r.kind === "lp") return [r.p.tokenA.symbol, r.p.tokenB.symbol];
+  const v = r.v;
+  return v.protocol === "lst" && v.receipt ? [v.receipt.symbol] : [v.deposit.symbol];
+}
+
+export function rowVenue(r: RateRow): string {
+  return r.kind === "lp" ? r.p.dex : r.v.protocolName;
+}
+
+export function rowName(r: RateRow): string {
+  return r.kind === "lp" ? `${r.p.tokenA.symbol} / ${r.p.tokenB.symbol}` : r.v.name;
+}
+
+function hay(r: RateRow): string {
+  const pair = r.kind === "lp" ? `${r.p.tokenA.symbol}/${r.p.tokenB.symbol}` : "";
+  return [...rowSymbols(r), rowVenue(r), rowName(r), pair, CATEGORY_LABEL[categoryOf(r)]].join(" ").toLowerCase();
+}
+
+/** Every word of the search must appear in the coin, venue, pair or category. */
+export function rowMatches(r: RateRow, q: string): boolean {
+  const words = q.toLowerCase().split(/[\s/]+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const h = hay(r);
+  return words.every((w) => h.includes(w));
+}
+
+/** Larger first; missing after every known value. */
+function desc(a: number | null, b: number | null): number {
+  if (a !== null && b !== null) return b - a;
+  return Number(b !== null) - Number(a !== null);
+}
+
+export function sortRows(rows: RateRow[], sort: RateSort): RateRow[] {
+  const key = sort === "size" ? rowSize : sort === "mean" ? rowMean : rowRate;
+  return [...rows].sort(
+    (a, b) => desc(key(a), key(b)) || desc(rowRate(a), rowRate(b)) || rowName(a).localeCompare(rowName(b), "en-GB") || a.id.localeCompare(b.id),
+  );
+}
+
+export function filterRows(rows: RateRow[], f: RateFilter, familyOf: (mint: string) => Family | undefined): RateRow[] {
+  const kept = rows.filter(
+    (r) =>
+      (!f.cat || categoryOf(r) === f.cat) &&
+      (!f.fam || rowFamily(r, familyOf) === f.fam) &&
+      (!f.asset || rowSymbols(r).includes(f.asset)) &&
+      (!f.venue || rowVenue(r) === f.venue) &&
+      rowMatches(r, f.q),
+  );
+  return sortRows(kept, f.sort);
+}
+
+export function isRateFiltered(f: RateFilter): boolean {
+  return f.q.trim() !== "" || f.cat !== "" || f.fam !== "" || f.asset !== "" || f.venue !== "";
+}
+
+export function clearRateFilter(f: RateFilter): RateFilter {
+  return { ...ALL_RATES, sort: f.sort };
+}
+
+const az = (a: string, b: string) => a.localeCompare(b, "en-GB");
+
+/** The choices each select offers, from the rows present. */
+export function rateOptions(rows: RateRow[]): { cats: Category[]; assets: string[]; venues: string[] } {
+  const cats = new Set(rows.map(categoryOf));
+  return {
+    cats: (["lending", "staking", "lp", "other"] as Category[]).filter((c) => cats.has(c) || c !== "other"),
+    assets: [...new Set(rows.flatMap(rowSymbols))].sort(az),
+    venues: [...new Set(rows.map(rowVenue))].sort(az),
+  };
 }

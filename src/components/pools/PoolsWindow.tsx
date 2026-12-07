@@ -9,6 +9,7 @@ import { Sprite } from "@/components/ui/Sprite";
 import { Button } from "@/components/ui/Button";
 import { Notes } from "@/components/ui/Notes";
 import { ago } from "@/lib/client/format";
+import { Credit } from "@/components/page/Credit";
 import { poolCredits } from "./credits";
 import { PoolRow } from "./PoolRow";
 import { PoolFilters } from "./PoolFilters";
@@ -161,7 +162,7 @@ export function PoolsWindow({ load, onRetry, now }: Props) {
       </>
     ) : null;
   return (
-    <Window title="Liquidity pools" titleId="compare-pools" status={status} className="pools-win">
+    <Window title="Liquidity pools" titleId="compare-pools" status={status} className="pools-win" credit={<Credit pools />}>
       <Reading />
       {load.state === "loading" ? (
         <Skeleton />

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Holding, Portfolio, Suggestion, Venue } from "@/lib/types";
 import { Window } from "@/components/ui/Window";
+import { Credit } from "@/components/page/Credit";
 import { Well } from "@/components/ui/Well";
 import { Sprite } from "@/components/ui/Sprite";
 import { Button } from "@/components/ui/Button";
@@ -40,7 +41,7 @@ export function WalletWindow(p: Props) {
   const who = p.mode === "watch" ? "Watching" : "Connected to";
   const status = p.load.state === "ok" ? `${p.sample ? "Sample wallet. " : ""}Read ${ago(p.load.data.at)}.` : null;
   return (
-    <Window title={title} titleId="wallet-h" className="wallet-win" status={status}>
+    <Window title={title} titleId="wallet-h" className="wallet-win" status={status} credit={p.load.state === "ok" && p.load.data.holdings.length > 0 ? <Credit /> : null}>
       <div className="wallet-head">
         <p>
           {who} <span className="num">{shortAddress(p.address)}</span>

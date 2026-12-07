@@ -155,8 +155,7 @@ html[data-theme="light"] .how > .section-h {
 }
 
 /* Header: the wordmark and tagline sit on the desktop. Small text gets a tooltip behind it. */
-html[data-theme="light"] .top-line,
-html[data-theme="light"] .still-note {
+html[data-theme="light"] .top-line {
   background: var(--paper);
   color: var(--navy);
   border: 2px solid var(--navy);

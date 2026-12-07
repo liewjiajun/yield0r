@@ -14,6 +14,8 @@ export interface LpPool {
   tvlUsd: number | null;
   volume24hUsd: number | null;
   fee24hUsd: number | null;
+  /** Gross trading fees over 7 days, from the exchange's own API. Missing when not reported or not checkable. */
+  fee7dUsd?: number | null;
   rewardAprPct: number | null;
   poolFeePct: number | null;
   source: string;

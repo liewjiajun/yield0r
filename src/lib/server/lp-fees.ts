@@ -8,9 +8,11 @@
 //           pool (the protocol's cut, protocolFeeRate, is inside it), not what one provider earns.
 //           feeRate is in hundredths of a basis point: 100 means 0.01%.
 //           stats.24h.rewards: incentives paid out over 24 hours, in USDC.
+//           stats.7d.fees: the same gross fee over 7 days (checked live on 7 December 2026).
 //   Raydium GET https://api-v3.raydium.io/pools/info/ids?ids=a,b,...     (one call per 50 pools)
 //           day.volumeFee: 24 hour volume times feeRate, the gross fee paid by traders.
 //           day.rewardApr: incentive APR per reward coin, in percent, as Raydium reports it.
+//           week.volumeFee: 7 day volume times feeRate (checked live on 7 December 2026).
 //           feeRate is a fraction: 0.0025 means 0.25%. An unknown id comes back as null.
 // A figure is written only when the exchange returned the exact pool address with the same two coin
 // mints as the row, and the figure passes the checks below. Anything else stays null.
@@ -44,6 +46,7 @@ export interface FieldProvenance {
 export interface LpFeeProvenance {
   kind?: FieldProvenance;
   fee24hUsd?: FieldProvenance;
+  fee7dUsd?: FieldProvenance;
   rewardAprPct?: FieldProvenance;
   poolFeePct?: FieldProvenance;
 }
@@ -52,7 +55,7 @@ export interface LpFeeReport {
   at: string;
   asked: { orca: number; raydium: number };
   returned: { orca: number; raydium: number };
-  filled: { kind: number; fee24hUsd: number; rewardAprPct: number; poolFeePct: number };
+  filled: { kind: number; fee24hUsd: number; fee7dUsd: number; rewardAprPct: number; poolFeePct: number };
   rejected: string[];                        // rows the source returned but that did not match: address and reason
   leftOut: string[];                         // matched rows with a figure left null: address and reason
   errors: string[];                          // calls that failed, host and path only
@@ -90,6 +93,18 @@ const sameMints = (a: string, b: string, p: LpPool) =>
 export const isOrcaRow = (p: LpPool) => /orca|whirlpool/i.test(p.dex);
 export const isRaydiumRow = (p: LpPool) => /raydium/i.test(p.dex);
 
+/**
+ * A fee figure for a window, only when it fits the window's volume times the fee rate (up to maxRate
+ * for an adaptive fee). Same checks as the 24 hour figure. Null otherwise, never zero by default.
+ */
+export function checkedFee(volume: number | null, fees: number | null, rate: number | null, maxRate = rate): number | null {
+  if (fees === null || fees < 0 || volume === null || volume < 0 || rate === null || maxRate === null) return null;
+  if (volume === 0) return fees === 0 ? 0 : null;
+  const lo = volume * rate * (1 - FEE_MATCH_TOLERANCE);
+  const hi = volume * maxRate * (1 + FEE_MATCH_TOLERANCE);
+  return fees >= lo && fees <= hi ? fees : null;
+}
+
 // ---------- Orca ----------
 
 interface OrcaPool {
@@ -109,6 +124,7 @@ interface OrcaPool {
 export interface FeeFill {
   kind: LpPool['kind'];
   fee24hUsd: number | null;
+  fee7dUsd?: number | null;                  // gross fees over 7 days, checked the same way as 24 hours
   rewardAprPct: number | null;
   poolFeePct: number | null;
   at: string;
@@ -156,6 +172,11 @@ export function readOrcaPool(x: OrcaPool, row: LpPool, now: number): FeeFill | s
   const poolFeePct = rate !== null && !adaptive ? x.feeRate! / 1e4 : null;
   if (adaptive) why.push('adaptive fee, so no single fee per trade');
 
+  const week = x.stats?.['7d'];
+  const maxRate7 = rate === null ? null : adaptive ? (num(x.adaptiveFee?.maxRate) === null ? null : rate + num(x.adaptiveFee?.maxRate)! / 1e6) : rate;
+  const fee7dUsd = checkedFee(num(week?.volume), num(week?.fees), rate, maxRate7);
+  if (fee7dUsd === null) why.push('no 7 day fee figure that fits volume at the fee rate');
+
   let rewardAprPct: number | null = null;
   const rewards = num(day?.rewards);
   const tvl = num(x.tvlUsdc);
@@ -164,7 +185,7 @@ export function readOrcaPool(x: OrcaPool, row: LpPool, now: number): FeeFill | s
   else if (rewards < 0 || tvl === null || !(tvl > 0)) why.push('no positive Orca TVL to put the reward figure against');
   else rewardAprPct = (rewards / tvl) * 365 * 100;
 
-  return { kind, fee24hUsd, rewardAprPct, poolFeePct, at, why };
+  return { kind, fee24hUsd, fee7dUsd, rewardAprPct, poolFeePct, at, why };
 }
 
 // ---------- Raydium ----------
@@ -191,6 +212,7 @@ interface RaydiumPool {
   hasDynamicFee?: boolean;
   farmOngoingCount?: number;
   day?: RaydiumWindow;
+  week?: RaydiumWindow;
 }
 
 export function readRaydiumPool(x: RaydiumPool, row: LpPool, at: string): FeeFill | string {
@@ -216,6 +238,8 @@ export function readRaydiumPool(x: RaydiumPool, row: LpPool, at: string): FeeFil
   else why.push(`24 hour fees ${fees} do not fit volume ${volume} at fee rate ${rate}`);
 
   const poolFeePct = rate !== null && rate >= 0 && !dynamic ? rate * 100 : null;
+  const fee7dUsd = dynamic ? null : checkedFee(num(x.week?.volume), num(x.week?.volumeFee), rate !== null && rate >= 0 ? rate : null);
+  if (fee7dUsd === null) why.push('no 7 day fee figure that fits volume at the fee rate');
 
   let rewardAprPct: number | null = null;
   const parts = Array.isArray(x.day?.rewardApr) ? x.day!.rewardApr!.map(num) : null;
@@ -228,7 +252,7 @@ export function readRaydiumPool(x: RaydiumPool, row: LpPool, at: string): FeeFil
     else rewardAprPct = sum;
   }
 
-  return { kind, fee24hUsd, rewardAprPct, poolFeePct, at, why };
+  return { kind, fee24hUsd, fee7dUsd, rewardAprPct, poolFeePct, at, why };
 }
 
 // ---------- fetching ----------
@@ -286,12 +310,14 @@ async function fetchAll(orca: string[], raydium: string[], get: FeeGetter): Prom
 const ORCA_BASIS = {
   kind: "Orca's poolType for this exact address is whirlpool, a concentrated liquidity design.",
   fee: 'Gross trading fees paid by traders to the whole pool over the last 24 hours, as Orca reports them. Not what one provider earns; the protocol share is inside it.',
+  fee7d: 'Gross trading fees paid by traders to the whole pool over the last 7 days, as Orca reports them. Not what one provider earns.',
   reward: "Orca's reported incentive dollars for the last 24 hours, over Orca's own TVL for the pool, times 365. Not fees.",
   rate: 'The fixed fee per trade from the pool account, as Orca reports it.',
 };
 const RAYDIUM_BASIS = {
   kind: "Raydium's pool type and program id for this exact address.",
   fee: 'Gross trading fees paid by traders to the whole pool over the last 24 hours, as Raydium reports them. Not what one provider earns.',
+  fee7d: 'Gross trading fees paid by traders to the whole pool over the last 7 days, as Raydium reports them. Not what one provider earns.',
   reward: "The sum of Raydium's reported incentive APRs for the pool over the last day. Not fees.",
   rate: 'The fixed fee per trade, as Raydium reports it.',
 };
@@ -312,6 +338,11 @@ function apply(row: LpPool, fill: FeeFill, src: { source: string; sourceUrl: str
     prov.fee24hUsd = stamp(src.basis.fee);
     report.filled.fee24hUsd++;
   }
+  if (fill.fee7dUsd !== null && fill.fee7dUsd !== undefined) {
+    row.fee7dUsd = fill.fee7dUsd;
+    prov.fee7dUsd = stamp(src.basis.fee7d);
+    report.filled.fee7dUsd++;
+  }
   if (fill.rewardAprPct !== null) {
     row.rewardAprPct = fill.rewardAprPct;
     prov.rewardAprPct = stamp(src.basis.reward);
@@ -327,7 +358,7 @@ function apply(row: LpPool, fill: FeeFill, src: { source: string; sourceUrl: str
 }
 
 /**
- * Sets kind and fills fee24hUsd, rewardAprPct and (when empty) poolFeePct on Orca and Raydium rows, in place.
+ * Sets kind and fills fee24hUsd, fee7dUsd, rewardAprPct and (when empty) poolFeePct on Orca and Raydium rows, in place.
  * Call it before any price model comparison is requested, so the model only sees confirmed full range rows.
  * At most 4 batch calls per exchange, each with an 8 second time limit, cached for 5 minutes and
  * shared by callers that arrive while a fetch runs. A row is changed only when the exchange returned
@@ -341,7 +372,7 @@ export async function enrichLpFees(pools: LpPool[], opts: { get?: FeeGetter; now
     at: new Date(opts.now ?? Date.now()).toISOString(),
     asked: { orca: orca.length, raydium: raydium.length },
     returned: { orca: 0, raydium: 0 },
-    filled: { kind: 0, fee24hUsd: 0, rewardAprPct: 0, poolFeePct: 0 },
+    filled: { kind: 0, fee24hUsd: 0, fee7dUsd: 0, rewardAprPct: 0, poolFeePct: 0 },
     rejected: [],
     leftOut: [],
     errors: [],

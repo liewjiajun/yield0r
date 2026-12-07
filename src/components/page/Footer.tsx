@@ -1,25 +1,48 @@
+import type { ReactNode } from "react";
 import type { Attribution } from "@/lib/types";
+import { CG_API_CREDIT } from "./Credit";
 
-/** Footer: the custody promise, the plain warning, and the data credits as text links. */
-export function Footer({ credits }: { credits: Attribution[] }) {
+export const LEGAL = "yield0r is not responsible for any losses. Nothing here is financial advice. Use yield0r at your own risk.";
+export const MAKER_URL = "https://x.com/jjonlydown";
+const CUSTODY = "yield0r never holds your money and never sees your keys. Your wallet signs every move.";
+
+/**
+ * The CoinGecko credit first, always, then every other source the loaded data names. CoinGecko's
+ * own label from the server is folded into the one credit, so it is never listed twice.
+ */
+export function footerCredits(credits: Attribution[]): Attribution[] {
+  const seen = new Set([CG_API_CREDIT.url]);
+  const out = [CG_API_CREDIT];
+  for (const c of credits) {
+    if (seen.has(c.url)) continue;
+    seen.add(c.url);
+    out.push(c);
+  }
+  return out;
+}
+
+/** Footer: the page's own line, the legal line, the maker, and the data credits as text links. */
+export function Footer({ credits, lead = CUSTODY }: { credits: Attribution[]; lead?: ReactNode }) {
   return (
     <footer className="foot">
       <div className="rule" aria-hidden="true" />
-      <p>yield0r never holds your money and never sees your keys. Your wallet signs every move.</p>
-      <p>Rates change. A higher rate usually means more risk. This is not financial advice.</p>
-      {credits.length > 0 ? (
-        <ul className="credits" aria-label="Data credits">
-          {credits.map((c) => (
-            <li key={c.url + c.label}>
-              <a href={c.url} target="_blank" rel="noopener noreferrer">
-                {c.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="credits-wait">Data credits appear when the rates have loaded.</p>
-      )}
+      <p>{lead}</p>
+      <p>{LEGAL}</p>
+      <ul className="credits" aria-label="Data credits">
+        {footerCredits(credits).map((c) => (
+          <li key={c.url + c.label}>
+            <a href={c.url} target="_blank" rel="noopener noreferrer">
+              {c.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p>
+        Created by{" "}
+        <a href={MAKER_URL} target="_blank" rel="noopener noreferrer">
+          @jjonlydown
+        </a>
+      </p>
     </footer>
   );
 }

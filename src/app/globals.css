@@ -477,20 +477,8 @@ input {
   white-space: nowrap;
 }
 
-/* Stop animations: reduced motion or the switch freezes everything on frame 1.
+/* Reduced motion freezes everything on frame 1.
    !important because a component's own animation rule is more specific than these. */
-html[data-still],
-html[data-still] *,
-html[data-still] *::before,
-html[data-still] *::after {
-  animation: none !important;
-  transition: none !important;
-}
-
-html[data-still] .marquee {
-  overflow-x: auto;
-}
-
 @media (prefers-reduced-motion: reduce) {
   html,
   html *,
@@ -661,17 +649,9 @@ html[data-theme="light"] .theme-to-light {
   color: var(--paper);
 }
 
-.still-note {
-  font-size: 16px;
-}
-
 /* Marquee row */
 .marquee {
   margin-top: 24px;
-}
-
-.still-line .marquee-inner {
-  font-size: 18px;
 }
 
 .tick-head {
@@ -711,7 +691,7 @@ html[data-theme="light"] .theme-to-light {
 }
 
 .state + .state,
-.state + .tabs,
+.state + .rate-filters,
 .wallet-sum + .state {
   margin-top: 12px;
 }
@@ -721,31 +701,65 @@ html[data-theme="light"] .theme-to-light {
   padding-left: 24px;
 }
 
-/* Rates window */
-.tabs {
+/* Rates window: one row of compact filters over one list */
+.rate-filters {
   display: flex;
-  gap: 4px;
-  margin-top: 4px;
-  position: relative;
-  z-index: 1;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+  margin-bottom: 12px;
 }
 
-.tab {
-  min-height: 44px;
-  padding: 4px 16px;
-  background: var(--grey);
-  color: var(--navy);
+.rate-filter {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+.rate-filter-q {
+  flex: 2 1 176px;
+}
+
+.rate-filter-wide {
+  flex: 1 1 168px;
+}
+
+.rate-filter label {
   font: 400 22px/28px var(--pixel);
-  border: 2px solid;
-  border-color: var(--white) var(--shade) var(--grey) var(--white);
-  margin-bottom: -2px;
+  white-space: nowrap;
+}
+
+.rate-filter select.field {
   cursor: pointer;
 }
 
-.tab:not(.on) {
-  margin-top: 4px;
-  border-bottom-color: var(--white);
+.rate-count {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.rate-pools-err {
+  margin-bottom: 12px;
+}
+
+/* A data credit right under its window: quiet, always there */
+.win-credit {
+  margin: 0 2px 2px;
+  padding: 4px 8px;
+  font: 16px/24px var(--serif);
   color: var(--coal);
+}
+
+.win-credit a {
+  display: inline-block;
+  padding: 10px 0;
+  color: var(--link);
 }
 
 .tab-panel {
@@ -797,7 +811,44 @@ html[data-theme="light"] .theme-to-light {
 }
 
 .c-where {
-  width: 40%;
+  width: 32%;
+}
+
+.where-kind {
+  display: none;
+}
+
+.c-cat,
+.c-earn {
+  color: var(--ink);
+}
+
+.where-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pool-logos {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.venue-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.lp-wait td {
+  color: var(--ink);
+}
+
+.lp-wait .skel-block {
+  display: inline-block;
+  width: 96px;
+  vertical-align: middle;
+  margin-right: 8px;
 }
 
 .where-name {
@@ -1194,7 +1245,6 @@ html[data-theme="light"] .theme-to-light {
 .how-note,
 .foot p,
 .counter-note,
-.still-note,
 .top-line {
   width: fit-content;
   background: var(--navy);
@@ -1386,6 +1436,18 @@ html[data-theme="light"] .theme-to-light {
     min-width: 0;
   }
 
+  .rates tr:not(.venue-body) > td.c-cat,
+  .rates tr:not(.venue-body) > td.c-earn {
+    display: none;
+  }
+
+  .where-kind {
+    display: block;
+    margin-top: 4px;
+    font-size: 16px;
+    color: var(--ink);
+  }
+
   .rates .c-rate {
     flex: none;
   }
@@ -1414,10 +1476,6 @@ html[data-theme="light"] .theme-to-light {
 /* Under 360px the wordmark and the button do not both fit in one row: the button gets a row of its own,
    still in the upper right, and everything else moves down one row. */
 @media (width < 360px) {
-  .tab {
-    padding: 4px 8px;
-  }
-
   .top-brand {
     grid-row: 2;
   }

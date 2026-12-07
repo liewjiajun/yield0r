@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource/pixelify-sans/400.css";
 import "./globals.css";
 import "./theme-light.css";
-import { STILL_KEY } from "@/lib/client/still";
 import { themeScript } from "@/lib/client/theme";
 
 export const metadata: Metadata = {
@@ -15,10 +14,9 @@ export const viewport: Viewport = {
   themeColor: "#000033",
 };
 
-// Runs before the first paint so a visitor who stopped the animations never sees them start, and
-// never sees the wrong colours flash. The theme is the saved choice, otherwise the system's.
-const stillScript = `try{if(localStorage.getItem(${JSON.stringify(STILL_KEY)})==="1")document.documentElement.setAttribute("data-still","")}catch(e){}`;
-const firstPaint = `${stillScript}${themeScript}`;
+// Runs before the first paint so a visitor never sees the wrong colours flash. The theme is the saved
+// choice, otherwise the system's. Motion stops through prefers-reduced-motion in the CSS.
+const firstPaint = themeScript;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

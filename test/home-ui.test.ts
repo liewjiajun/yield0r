@@ -12,6 +12,7 @@ import { RatesWindow } from '../src/components/rates/RatesWindow';
 import { StillBuilding } from '../src/components/page/StillBuilding';
 import { HowItWorks } from '../src/components/page/HowItWorks';
 import { riskWord, topYields, worstLevel } from '../src/components/rates/view';
+import { venueRow } from '../src/components/rates/rows';
 
 const AT = '2026-12-04T06:00:00.000Z';
 const base = MOCK_VENUES[0];
@@ -63,13 +64,14 @@ describe('top yields overview', () => {
 
 describe('rates table', () => {
   const v = venue('r', 6.12, { risk: [flag('info', 'An info sentence.'), flag('danger', 'A danger sentence.')] });
-  const html = renderToStaticMarkup(createElement(RatesTable, { venues: [v], caption: 'Dollar rates' }));
+  const html = renderToStaticMarkup(createElement(RatesTable, { rows: [venueRow(v)], caption: 'Dollar rates' }));
   const row = html.split('<tr class="venue-body"')[0];
 
-  it('shows where, rate, average, size and one risk level per row, with no sentences', () => {
+  it('shows where, category, what you earn, rate, average, size and one risk level per row, with no sentences', () => {
     const t = text(row);
     expect(t).toContain('r venue');
     expect(t).toContain('6.12%');
+    expect(t).toContain('Lending Interest');
     expect(t).toContain('$412.0M');
     expect(row).toContain('risk-danger');
     expect(row).not.toContain('risk-info');

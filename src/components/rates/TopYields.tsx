@@ -1,6 +1,7 @@
 import type { YieldsResponse } from "@/lib/types";
 import type { Load } from "@/lib/client/load";
 import { Window } from "@/components/ui/Window";
+import { Credit } from "@/components/page/Credit";
 import { Well } from "@/components/ui/Well";
 import { Button } from "@/components/ui/Button";
 import { TokenLogo } from "@/components/ui/Logo";
@@ -30,7 +31,7 @@ function Skeleton() {
 /** The first thing on the page: the five highest rates yield0r can move you to, one line each. */
 export function TopYields({ load, onRetry }: { load: Load<YieldsResponse>; onRetry?: () => void }) {
   return (
-    <Window title="Top yields now" titleId="best-h" className="best-win">
+    <Window title="Top yields now" titleId="best-h" className="best-win" credit={<Credit />}>
       <Body load={load} onRetry={onRetry} />
     </Window>
   );

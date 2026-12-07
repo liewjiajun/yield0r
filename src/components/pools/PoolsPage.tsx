@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Sprite } from "@/components/ui/Sprite";
 import { ThemeSwitch } from "@/components/page/ThemeSwitch";
-import { StopAnimations } from "@/components/page/StopAnimations";
+import { Footer } from "@/components/page/Footer";
 import { poolCredits } from "./credits";
 import { PoolsWindow } from "./PoolsWindow";
 import { usePools } from "./usePools";
@@ -37,29 +37,12 @@ export function PoolsPage() {
               <span className="btn-label">Back to the rates</span>
             </Link>
           </nav>
-          <StopAnimations />
         </div>
       </header>
       <main id="main" className="main">
         <PoolsWindow load={load} onRetry={retry} />
       </main>
-      <footer className="foot">
-        <div className="rule" aria-hidden="true" />
-        <p>Pool figures change by the minute. A pool can lose value against holding its coins. This is not financial advice.</p>
-        {credits.length > 0 ? (
-          <ul className="credits" aria-label="Data credits">
-            {credits.map((c) => (
-              <li key={c.url + c.label}>
-                <a href={c.url} target="_blank" rel="noopener noreferrer">
-                  {c.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="credits-wait">Data credits appear when the pools have loaded.</p>
-        )}
-      </footer>
+      <Footer credits={credits} lead="Pool figures change by the minute. A pool can lose value against holding its coins." />
     </div>
   );
 }

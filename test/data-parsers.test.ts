@@ -165,6 +165,9 @@ describe('CoinGecko key handling (no key exists yet, so this is the only check o
       process.env.COINGECKO_PLAN = 'demo';
       expect(gtBase().base).toBe('https://api.coingecko.com/api/v3/onchain');
       expect(gtBase().headers).toEqual({ 'x-cg-demo-api-key': 'k' });
+      process.env.COINGECKO_PLAN = 'pro';
+      expect(gtBase().base).toBe('https://pro-api.coingecko.com/api/v3/onchain');
+      expect(gtBase().headers).toEqual({ 'x-cg-pro-api-key': 'k' });
     } finally {
       process.env = saved;
     }

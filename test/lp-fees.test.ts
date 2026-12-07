@@ -90,6 +90,33 @@ describe('Orca reader', () => {
   });
 });
 
+describe('7 day fees', () => {
+  const at = '2026-12-04T12:00:00.000Z';
+  it('reads Orca stats 7d fees and Raydium week volumeFee when they fit volume at the fee rate', () => {
+    const o = readOrcaPool(orcaPool({ stats: { '24h': { volume: '1000', fees: '0.1', rewards: '0' }, '7d': { volume: '70000', fees: '7' } } }), row(ORCA_ADDR, 'orca'), NOW);
+    if (typeof o === 'string') throw new Error(o);
+    expect(o.fee7dUsd).toBe(7);
+    const r = readRaydiumPool(rayPool({ week: { volume: 50000, volumeFee: 5 } }), row(RAY_ADDR, 'raydium-clmm'), at);
+    if (typeof r === 'string') throw new Error(r);
+    expect(r.fee7dUsd).toBe(5);
+  });
+
+  it('leaves 7 day fees null when missing, negative or not fitting, never zero', () => {
+    const r0 = row(ORCA_ADDR, 'orca');
+    for (const week of [undefined, { volume: '70000', fees: '-1' }, { volume: '70000', fees: '700' }, { volume: null, fees: '7' }]) {
+      const o = readOrcaPool(orcaPool({ stats: { '24h': { volume: '1000', fees: '0.1', rewards: '0' }, '7d': week } }), r0, NOW);
+      if (typeof o === 'string') throw new Error(o);
+      expect(o.fee7dUsd).toBeNull();
+    }
+    const r = readRaydiumPool(rayPool(), row(RAY_ADDR, 'raydium-clmm'), at);
+    if (typeof r === 'string') throw new Error(r);
+    expect(r.fee7dUsd).toBeNull();
+    const dyn = readRaydiumPool(rayPool({ hasDynamicFee: true, week: { volume: 50000, volumeFee: 5 } }), row(RAY_ADDR, 'raydium-clmm'), at);
+    if (typeof dyn === 'string') throw new Error(dyn);
+    expect(dyn.fee7dUsd).toBeNull();
+  });
+});
+
 describe('Raydium reader', () => {
   const at = '2026-12-04T12:00:00.000Z';
 

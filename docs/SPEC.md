@@ -36,9 +36,16 @@ right, and is the risk handled?**
 | Issuer risk | whether the issuer can freeze the coin, how concentrated holders are | GeckoTerminal `networks/solana/tokens/{mint}/info` |
 | Cost of a move in USD | value in minus value out at market price | spot prices |
 
+| Liquidity pools in All rates and on `/pools` | pair, liquidity, volume | GeckoTerminal `networks/solana/tokens/{mint}/pools?page=` |
+
 GeckoTerminal is CoinGecko's on-chain data. Without a key the public GeckoTerminal API is used.
-With `COINGECKO_API_KEY` set, the same calls go to the CoinGecko API (`/onchain/...`). The client
-must support both from day one: the hackathon key arrives later.
+With `COINGECKO_API_KEY` set, the same calls go to the CoinGecko API (`/onchain/...`): Pro keys use
+`https://pro-api.coingecko.com/api/v3/onchain` with `x-cg-pro-api-key`, demo keys the public host
+with `x-cg-demo-api-key`. The key never reaches the browser.
+
+Credit: "Data by CoinGecko API" (link `https://www.coingecko.com/en/api`) as text directly under
+Top yields, All rates, Your wallet (when holdings show) and each pools table, in every load state.
+Pool tables add "Pool data by GeckoTerminal". The footer always lists the CoinGecko credit first.
 
 ## Sources checked live on 3 Dec 2026 (samples saved in `test/fixtures/`)
 
@@ -110,6 +117,14 @@ Built from `registry.json` (25 coins on 3 Dec, generated from live data by `tool
 | Kamino Lend | main market reserves with at least $5M supplied and a rate above 0 | Kamino's `supplyApy` | yes |
 | Liquid staking | staking coins in the registry (`isLst`) | **measured** from CoinGecko history. When the measurement is missing or not trusted the venue is marked `rateUnknown`: shown as "Not measured", ranked last, never suggested | yes, by swapping SOL for the coin |
 | Watch only | up to 15 other Solana single-coin pools on DefiLlama with at least $10M. A pool DefiLlama lists twice (same coin, rate within 0.01 points, size within 1%) is shown once | DefiLlama | no, link out |
+| Liquidity pool | pools from `/api/lps`, appended to All rates when they arrive | fee yield: 7 day fees / liquidity x 365/7 x 100 when Orca (`stats.7d.fees`) or Raydium (`week.volumeFee`) report it and it fits volume at the fee rate; else 24 hour fees x 365. Null, shown "Not reported", when either input is missing or liquidity is 0 or less | no, compare only: never in Top yields, suggestions or wallet totals |
+
+All rates shows every row in one list, highest rate first, unknown rates last. Filters: category
+(Lending, Liquid staking, Liquidity pool, Other), asset type (Stables, SOL, Other), asset (a pool
+matches either coin), protocol, search over coin, venue and pair, and sort (rate, size, 30 day
+average). Category: Jupiter Lend and Kamino Lend are Lending; staking coins are Liquid staking; a
+compare only row naming a lending market is Lending, one that takes plain SOL otherwise is Liquid
+staking, anything else is Other. The first 15 rows show, then "Show all N".
 
 Family rule: a suggestion never changes what the user is exposed to. SOL family moves among SOL
 and staking coins. USD family moves among stablecoins, and when the coin itself changes (USDC to

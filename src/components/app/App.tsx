@@ -5,10 +5,10 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletReadyState, type WalletName } from "@solana/wallet-adapter-base";
 import { Header, Counter } from "@/components/page/Header";
 import { Odometer } from "@/components/ui/Odometer";
-import { StopAnimations } from "@/components/page/StopAnimations";
 import { RatesWindow } from "@/components/rates/RatesWindow";
 import { TopYields } from "@/components/rates/TopYields";
 import { PoolsLink } from "@/components/pools/PoolsLink";
+import { usePools } from "@/components/pools/usePools";
 import { WalletWindow } from "@/components/wallet/WalletWindow";
 import { WalletPicker } from "@/components/wallet/WalletPicker";
 import { MoveDialog } from "@/components/move/MoveDialog";
@@ -23,6 +23,8 @@ import { phaseText } from "@/components/move/MoveBody";
 /** The real page. Everything here is live; nothing is sample data. */
 export function App() {
   const { load: yields, retry } = useYields();
+  // Pools can take about 30 seconds cold. The rates show first; pool rows join All rates when they land.
+  const { load: pools } = usePools();
   const w = useWallet();
   const [watched, setWatched] = useState<string | null>(null);
   const [connectErr, setConnectErr] = useState<string | null>(null);
@@ -76,10 +78,10 @@ export function App() {
             <Odometer value={odo.value} cells={odo.cells} tone={odo.tone} label={odo.label} />
           </Counter>
         }
-        tools={<StopAnimations />}
       />
       <main id="main" className="main">
         <TopYields load={yields} onRetry={retry} />
+        <RatesWindow load={yields} pools={pools} onRetry={retry} />
         <WalletWindow
           address={address}
           mode={mode}
@@ -93,9 +95,8 @@ export function App() {
           canSign={connected !== null && w.signAllTransactions !== undefined}
           shared={yields.state === "ok" ? yields.data.warnings : []}
         />
-        <RatesWindow load={yields} onRetry={retry} />
-        <PoolsLink />
         <HowItWorks />
+        <PoolsLink />
         <StillBuilding />
       </main>
       <Footer credits={credits} />

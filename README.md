@@ -83,13 +83,45 @@ On-chain data comes from GeckoTerminal (CoinGecko's on-chain API):
   it the ten largest wallets hold.
 - `/simple/networks/solana/token_price/{mints}`: a price when CoinGecko has none.
 
-With `COINGECKO_API_KEY` set, the GeckoTerminal calls go to CoinGecko's `/onchain` paths with
-the key instead. Credits are shown beside the data, as text links, following CoinGecko's
-attribution guide.
+- `/networks/solana/tokens/{mint}/pools?page=`: the liquidity pools listed on `/pools` and at the
+  end of All rates (pair, liquidity, volume).
+- `/networks/solana/pools/{address}/ohlcv/day`: daily price and volume history for one pool, on request.
 
-Other sources: Jupiter Lend and Kamino Lend give their own rates and build their own deposit
-and withdrawal instructions. DefiLlama gives 30 day averages, daily changes and the
-compare-only rows.
+With `COINGECKO_API_KEY` set, every GeckoTerminal call goes to CoinGecko's own API under `/onchain`
+with the key (a Pro key uses `https://pro-api.coingecko.com/api/v3/onchain` and the
+`x-cg-pro-api-key` header). Without a key the public GeckoTerminal API is used. The key stays on
+the server.
+
+Every USD price comes from CoinGecko `/simple/price` first. GeckoTerminal's token price fills a
+coin CoinGecko has no fresh price for. No other price source is used.
+
+Credits are text links, never redrawn logos, following CoinGecko's attribution guide. "Data by
+CoinGecko API" sits directly under Top yields, All rates, Your wallet (when holdings show) and the
+pools table, and pool tables add "Pool data by GeckoTerminal". These lines show in every state,
+including while loading and after an error. All rates also says: "Staking rates, risk levels and
+suggestions are worked out by yield0r, not CoinGecko."
+
+Other sources, and what for:
+
+- **Jupiter Lend** and **Kamino Lend**: their own lending rates, and the deposit and withdrawal
+  instructions for a move.
+- **DefiLlama**: 30 day averages and daily changes for lending rows, and the compare only rows.
+- **Orca** and **Raydium** public pool APIs: 24 hour and 7 day trading fees, fee per trade and
+  incentives for their own pools.
+- **Meteora** DLMM API: 24 hour trading fees for Meteora DLMM pools.
+
+## All rates
+
+One list of every rate, highest first: lending, liquid staking, compare only rows and liquidity
+pools. Filters for category, asset type, asset, protocol and a search box narrow it, with a live
+count and a Clear button. Each row names its category and what you earn: interest, staking
+rewards, or trading fees (plus incentives when a pool reports some).
+
+Pool rows arrive after the rest, because the pool list can take about 30 seconds on a cold
+start. A pool's rate is its fee yield: 7 days of fees over liquidity, times 365 over 7, when the
+exchange reports 7 day fees, otherwise 24 hours of fees times 365. Details says which. A pool
+without a fee figure or a size shows "Not reported". Pools are compare only: never in Top
+yields, never suggested and never in wallet totals.
 
 ## How Solana is used
 

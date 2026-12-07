@@ -101,8 +101,7 @@ Low frame counts and stepped timing are the "poorly made" part. The geometry sta
 | Progress bar | One 16px block appears per stage, no slide | A transaction landed |
 
 `prefers-reduced-motion: reduce` stops everything: sprites show frame 1, the marquee becomes a
-still line. A visible **Stop animations** button does the same and remembers the choice
-(WCAG 2.2.2). Animate only `transform`, `opacity`, `background-position` and `visibility`.
+still line. Animate only `transform`, `opacity`, `background-position` and `visibility`.
 
 ## Sprites
 
@@ -126,13 +125,13 @@ Risk levels are typographic, in Pixelify Sans inside a small bevel box: `i` (inf
 
 ## Layout
 
-- Desktop: header (wordmark, one line of what it does, odometer), marquee, then two stacked
-  windows: **Your wallet** and **Top rates**. Then how a move works, the under construction strip,
-  and the footer with data credits.
+- Desktop: header (wordmark, one line of what it does, odometer), then **Top yields now**, **All
+  rates**, **Your wallet**, how a move works, the pools link, the under construction strip, and
+  the footer with the legal line, the maker credit and data credits.
 - Phone (390px wide): one column. Tables become two-line rows: name and rate on the first line,
   the rest under it. Nothing scrolls sideways except the marquee. Tap targets are 44px or taller.
-- Data credit sits next to the data it covers: "Prices by CoinGecko", "Pool data by GeckoTerminal",
-  each a link. Text credit only: do not redraw their logos.
+- Data credit sits directly under the data it covers: "Data by CoinGecko API", "Pool data by
+  GeckoTerminal", each a link, shown in every load state. Text credit only: do not redraw their logos.
 
 ## Taste skill rules we override on purpose, and why
 

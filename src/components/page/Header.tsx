@@ -4,8 +4,8 @@ import { ThemeSwitch } from "./ThemeSwitch";
 
 /**
  * The first screen: wordmark at 4x, what the site does in one line, and the odometer slot. The theme
- * button sits in the upper right of every page with a header. The tools row holds the page's own tools
- * (Stop animations).
+ * button sits in the upper right of every page with a header. The tools row holds the
+ * page's own links.
  */
 export function Header({ odometer, tools }: { odometer: ReactNode; tools?: ReactNode }) {
   return (

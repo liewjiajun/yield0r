@@ -286,7 +286,7 @@ describe('homepage link and the page itself', () => {
     const html = renderToStaticMarkup(createElement(PoolsLink));
     expect(html).toContain('href="/pools"');
     expect(text(html)).toContain('Compare pools');
-    expect(text(html)).toContain('pools stay out of the rates above and out of your wallet totals');
+    expect(text(html)).toContain('they stay out of Top yields and your wallet totals');
     const app = readFileSync(new URL('../src/components/app/App.tsx', import.meta.url), 'utf8');
     expect(app.indexOf('<RatesWindow')).toBeLessThan(app.indexOf('<PoolsLink />'));
     const page = readFileSync(new URL('../src/components/pools/PoolsPage.tsx', import.meta.url), 'utf8');

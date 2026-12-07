@@ -8,7 +8,6 @@ import { TopYields } from "@/components/rates/TopYields";
 import { WalletWindow } from "@/components/wallet/WalletWindow";
 import { WalletPicker } from "@/components/wallet/WalletPicker";
 import { MoveDialog } from "@/components/move/MoveDialog";
-import { StopAnimations } from "@/components/page/StopAnimations";
 import { HowItWorks } from "@/components/page/HowItWorks";
 import { StillBuilding } from "@/components/page/StillBuilding";
 import { Footer } from "@/components/page/Footer";
@@ -53,10 +52,10 @@ export function Lab() {
               <Odometer value={odo.value} cells={odo.cells} tone={odo.tone} label={odo.label} />
             </Counter>
           }
-          tools={<StopAnimations />}
         />
         <main id="main" className="main">
           <TopYields load={s.yields} />
+          <RatesWindow load={s.yields} sample />
           <WalletWindow
             address={s.wallet ? MOCK_WALLET : null}
             mode="wallet"
@@ -77,7 +76,6 @@ export function Lab() {
             sample
           />
           {s.move ? <MoveDialog ctx={s.move.ctx} phase={s.move.phase} onApprove={noop} onClose={noop} inline sample /> : null}
-          <RatesWindow load={s.yields} sample />
           <HowItWorks />
           <StillBuilding />
         </main>
