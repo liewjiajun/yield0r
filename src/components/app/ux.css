@@ -116,3 +116,37 @@ html[data-theme="light"] .skel-block {
     white-space: normal;
   }
 }
+
+/* Move dialog: the rate it earns now and the rate it moves to, side by side, above the plan */
+.mv-rates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  background: var(--navy);
+  border: 2px solid;
+  border-color: var(--shade) var(--white) var(--white) var(--shade);
+}
+
+.mv-rate {
+  display: grid;
+  gap: 4px;
+}
+
+.mv-rate-k {
+  font: 400 18px/24px var(--pixel);
+  color: var(--ink);
+}
+
+.mv-rate .rate {
+  font-size: 24px;
+  line-height: 32px;
+}
+
+.mv-gain {
+  flex-basis: 100%;
+  font: 400 18px/24px var(--pixel);
+  color: var(--rate);
+}

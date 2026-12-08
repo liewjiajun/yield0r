@@ -6,6 +6,7 @@ const AT = "2026-12-03T03:00:00Z";
 export const T: Record<string, TokenInfo> = {
   SOL: { mint: "So11111111111111111111111111111111111111112", symbol: "SOL", name: "Solana", decimals: 9, family: "SOL", coingeckoId: "solana" },
   JitoSOL: { mint: "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn", symbol: "JitoSOL", name: "Jito Staked SOL", decimals: 9, family: "SOL", coingeckoId: "jito-staked-sol" },
+  JupSOL: { mint: "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v", symbol: "JupSOL", name: "Jupiter Staked SOL", decimals: 9, family: "SOL", coingeckoId: "jupiter-staked-sol" },
   mSOL: { mint: "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So", symbol: "mSOL", name: "Marinade staked SOL", decimals: 9, family: "SOL", coingeckoId: "msol" },
   USDC: { mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", symbol: "USDC", name: "USD Coin", decimals: 6, family: "USD", coingeckoId: "usd-coin" },
   USDS: { mint: "USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA", symbol: "USDS", name: "USDS", decimals: 6, family: "USD", coingeckoId: "usds" },

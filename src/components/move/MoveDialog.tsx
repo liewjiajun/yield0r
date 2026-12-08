@@ -1,7 +1,9 @@
 import { Button } from "@/components/ui/Button";
+import { pct } from "@/lib/client/format";
 import type { MoveContext, MovePhase } from "@/lib/client/move";
 import { Dialog } from "./Dialog";
 import { MoveBody } from "./MoveBody";
+import { MoveRates } from "./MoveRates";
 import "@/components/app/ux.css";
 
 interface Props {
@@ -33,7 +35,12 @@ export function MoveDialog({ ctx, phase, onApprove, onClose, inline, sample, pas
   const end = ctx.venue.protocol === "lst" ? ctx.venue.receipt : ctx.venue.deposit;
   const coin = end && end.symbol !== ctx.holding.token.symbol ? `${ctx.holding.token.symbol} to ${end.symbol}` : ctx.holding.token.symbol;
   const where = ctx.venue.protocol === "lst" ? `${ctx.venue.protocolName} staking` : ctx.venue.protocolName;
-  const title = `${verb} ${coin} ${ctx.venue.protocol === "lst" ? "with" : "into"} ${where}${sample ? " (sample)" : ""}`;
+  const earning = !ctx.holding.rateUnknown && ctx.holding.currentApy > 0;
+  const staked = ctx.holding.protocol === "lst" ? "staked " : "";
+  const head = earning && end
+    ? `${verb} your ${staked}${ctx.holding.token.symbol} (${pct(ctx.holding.currentApy)}) to ${end.symbol} (${pct(ctx.venue.rate.apy)})${ctx.venue.protocol === "lst" ? "" : ` on ${ctx.venue.protocolName}`}`
+    : `${verb} ${coin} ${ctx.venue.protocol === "lst" ? "with" : "into"} ${where}`;
+  const title = `${head}${sample ? " (sample)" : ""}`;
   const finished = p.k === "done" || p.k === "partial" || p.k === "failed";
   return (
     <Dialog title={title} onClose={busy ? undefined : onClose} inline={inline}>
@@ -42,6 +49,7 @@ export function MoveDialog({ ctx, phase, onApprove, onClose, inline, sample, pas
           Practice run. {practiceWhy(pasted)} The numbers are real and the plan was tested on Solana.
         </p>
       ) : null}
+      <MoveRates holding={ctx.holding} venue={ctx.venue} />
       <div className="dlg-body">
         <MoveBody phase={p} ctx={ctx} />
       </div>

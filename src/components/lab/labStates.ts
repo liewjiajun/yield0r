@@ -4,7 +4,8 @@ import type { Load } from "@/lib/client/load";
 import type { MoveContext, MovePhase } from "@/lib/client/move";
 import { MOCK_VENUES, MOCK_WALLET, MOCK_YIELDS, MOCK_YIELDS_DOWN } from "@/lib/client/mock";
 import {
-  MOCK_PLAN_FAILED, MOCK_PLAN_ONE, MOCK_PLAN_TWO, MOCK_PORTFOLIO, MOCK_PORTFOLIO_BEST, MOCK_PORTFOLIO_EMPTY, MOCK_SIGNATURE,
+  MOCK_PLAN_FAILED, MOCK_PLAN_ONE, MOCK_PLAN_RESTAKE, MOCK_PLAN_TWO, MOCK_PORTFOLIO, MOCK_PORTFOLIO_BEST, MOCK_PORTFOLIO_EMPTY,
+  MOCK_PORTFOLIO_RESTAKE, MOCK_RESTAKE_VENUES, MOCK_SIGNATURE, MOCK_YIELDS_RESTAKE,
 } from "@/lib/client/mock-wallet";
 import { buildRequest } from "@/lib/client/move";
 
@@ -28,6 +29,17 @@ function ctx(practice: boolean, two: boolean): MoveContext {
 }
 
 const full = { yields: ok(MOCK_YIELDS), wallet: ok(MOCK_PORTFOLIO) };
+
+// Restake: JitoSOL already staked moves to JupSOL, which measures higher. Mirrors a real simulated plan.
+const restakeById = new Map(MOCK_YIELDS_RESTAKE.venues.map((v) => [v.id, v]));
+const restake = (() => {
+  const holding = MOCK_PORTFOLIO_RESTAKE.holdings[0];
+  const venue = MOCK_RESTAKE_VENUES[1];
+  const suggestion = MOCK_PORTFOLIO_RESTAKE.suggestions[0];
+  return { holding, venue, suggestion, request: buildRequest(MOCK_WALLET, holding, venue, restakeById), practice: false } satisfies MoveContext;
+})();
+const reFull = { yields: ok(MOCK_YIELDS_RESTAKE), wallet: ok(MOCK_PORTFOLIO_RESTAKE) };
+const reSig = MOCK_SIGNATURE.replace("5h3v", "4Rst");
 const sig2 = MOCK_SIGNATURE.replace("5h3v", "3Kq9");
 
 export const LAB_STATES: LabState[] = [
@@ -52,4 +64,10 @@ export const LAB_STATES: LabState[] = [
   { id: "partial", label: "Second part failed", ...full, move: { phase: { k: "partial", plan: MOCK_PLAN_TWO, sigs: [MOCK_SIGNATURE], error: "Blockhash expired." }, ctx: ctx(false, true) } },
   { id: "failed", label: "Move failed", ...full, move: { phase: { k: "failed", plan: MOCK_PLAN_ONE, sigs: [], error: "The move did not land. Solana did not accept it. Nothing moved." }, ctx: ctx(false, false) } },
   { id: "rejected", label: "Rejected in wallet", ...full, move: { phase: { k: "rejected", plan: MOCK_PLAN_ONE }, ctx: ctx(false, false) } },
+  { id: "restake-holdings", label: "Restake: staked JitoSOL", ...reFull },
+  { id: "restake-planning", label: "Restake: planning", ...reFull, move: { phase: { k: "planning" }, ctx: restake } },
+  { id: "restake-plan", label: "Restake: plan", ...reFull, move: { phase: { k: "plan", plan: MOCK_PLAN_RESTAKE }, ctx: restake } },
+  { id: "restake-wallet", label: "Restake: waiting for wallet", ...reFull, move: { phase: { k: "wallet", plan: MOCK_PLAN_RESTAKE }, ctx: restake } },
+  { id: "restake-sending", label: "Restake: sending", ...reFull, move: { phase: { k: "sending", plan: MOCK_PLAN_RESTAKE, i: 0, landed: 0, sigs: [] }, ctx: restake } },
+  { id: "restake-done", label: "Restake: done", ...reFull, move: { phase: { k: "done", plan: MOCK_PLAN_RESTAKE, sigs: [reSig] }, ctx: restake } },
 ];

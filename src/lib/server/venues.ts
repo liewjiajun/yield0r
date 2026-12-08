@@ -7,7 +7,7 @@ import { GT_ATTRIBUTION, peekTokenInfo, peekTokenPools } from './geckoterminal';
 import { fetchJupVaults, JUP_LEND_URL, type JupVault, type JupVaults } from './jupiterLend';
 import { fetchKaminoMarketName, fetchKaminoReserves, KAMINO_MAIN, kaminoUrl, listedReserves, type KaminoReserve, type KaminoReserves } from './kamino';
 import { fetchLlama, LLAMA_ATTRIBUTION, llamaJupiter, llamaKamino, llamaPoolUrl, llamaStaking, projectName, watchRows, type LlamaData, type LlamaRow } from './llama';
-import { MEASURED_SOURCE, peekChart, peekStake, r2Floor, SOL_CG_ID, type StakeResult } from './lst';
+import { getChart, MEASURED_SOURCE, peekChart, peekStake, r2Floor, SOL_CG_ID, type StakeResult } from './lst';
 import { REGISTRY, regToken, tokenInfo, WSOL, type RegToken } from './prices';
 import { coinFlags, lstDipFlag, missingFlag, notChecked, rateAboveMeanFlag, rewardShareFlag, smallPoolFlag } from './risk';
 
@@ -196,12 +196,16 @@ async function source<T>(name: string, key: string, p: Promise<T>, ms: number, w
 export async function buildYields(budgetMs = YIELDS_BUDGET_MS): Promise<YieldsResponse> {
   warm();
   const warnings: string[] = [];
+  // A hosted function stops once it answers, so background fetches never finish there. Wait for the
+  // staking price charts within the same budget so the staking rates can be measured on this call.
+  const charts = withDeadline(Promise.allSettled([getChart(SOL_CG_ID), ...STAKING_COINS.map((t) => getChart(t.coingeckoId!))]), budgetMs);
   const [jup, kam, llama, marketName] = await Promise.all([
     source<JupVaults>('Jupiter Lend', 'jup:earn-tokens', fetchJupVaults(), budgetMs, warnings, 'Jupiter Lend venues are missing'),
     source<KaminoReserves>('Kamino Lend', `kamino:reserves:${KAMINO_MAIN}`, fetchKaminoReserves(), budgetMs, warnings, 'Kamino Lend venues are missing'),
     source<LlamaData>('DefiLlama', 'llama:solana', fetchLlama(), budgetMs, warnings, '30 day averages, daily changes and the compare-only rows are missing'),
     withDeadline(fetchKaminoMarketName(), budgetMs).then((r) => r.value ?? null),
   ]);
+  await charts;
   const rows = llama?.rows ?? [];
   const listedPools = new Set<string>();
   const venues: Venue[] = [];

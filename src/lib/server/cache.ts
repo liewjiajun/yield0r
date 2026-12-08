@@ -43,7 +43,8 @@ export function setBackgroundFetch(on: boolean): void {
 }
 
 export function cacheDir(): string {
-  return process.env.YIELD0R_CACHE_DIR || join(process.cwd(), '.cache');
+  // Hosted functions (Vercel) can only write under /tmp.
+  return process.env.YIELD0R_CACHE_DIR || (process.env.VERCEL ? '/tmp/yield0r-cache' : join(process.cwd(), '.cache'));
 }
 
 function diskPath(key: string): string {

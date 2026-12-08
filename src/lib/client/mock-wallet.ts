@@ -1,6 +1,6 @@
 // Sample wallets and move plans for /lab. Shown only under a "sample" label.
-import type { MovePlan, Portfolio } from "@/lib/types";
-import { MOCK_VENUES, MOCK_WALLET, T } from "./mock";
+import type { MovePlan, Portfolio, Venue, YieldsResponse } from "@/lib/types";
+import { MOCK_VENUES, MOCK_WALLET, MOCK_YIELDS, T } from "./mock";
 
 const AT = "2026-12-03T03:00:00Z";
 
@@ -55,6 +55,65 @@ export const MOCK_PLAN_TWO: MovePlan = {
 export const MOCK_PLAN_FAILED: MovePlan = {
   ...MOCK_PLAN_ONE, ok: false, transactions: [], simulation: [],
   error: "The test run on Solana failed: the wallet does not have enough SOL to pay the network fee. Add about 0.01 SOL and try again.",
+};
+
+// Restake sample: JitoSOL already staked, moved to JupSOL. Rounded from a real plan that yield0r built and
+// simulated on Solana on 8 Dec 2026 for a public wallet holding JitoSOL (20 JitoSOL, one transaction, test run
+// passed). The rates are yield0r's own 30 day measurements from CoinGecko price history on the same day.
+const STAKE_SRC = "Measured from CoinGecko price history, 30 days";
+const stake = (apy: number) => ({ apy, baseApy: apy, rewardApy: 0, apy30dMean: null, method: "measured" as const, source: STAKE_SRC, at: AT });
+const dip = (symbol: string, d: number) => ({
+  code: "lst-dip", level: "caution" as const, text: `The deepest fall of ${symbol} against SOL in the last 30 days was ${d.toFixed(2)}%.`, value: d, source: "CoinGecko price history, 30 days",
+});
+
+export const MOCK_RESTAKE_VENUES: Venue[] = [
+  {
+    id: `lst:${T.JitoSOL.mint}`, protocol: "lst", protocolName: "Jito", name: "JitoSOL staking", deposit: T.SOL, receipt: T.JitoSOL, family: "SOL",
+    rate: stake(4.49), measured: stake(4.49), apyChange1d: null, tvlUsd: 594_000_000, actionable: true, url: "https://www.jito.network", risk: [dip("JitoSOL", 0.59)],
+  },
+  {
+    id: `lst:${T.JupSOL.mint}`, protocol: "lst", protocolName: "Jupiter", name: "JupSOL staking", deposit: T.SOL, receipt: T.JupSOL, family: "SOL",
+    rate: stake(5.06), measured: stake(5.06), apyChange1d: null, tvlUsd: 280_000_000, actionable: true, url: "https://jup.ag", risk: [dip("JupSOL", 0.51)],
+  },
+];
+
+/** The sample rates with the JitoSOL row swapped for the restake one, so the page and the dialog agree. */
+export const MOCK_YIELDS_RESTAKE: YieldsResponse = {
+  ...MOCK_YIELDS,
+  venues: [...MOCK_VENUES.filter((v) => v.id !== MOCK_RESTAKE_VENUES[0].id), ...MOCK_RESTAKE_VENUES],
+};
+
+const JITO_USD = 77.94;
+
+export const MOCK_PORTFOLIO_RESTAKE: Portfolio = {
+  address: MOCK_WALLET, at: AT, totalUsd: 1_558.8, earningPerYearUsd: 69.99, bestPerYearUsd: 78.88, otherTokens: 0, warnings: [],
+  holdings: [
+    {
+      id: MOCK_RESTAKE_VENUES[0].id, protocol: "lst", venueId: MOCK_RESTAKE_VENUES[0].id, token: T.JitoSOL, amount: "20", amountRaw: "20000000000",
+      priceUsd: JITO_USD, usd: 1_558.8, priceSource: "CoinGecko", currentApy: 4.49, earningPerYearUsd: 69.99,
+    },
+  ],
+  suggestions: [
+    {
+      holdingId: MOCK_RESTAKE_VENUES[0].id, venueId: MOCK_RESTAKE_VENUES[1].id, apyGain: 0.57, extraPerYearUsd: 8.89, sameAsset: false,
+      note: "Swapping your JitoSOL for JupSOL on JupSOL staking would earn 0.57 points more a year, and you would hold JupSOL instead of JitoSOL.",
+    },
+  ],
+};
+
+export const MOCK_PLAN_RESTAKE: MovePlan = {
+  ok: true,
+  steps: [{ kind: "swap", label: "Swap 20 JitoSOL for at least 21.3955 JupSOL through Jupiter", tx: 0 }],
+  inAmount: "20", inSymbol: "JitoSOL", outAmountExpected: "21.5031", outAmountMin: "21.3955", outSymbol: "JupSOL",
+  swap: { priceImpactPct: 0, slippageBps: 50, route: ["Whirlpool"] },
+  costs: { networkFeeSol: 0.000018, rentSol: 0.00148844, swapLossUsd: -2.1, totalUsd: 0.0011 },
+  transactions: ["sample"], approvals: 1,
+  simulation: [{ ran: true, ok: true, unitsConsumed: 162_738, solChange: -0.001507, error: null, logsTail: [] }],
+  blockhash: "sample", lastValidBlockHeight: 1,
+  warnings: [
+    "About 0.001488 SOL is locked as rent in new accounts. It is not a fee: it stays with those accounts.",
+    "At market prices the swap gives about $2.10 more than it takes. The total counts the swap as costing nothing.",
+  ],
 };
 
 export const MOCK_SIGNATURE = "5h3vKxSampleSignatureNotRealQ2b8wJmYc9dLr4tPz7uNfE1gHkA6sVxCyBn";
