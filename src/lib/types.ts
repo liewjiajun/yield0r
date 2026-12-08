@@ -130,6 +130,8 @@ export interface MoveRequest {
   to: MoveLeg;
   amount: string;                // whole coins of the 'from' asset, or "max"
   slippageBps?: number;          // default 50
+  /** Out of a pool only: take both coins out to the wallet as they are, with no swap. 'to' is then the wallet leg of coin a. */
+  exitBoth?: boolean;
 }
 
 export interface MoveStep {
@@ -177,7 +179,7 @@ export interface MovePlan {
    * back, and outAmount* and outSymbol repeat coin a.
    */
   lp?: { pool: string; a: LpSide; b: LpSide; shareUsd: number | null };
-  /** Coins expected to stay in the wallet unused after going into a pool. */
+  /** Coins expected to stay in the wallet unused, beyond what the move was meant to leave there. */
   leftover?: { symbol: string; amount: string }[];
   /**
    * One entry per transaction, in order: where the money is once that transaction has landed and the next one
