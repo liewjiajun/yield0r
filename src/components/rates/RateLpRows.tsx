@@ -12,7 +12,17 @@ import { Shell, SizeCell } from "./RateShell";
 import type { RateRow } from "./rows";
 import { earnWord, lpFeeYield } from "./view";
 
-/** A pool row of All rates. Compare only: a pool never reaches Top yields, suggestions or wallet totals. */
+/** "You can move into this pool from Your wallet." for a pool that carries `move`; "Compare only." for every other. */
+export function MoveMark({ pool }: { pool: LpPool }) {
+  if (pool.move) return <Tip text={TIP.canMove}>You can move into this pool from Your wallet.</Tip>;
+  return (
+    <>
+      <Tip text={TIP.compareOnly}>Compare only</Tip>.
+    </>
+  );
+}
+
+/** A pool row of All rates. A pool never reaches Top yields, suggestions or wallet totals; one that carries `move` appears in "Where to?". */
 export function LpRows({ r, p }: { r: RateRow; p: LpPool }) {
   const fy = lpFeeYield(p);
   const src = safeUrl(p.sourceUrl);
@@ -36,7 +46,7 @@ export function LpRows({ r, p }: { r: RateRow; p: LpPool }) {
         {fy === null
           ? "Fee yield: not reported, because the source gave no fee figure or no pool size."
           : `Fee yield from the last ${fy.window === "7d" ? "7 days" : "24 hours"} of fees over pool size, as a yearly rate.`}{" "}
-        Not a guaranteed return. <Tip text={TIP.compareOnly}>Compare only</Tip>.
+        Not a guaranteed return. <MoveMark pool={p} />
         {incentives ? ` Incentives of ${pct(p.rewardAprPct as number)} a year are not in the rate.` : ""}
       </p>
       <p className="venue-links">

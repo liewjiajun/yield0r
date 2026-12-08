@@ -1372,11 +1372,15 @@ html[data-theme="light"] .theme-to-light {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
   font: 400 22px/28px var(--pixel);
 }
 
 .lab-pick .field {
   width: auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .main > .dialog {

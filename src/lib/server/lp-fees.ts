@@ -24,6 +24,8 @@
 import type { LpPool } from '../lp-types';
 import { cached } from './cache';
 import { getJson, shortUrl } from './http';
+import { isPoolAddress } from './lp-candles';
+import { regToken } from './prices';
 
 export const ORCA_POOLS_URL = 'https://api.orca.so/v2/solana/pools';
 export const RAYDIUM_IDS_URL = 'https://api-v3.raydium.io/pools/info/ids';
@@ -202,17 +204,46 @@ export function raydiumKind(type: string | undefined, programId: string | undefi
   return 'other';
 }
 
-interface RaydiumPool {
+export interface RaydiumPool {
   id?: string;
   type?: string;
   programId?: string;
-  mintA?: { address?: string };
-  mintB?: { address?: string };
+  pooltype?: unknown;
+  mintA?: { address?: string; symbol?: string; decimals?: number };
+  mintB?: { address?: string; symbol?: string; decimals?: number };
+  lpMint?: { address?: string; decimals?: number } | null;
+  lpAmount?: number | string;
+  lpPrice?: number | string;
+  mintAmountA?: number | string;
+  mintAmountB?: number | string;
+  tvl?: number | string;
   feeRate?: number;
   hasDynamicFee?: boolean;
   farmOngoingCount?: number;
   day?: RaydiumWindow;
   week?: RaydiumWindow;
+}
+
+/**
+ * Whether yield0r can build moves into and out of this Raydium pool, and its LP coin when it can.
+ * All must hold: when a row is given, the exact address with the same two mints; type Standard on the
+ * AMM v4 program exactly (CPMM instructions differ and are not built); pooltype without StablePool;
+ * both coins in the registry; and the LP coin's address and decimals present. Otherwise a reason.
+ */
+export function raydiumMove(x: RaydiumPool, row?: Pick<LpPool, 'address' | 'tokenA' | 'tokenB'>): { lpMint: string; lpDecimals: number } | string {
+  const a = x.mintA?.address, b = x.mintB?.address;
+  if (!isPoolAddress(x.id)) return 'no pool address';
+  if (row && x.id !== row.address) return 'address differs';
+  if (!a || !b || a === b || (row && !sameMints(a, b, row as LpPool))) return 'coin mints differ from the row';
+  if (x.type !== 'Standard') return `type ${String(x.type)} is not Standard`;
+  if (x.programId !== RAYDIUM_AMM_V4) return `program ${String(x.programId)} is not the AMM v4 program`;
+  if (!Array.isArray(x.pooltype)) return 'no pooltype list';
+  if (x.pooltype.includes('StablePool')) return 'a stable pool';
+  if (!regToken(a) || !regToken(b)) return 'a coin is not in the registry';
+  const lpMint = x.lpMint?.address, lpDecimals = x.lpMint?.decimals;
+  if (!isPoolAddress(lpMint)) return 'no LP coin address';
+  if (typeof lpDecimals !== 'number' || !Number.isInteger(lpDecimals) || lpDecimals < 0 || lpDecimals > 18) return 'no LP coin decimals';
+  return { lpMint, lpDecimals };
 }
 
 export function readRaydiumPool(x: RaydiumPool, row: LpPool, at: string): FeeFill | string {
@@ -403,7 +434,12 @@ export async function enrichLpFees(pools: LpPool[], opts: { get?: FeeGetter; now
       if (!x) continue;
       const fill = readRaydiumPool(x, row, fetched.at);
       if (typeof fill === 'string') report.rejected.push(`${row.address}: ${fill}`);
-      else apply(row, fill, { source: 'Raydium public API', sourceUrl: `${RAYDIUM_IDS_URL}?ids=${row.address}`, basis: RAYDIUM_BASIS }, report);
+      else {
+        apply(row, fill, { source: 'Raydium public API', sourceUrl: `${RAYDIUM_IDS_URL}?ids=${row.address}`, basis: RAYDIUM_BASIS }, report);
+        const move = raydiumMove(x, row);
+        if (typeof move === 'string') delete row.move;
+        else row.move = move;
+      }
     }
   }
   lastReport = report;

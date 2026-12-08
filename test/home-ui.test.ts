@@ -112,3 +112,11 @@ describe('quieter sections', () => {
     expect(text(build)).toContain('Kamino vaults');
   });
 });
+
+describe('still being built', () => {
+  it('lists concentrated pool deposits, not pool positions in general', () => {
+    const t = text(renderToStaticMarkup(createElement(StillBuilding)));
+    expect(t).toContain('Deposits into concentrated liquidity pools (Orca, Raydium CLMM, Meteora)');
+    expect(t).not.toContain('wallet positions in liquidity pools');
+  });
+});

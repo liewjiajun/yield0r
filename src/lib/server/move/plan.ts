@@ -1,11 +1,15 @@
 // MoveRequest in, MovePlan out: checked, built, guarded, simulated and priced.
 import { Buffer } from 'node:buffer';
-import type { Connection, PublicKey } from '@solana/web3.js';
-import type { MoveLeg, MovePlan, MoveRequest, MoveSimulation } from '../../types';
+import type { Connection } from '@solana/web3.js';
+import type { MovePlan, MoveRequest, MoveSimulation } from '../../types';
 import { getConnection } from '../rpc';
-import { buildGroups, type Built } from './build';
+import { buildGroups, type BuildInput, type Built } from './build';
+import { buildInto } from './poolInto';
+import { buildOut } from './poolOut';
+import { loadPool, type Pool } from './raydiumPool';
+import { manyTxWarning, nativeAfterFirst, planExtras, rentMeasurable, tooLargeText, waitsAs } from './planParts';
 import { existingAccounts, latestBlockhash, loadLookupTables, solBalanceLamports, waitPastSlot } from './chain';
-import { expectedNativeLamports, priceCosts } from './costs';
+import { priceCosts } from './costs';
 import { choosePrice, tightLimit, txFeeLamports } from './fee';
 import { guardInstructions, guardTransaction } from './guard';
 import { lookupTableSlot, readComputeBudget, MAX_UNITS } from './ix';
@@ -43,10 +47,14 @@ export async function buildPlan(req: MoveRequest, conn: Connection = getConnecti
     if (!c.ok) return failedPlan(c.error);
     const amt = await resolveAmount(conn, c.wallet, c.from, req.amount);
     if (!amt.ok) return failedPlan(amt.error);
-    let plan = await attempt(conn, c.wallet, c.from, c.to, c.slippageBps, amt.amountRaw, amt.amountWhole);
+    const poolLeg = c.from.protocol === 'raydium-lp' ? c.from : c.to.protocol === 'raydium-lp' ? c.to : null;
+    const pool = poolLeg ? await loadPool(conn, poolLeg.pool!, poolLeg.mint) : undefined;
+    if (pool && poolLeg!.decimals !== pool.lp.decimals) return failedPlan('The pool share coin in the move has the wrong number of decimals.');
+    const job: Job = { conn, wallet: c.wallet, from: c.from, to: c.to, slippageBps: c.slippageBps, amountRaw: amt.amountRaw, pool, exitBoth: req.exitBoth === true };
+    let plan = await attempt(job, amt.amountWhole);
     // Kamino ties its account setup to a recent slot. If that slot is unusable, fresh instructions fix it.
     if (!plan.ok && plan.simulation.some((s) => s.logsTail.some((l) => l.includes('is not a recent slot')))) {
-      plan = await attempt(conn, c.wallet, c.from, c.to, c.slippageBps, amt.amountRaw, amt.amountWhole);
+      plan = await attempt(job, amt.amountWhole);
     }
     return plan;
   } catch (e) {
@@ -60,10 +68,25 @@ export async function buildPlan(req: MoveRequest, conn: Connection = getConnecti
 
 interface Packed { built: Built; drafts: Draft[]; price: bigint; tables: Map<string, Draft['tables'][number]> }
 
-async function pack(conn: Connection, wallet: PublicKey, from: MoveLeg, to: MoveLeg, slippageBps: number, amountRaw: bigint): Promise<Packed | string> {
+type Job = Omit<BuildInput, 'maxAccounts'> & { pool?: Pool };
+
+/** The builder for this kind of move: out of a pool, into a pool, or between the other places. */
+function builder(job: Job): (inp: BuildInput) => Promise<Built> {
+  if (job.from.protocol === 'raydium-lp') return buildOut;
+  if (job.to.protocol === 'raydium-lp') return buildInto;
+  return buildGroups;
+}
+
+/** True when the move has no swap, so a smaller swap route cannot help it fit. */
+const noSwap = (job: Job) => (job.pool ? job.exitBoth === true : job.from.mint === job.to.mint);
+
+async function pack(job: Job): Promise<Packed | string> {
+  const { conn, wallet } = job;
   const { blockhash } = await latestBlockhash(conn);
-  for (const maxAccounts of from.mint === to.mint ? [undefined] : ROUTE_SIZES) {
-    const built = await buildGroups({ conn, wallet, from, to, amountRaw, slippageBps, maxAccounts });
+  let tooLarge: string | undefined;
+  for (const maxAccounts of noSwap(job) ? [undefined] : ROUTE_SIZES) {
+    const built = await builder(job)({ ...job, maxAccounts });
+    tooLarge = built.tooLarge;
     built.groups = dropNoopOpens(built.groups, await existingAccounts(conn, accountOpens(built.groups)));
     const all = built.groups.flatMap((g) => g.ixs);
     const g = guardInstructions(all, wallet, 'plan');
@@ -74,14 +97,13 @@ async function pack(conn: Connection, wallet: PublicKey, from: MoveLeg, to: Move
     const drafts = split(wallet, built.groups, tables, blockhash, price);
     if (drafts) return { built, drafts, price, tables };
   }
-  return 'This move is too large to fit in two Solana transactions.';
+  return tooLarge ?? tooLargeText();
 }
 
-async function attempt(
-  conn: Connection, wallet: PublicKey, from: MoveLeg, to: MoveLeg, slippageBps: number, amountRaw: bigint, amountWhole: string,
-): Promise<MovePlan> {
+async function attempt(job: Job, amountWhole: string): Promise<MovePlan> {
+  const { conn, wallet, from, to, amountRaw } = job;
   const preLamports = Number(await solBalanceLamports(conn, wallet));
-  const packed = await pack(conn, wallet, from, to, slippageBps, amountRaw);
+  const packed = await pack(job);
   if (typeof packed === 'string') return failedPlan(packed);
   const { built, price, tables } = packed;
 
@@ -121,23 +143,27 @@ async function attempt(
   }
 
   const fees = limits.map((l) => txFeeLamports(l, price));
-  const two = finals.length > 1;
+  const many = finals.length > 1;
   const observed = sims[0].postLamports[0] ?? null;
   const priced = await priceCosts({
     from, to, amountRaw, outExpectedRaw: built.outExpectedRaw, swapped: built.swap !== null,
     feeLamports: fees.reduce((s, f) => s + f, 0),
     simulatedFeeLamports: fees[0],
-    observedSolChangeLamports: observed === null ? null : observed - preLamports,
-    // The first of two transactions ends with the coin in the wallet, not yet deposited.
-    expectedNativeLamports: expectedNativeLamports(from, two ? { ...to, protocol: 'wallet' } : to, amountRaw, built.outExpectedRaw),
-    allSimulated: !two,
+    // For a large pool move the SOL the pool pays or takes is too rough an estimate to tell rent from it.
+    observedSolChangeLamports: observed === null || !rentMeasurable(!!built.pool, nativeAfterFirst(built, packed.drafts)) ? null : observed - preLamports,
+    // Only the first transaction is simulated, so count the SOL the move sends or brings by its end. For moves
+    // outside pools this is expectedNativeLamports(from, to) in one transaction and (from, to in the wallet) in two.
+    expectedNativeLamports: nativeAfterFirst(built, packed.drafts),
+    allSimulated: !many,
+    ...(built.pool ? { usd: { in: built.pool.inUsd, out: built.pool.outUsd, left: built.pool.leftUsd } } : {}),
   });
 
   const steps = built.groups.map((g, gi) => ({
     kind: g.kind, label: built.labels[gi], tx: Math.max(0, finals.findIndex((d) => d.groups.includes(g))),
   }));
   const warnings = [...built.warnings, ...priced.warnings];
-  if (two) warnings.push(`This move needs two transactions. Your wallet asks once. If the second one fails, your money waits in your wallet as ${to.symbol}.`);
+  const manyText = manyTxWarning(built, packed.drafts);
+  if (manyText) warnings.push(manyText);
   const bad = sims.find((s) => s.ran && !s.ok);
   return {
     ok: !bad,
@@ -156,6 +182,9 @@ async function attempt(
     blockhash,
     lastValidBlockHeight,
     warnings,
+    outUsd: priced.outUsd,
+    waitsAs: waitsAs(built, packed.drafts),
+    ...planExtras(built),
   };
 }
 

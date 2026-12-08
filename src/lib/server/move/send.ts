@@ -6,8 +6,9 @@ import { withBackoff } from '../rpc';
 import { JUP_LEND_EARN } from './jupiterLend';
 import { JUP_SWAP } from './jupiterSwap';
 import { KAMINO_LEND } from './kamino';
+import { RAYDIUM_AMM_V4 } from './raydium';
 
-const MOVE_PROGRAMS = new Set([JUP_LEND_EARN, JUP_SWAP, KAMINO_LEND]);
+const MOVE_PROGRAMS = new Set([JUP_LEND_EARN, JUP_SWAP, KAMINO_LEND, RAYDIUM_AMM_V4]);
 import type { SendRequest, SendResponse, StatusResponse } from '../../types';
 
 export const MAX_TX_BASE64 = 2000;

@@ -29,10 +29,14 @@ interface Props {
 }
 
 /** One line saying what the page is, and the rest one click away. */
-function Reading() {
+function Reading({ movable }: { movable: boolean }) {
   return (
     <div className="pool-intro">
-      <p>For comparison only: yield0r cannot put coins in a pool.</p>
+      <p>
+        {movable
+          ? "For comparison only, except pools whose Details say you can move into them."
+          : "For comparison only: yield0r cannot put coins in a pool."}
+      </p>
       <details className="fold">
         <summary>
           <span className="fold-label">How to read these figures</span>
@@ -169,7 +173,7 @@ export function PoolsWindow({ load, onRetry, now }: Props) {
     ) : null;
   return (
     <Window title="Liquidity pools" titleId="compare-pools" status={status} className="pools-win" credit={<Credit pools />}>
-      <Reading />
+      <Reading movable={load.state === "ok" && load.data.pools.some((x) => x.move)} />
       {load.state === "loading" ? (
         <Skeleton />
       ) : load.state === "error" ? (

@@ -2,11 +2,14 @@ import type { MovePlan } from "@/lib/types";
 import { breakEven } from "@/lib/math";
 import { Sprite } from "@/components/ui/Sprite";
 import { Well } from "@/components/ui/Well";
-import { coins, pct } from "@/lib/client/format";
-import { stageCount, stagesDone, type MoveContext, type MovePhase } from "@/lib/client/move";
+import { coins } from "@/lib/client/format";
+import { stageCount, stagesDone, venueOf, type MoveContext, type MovePhase } from "@/lib/client/move";
+import { exposureLine, staysInKind } from "@/lib/client/places";
 import { PlanView } from "./PlanView";
 import { Payback } from "./Payback";
 import { Progress } from "./Progress";
+import { Done, Partial, Timeout } from "./Outcome";
+import { bodyWhere, earnsLine, gotLeast, impactLine, partialHead, STOPPED_WAITING } from "./words";
 
 /** The words for every phase. Money lines are plain and carry their numbers. */
 export function phaseText(p: MovePhase, ctx: MoveContext): string {
@@ -26,9 +29,11 @@ export function phaseText(p: MovePhase, ctx: MoveContext): string {
     case "sending":
       return p.landed > p.i ? `Landed ${p.landed} of ${n}.` : `Sending ${p.i + 1} of ${n}.`;
     case "done":
-      return `Done. You moved ${coins(p.plan.inAmount)} ${p.plan.inSymbol} to ${ctx.venue.name} and got at least ${coins(p.plan.outAmountMin)} ${p.plan.outSymbol}. ${earnsLine(ctx)}`;
+      return `Done. You moved ${coins(p.plan.inAmount)} ${p.plan.inSymbol} to ${bodyWhere(ctx)} and got at least ${gotLeast(p.plan, ctx.request)}. ${earnsLine(ctx)}`.trim();
     case "partial":
-      return "The first part landed and the second did not.";
+      return partialHead(p.plan, p.sigs.length) ?? "The first part landed and the second did not.";
+    case "timeout":
+      return p.landed > 0 ? `${partialHead(p.plan, p.landed) ?? ""} ${STOPPED_WAITING}`.trim() : STOPPED_WAITING;
     case "failed":
       return "The move failed. Nothing moved.";
     case "rejected":
@@ -36,23 +41,17 @@ export function phaseText(p: MovePhase, ctx: MoveContext): string {
   }
 }
 
-/** What the finished move earns now, against what it earned before when that is known. */
-function earnsLine(ctx: MoveContext): string {
-  const now = pct(ctx.venue.rate.apy);
-  if (ctx.holding.rateUnknown || ctx.holding.currentApy <= 0) return `It now earns ${now} a year.`;
-  return `It now earns ${now} a year instead of ${pct(ctx.holding.currentApy)}.`;
-}
-
-function tx(sig: string) {
-  return (
-    <a href={`https://solscan.io/tx/${sig}`} target="_blank" rel="noopener noreferrer">
-      See it on Solscan
-    </a>
-  );
-}
-
+/** Payback only for a move that stays in one kind of coin with no pool, as before. Otherwise Details shows the cost alone. */
 function payback(plan: MovePlan, ctx: MoveContext) {
-  return breakEven({ costUsd: plan.costs.totalUsd, amountUsd: ctx.holding.usd, apyGainPct: ctx.suggestion.apyGain });
+  if (!staysInKind(ctx.holding, ctx.to)) return null;
+  const v = venueOf(ctx.to);
+  const gain = ctx.suggestion?.apyGain ?? (v ? v.rate.apy - (ctx.holding.rateUnknown ? NaN : ctx.holding.currentApy) : NaN);
+  return <Payback be={breakEven({ costUsd: plan.costs.totalUsd, amountUsd: ctx.holding.usd, apyGainPct: gain })} />;
+}
+
+/** The lines that stay visible under the plan: what you will hold, and a swap that moves the price a lot. */
+export function alwaysLines(plan: MovePlan, ctx: MoveContext): string[] {
+  return [exposureLine(ctx.holding, ctx.to), impactLine(plan)].filter((x): x is string => x !== null);
 }
 
 export function MoveBody({ phase, ctx }: { phase: MovePhase; ctx: MoveContext }) {
@@ -75,32 +74,12 @@ export function MoveBody({ phase, ctx }: { phase: MovePhase; ctx: MoveContext })
   }
   const plan = "plan" in p ? p.plan : null;
   const total = stageCount(plan);
-  const inFlight = p.k === "wallet" || p.k === "sending" || p.k === "done" || p.k === "partial";
+  const inFlight = p.k === "wallet" || p.k === "sending" || p.k === "done" || p.k === "partial" || p.k === "timeout";
   return (
     <>
-      {p.k === "done" ? (
-        <Well role="status" className="state good">
-          <Sprite name="coin" scale={4} label="" />
-          <span>
-            Done. You moved <span className="num money">{coins(p.plan.inAmount)} {p.plan.inSymbol}</span> to {ctx.venue.name} and got at least{" "}
-            <span className="num money">{coins(p.plan.outAmountMin)} {p.plan.outSymbol}</span>.{" "}
-            {earnsLine(ctx)}{" "}
-            {p.sigs.length > 0 ? tx(p.sigs[p.sigs.length - 1]) : null}
-          </span>
-        </Well>
-      ) : null}
-      {p.k === "partial" ? (
-        <Well role="alert" className="state">
-          <Sprite name="bad" scale={2} label="" />
-          <span>
-            The first part landed and the second did not. Your money is in your wallet as{p.plan.swap ? " at least" : ""}{" "}
-            <span className="num money">
-              {coins(p.plan.outAmountMin)} {p.plan.outSymbol}
-            </span>
-            . Nothing is lost. You can try the deposit again. {p.sigs[0] ? tx(p.sigs[0]) : null}
-          </span>
-        </Well>
-      ) : null}
+      {p.k === "done" ? <Done plan={p.plan} sigs={p.sigs} ctx={ctx} /> : null}
+      {p.k === "partial" ? <Partial plan={p.plan} sigs={p.sigs} /> : null}
+      {p.k === "timeout" ? <Timeout plan={p.plan} sigs={p.sigs} landed={p.landed} /> : null}
       {p.k === "failed" ? (
         <Well role="alert" className="state">
           <Sprite name="bad" scale={2} label="" />
@@ -125,7 +104,7 @@ export function MoveBody({ phase, ctx }: { phase: MovePhase; ctx: MoveContext })
       ) : null}
       {inFlight && plan && p.k !== "done" ? (
         <p>
-          Moving <span className="num money">{coins(plan.inAmount)} {plan.inSymbol}</span> to {ctx.venue.name}, in{" "}
+          Moving <span className="num money">{coins(plan.inAmount)} {plan.inSymbol}</span> to {bodyWhere(ctx)}, in{" "}
           {plan.transactions.length === 1 ? "one transaction" : `${plan.transactions.length} transactions`}.
         </p>
       ) : null}
@@ -141,9 +120,7 @@ export function MoveBody({ phase, ctx }: { phase: MovePhase; ctx: MoveContext })
         </p>
       ) : null}
       {plan && plan.ok && (p.k === "plan" || p.k === "requote" || p.k === "refresh" || p.k === "rejected") ? (
-        <>
-          <PlanView plan={plan} venue={ctx.venue} legs={ctx.request} more={<Payback be={payback(plan, ctx)} />} />
-        </>
+        <PlanView plan={plan} venue={venueOf(ctx.to)} legs={ctx.request} always={alwaysLines(plan, ctx)} more={payback(plan, ctx)} />
       ) : null}
     </>
   );

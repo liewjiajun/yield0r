@@ -137,6 +137,31 @@ nothing true is deleted. A holding is one line (amount, where, value, rate). A s
 Rate, Size and Details; what you earn and the 30 day average sit in Details. Top yields leaves out
 lending a staking coin that pays less than 0.1% more than holding it.
 
+## Where to?
+
+Every wallet holding has one button, "Move somewhere else", under its suggestions. Suggestions stay as they
+are, and a move started from one looks exactly as it always has (a test pins its markup).
+
+- The button opens a dialog, "Where to?": chips All, Lending, Liquid staking, Liquidity pool; a search box;
+  "N of M places"; then one line per place (logos, name, category word, rate, risk word, a tag) and "Pick".
+  Highest rate first, unknown rates last, never as zero. Eight lines, then "Show all N".
+- The list is `destinationsFor` in `src/lib/client/places.ts`: actionable venues that are not compare only,
+  have no Higher risk flag and are not where the holding already is, plus pools that carry `move`, other than
+  the holding's own. A line under the list counts the Higher risk places left out.
+- A tag shows when the coin changes: "swaps to JitoSOL", or "becomes SOL and USDC" for a pool. A pool's rate
+  is its fee yield, with the Fee yield tooltip. A pool share gets "Take both coins out" as its first line.
+- Pick opens the same plan screen: three lines (You put in, You get about, Cost). When the move changes what
+  the user holds, one line stays visible under them (`exposureLine`). A swap that moves the price by 1% or
+  more gets a visible caution. Payback shows only for a move inside one kind of coin with no pool. Back
+  returns to the list.
+- A pool share in the wallet is one line: "SOL/USDC pool share on Raydium · $2,410 · 12.4 SOL and 1,205 USDC ·
+  fee yield 24.46%".
+- A pool row that carries `move` says "You can move into this pool from Your wallet." in its Details, on
+  /pools and in All rates. Every other pool keeps "Compare only.".
+- Up to three transactions. A part that lands before the next fails says where the money waits, in the
+  plan's own words. After 90 seconds with no answer the dialog says yield0r stopped waiting and the move may
+  still land; it never says nothing moved then.
+
 ## Words
 
 - **Jokes live in the chrome. Money lines are plain.** Headings, the marquee frame and badges may

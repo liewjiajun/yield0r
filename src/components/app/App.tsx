@@ -12,6 +12,7 @@ import { usePools } from "@/components/pools/usePools";
 import { WalletWindow } from "@/components/wallet/WalletWindow";
 import { WalletPicker } from "@/components/wallet/WalletPicker";
 import { MoveDialog } from "@/components/move/MoveDialog";
+import { WhereTo } from "@/components/move/WhereTo";
 import { HowItWorks } from "@/components/page/HowItWorks";
 import { StillBuilding } from "@/components/page/StillBuilding";
 import { Footer } from "@/components/page/Footer";
@@ -94,9 +95,10 @@ export function App() {
           venues={venues}
           picker={<WalletPicker wallets={found} connecting={connecting} onConnect={connect} onPaste={setWatched} error={connectErr} />}
           onMove={move.open}
+          onChoose={move.choose}
           onForget={forget}
           onRetry={reload}
-          busy={move.ctx !== null}
+          busy={move.ctx !== null || move.picking !== null}
           canSign={connected !== null && w.signAllTransactions !== undefined}
           shared={yields.state === "ok" ? yields.data.warnings : []}
         />
@@ -110,7 +112,27 @@ export function App() {
       <p className="sr" aria-live="polite" role="status">
         {move.ctx ? phaseText(move.phase, move.ctx) : ""}
       </p>
-      {move.ctx ? <MoveDialog ctx={move.ctx} phase={move.phase} onApprove={move.approve} onClose={move.close} pasted={!connected} /> : null}
+      {move.ctx ? (
+        <MoveDialog
+          ctx={move.ctx}
+          phase={move.phase}
+          onApprove={move.approve}
+          onClose={move.close}
+          onBack={move.picking ? move.back : undefined}
+          pasted={!connected}
+        />
+      ) : move.picking ? (
+        <WhereTo
+          holding={move.picking}
+          venues={venues}
+          pools={pools.state === "ok" ? pools.data.pools : []}
+          poolsNote={pools.state === "loading" ? "Pools are still loading. They join this list when they arrive." : pools.state === "error" ? "The pool list could not be read, so no pools are listed." : null}
+          error={move.pickError}
+          onPick={(p) => move.pick(p.to)}
+          onClose={move.close}
+          canSign={connected !== null && w.signAllTransactions !== undefined}
+        />
+      ) : null}
     </div>
   );
 }

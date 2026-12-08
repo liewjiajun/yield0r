@@ -8,6 +8,8 @@ import { TopYields } from "@/components/rates/TopYields";
 import { WalletWindow } from "@/components/wallet/WalletWindow";
 import { WalletPicker } from "@/components/wallet/WalletPicker";
 import { MoveDialog } from "@/components/move/MoveDialog";
+import { WhereTo } from "@/components/move/WhereTo";
+import type { Holding } from "@/lib/types";
 import { HowItWorks } from "@/components/page/HowItWorks";
 import { StillBuilding } from "@/components/page/StillBuilding";
 import { Footer } from "@/components/page/Footer";
@@ -19,6 +21,8 @@ import { bestRate, yearlyEarning } from "@/components/page/odometer";
 export function Lab() {
   const [id, setId] = useState(LAB_STATES[6].id);
   const [ready, setReady] = useState(false);
+  // "Move somewhere else" on any sample holding opens its "Where to?" in place.
+  const [chosen, setChosen] = useState<{ state: string; h: Holding } | null>(null);
   // Times are shown in the visitor's clock, so the sample page draws only in the browser.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setReady(true), []);
@@ -26,6 +30,8 @@ export function Lab() {
   const venues = s.yields.state === "ok" ? s.yields.data.venues : [];
   const odo = s.wallet?.state === "ok" ? yearlyEarning(s.wallet.data) : bestRate(s.yields);
   const noop = () => undefined;
+  const whereTo = chosen && chosen.state === id ? chosen.h : s.whereTo;
+  const pools = s.pools ?? [];
   if (!ready) return <p className="lab-wait">Loading the lab...</p>;
 
   return (
@@ -55,7 +61,7 @@ export function Lab() {
         />
         <main id="main" className="main">
           <TopYields load={s.yields} />
-          <RatesWindow load={s.yields} sample />
+          <RatesWindow load={s.yields} pools={s.pools ? { state: "ok", data: { at: "2026-12-03T03:00:00Z", pools, warnings: [] } } : undefined} sample />
           <WalletWindow
             address={s.wallet ? MOCK_WALLET : null}
             mode="wallet"
@@ -70,12 +76,18 @@ export function Lab() {
               />
             }
             onMove={noop}
+            onChoose={(h) => setChosen({ state: id, h })}
             onForget={noop}
             onRetry={noop}
             busy={false}
             sample
           />
-          {s.move ? <MoveDialog ctx={s.move.ctx} phase={s.move.phase} onApprove={noop} onClose={noop} inline sample /> : null}
+          {s.move ? (
+            <MoveDialog ctx={s.move.ctx} phase={s.move.phase} onApprove={noop} onClose={noop} onBack={s.move.ctx.suggestion ? undefined : noop} inline sample />
+          ) : null}
+          {!s.move && whereTo ? (
+            <WhereTo holding={whereTo} venues={venues} pools={pools} onPick={noop} onClose={() => setChosen(null)} canSign inline sample />
+          ) : null}
           <HowItWorks />
           <StillBuilding />
         </main>

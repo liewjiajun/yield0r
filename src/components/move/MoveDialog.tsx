@@ -1,9 +1,9 @@
 import { Button } from "@/components/ui/Button";
-import { pct } from "@/lib/client/format";
 import type { MoveContext, MovePhase } from "@/lib/client/move";
 import { Dialog } from "./Dialog";
 import { MoveBody } from "./MoveBody";
 import { MoveRates } from "./MoveRates";
+import { moveTitle } from "./words";
 import "@/components/app/ux.css";
 
 interface Props {
@@ -15,6 +15,8 @@ interface Props {
   sample?: boolean;
   /** True when the address was pasted. False with ctx.practice means a connected wallet that cannot sign the move. */
   pasted?: boolean;
+  /** Back to "Where to?". Only a move picked there has it; a move from a suggestion does not. */
+  onBack?: () => void;
 }
 
 /** Why a practice run cannot be signed, in one sentence. */
@@ -25,23 +27,14 @@ function practiceWhy(pasted: boolean): string {
 }
 
 /** The move dialog: the plan, then one approval, then the progress. */
-export function MoveDialog({ ctx, phase, onApprove, onClose, inline, sample, pasted = true }: Props) {
+export function MoveDialog({ ctx, phase, onApprove, onClose, inline, sample, pasted = true, onBack }: Props) {
   const p = phase;
   const busy = p.k === "planning" || p.k === "refresh" || p.k === "wallet" || p.k === "sending";
   const failedPlan = "plan" in p && p.plan !== null && !p.plan.ok;
   const readable = "plan" in p && p.plan !== null && p.plan.ok && (p.k === "plan" || p.k === "requote" || p.k === "rejected");
   const canApprove = !ctx.practice && readable && !failedPlan;
-  const verb = ctx.practice ? "Practice run: move" : "Move";
-  const end = ctx.venue.protocol === "lst" ? ctx.venue.receipt : ctx.venue.deposit;
-  const coin = end && end.symbol !== ctx.holding.token.symbol ? `${ctx.holding.token.symbol} to ${end.symbol}` : ctx.holding.token.symbol;
-  const where = ctx.venue.protocol === "lst" ? `${ctx.venue.protocolName} staking` : ctx.venue.protocolName;
-  const earning = !ctx.holding.rateUnknown && ctx.holding.currentApy > 0;
-  const staked = ctx.holding.protocol === "lst" ? "staked " : "";
-  const head = earning && end
-    ? `${verb} your ${staked}${ctx.holding.token.symbol} (${pct(ctx.holding.currentApy)}) to ${end.symbol} (${pct(ctx.venue.rate.apy)})${ctx.venue.protocol === "lst" ? "" : ` on ${ctx.venue.protocolName}`}`
-    : `${verb} ${coin} ${ctx.venue.protocol === "lst" ? "with" : "into"} ${where}`;
-  const title = `${head}${sample ? " (sample)" : ""}`;
-  const finished = p.k === "done" || p.k === "partial" || p.k === "failed";
+  const title = moveTitle(ctx, sample);
+  const finished = p.k === "done" || p.k === "partial" || p.k === "failed" || p.k === "timeout";
   return (
     <Dialog title={title} onClose={busy ? undefined : onClose} inline={inline}>
       {ctx.practice ? (
@@ -49,7 +42,7 @@ export function MoveDialog({ ctx, phase, onApprove, onClose, inline, sample, pas
           Practice run. {practiceWhy(pasted)} The numbers are real and the plan was tested on Solana.
         </p>
       ) : null}
-      <MoveRates holding={ctx.holding} venue={ctx.venue} />
+      <MoveRates holding={ctx.holding} to={ctx.to} />
       <div className="dlg-body">
         <MoveBody phase={p} ctx={ctx} />
       </div>
@@ -70,6 +63,7 @@ export function MoveDialog({ ctx, phase, onApprove, onClose, inline, sample, pas
             {p.k === "requote" ? "Approve the new amount" : "Approve in wallet"}
           </Button>
         ) : null}
+        {onBack && !busy && !finished ? <Button onClick={onBack}>Back</Button> : null}
         {busy ? null : <Button onClick={onClose}>{finished || ctx.practice ? "Close" : "Cancel"}</Button>}
       </div>
     </Dialog>

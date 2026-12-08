@@ -7,6 +7,7 @@ import { withDeadline } from './cache';
 import { cgWalletBalances, NATIVE_SOL_ADDRESS, type CgBalance } from './coingecko';
 import { fetchJupPositions, fetchJupVaults, type JupPosition, type JupVaults } from './jupiterLend';
 import { fetchKaminoDeposits, fetchKaminoReserves, type KaminoWallet } from './kamino';
+import { readLpShares, priceLpHolding } from './lp-holdings';
 import { peekStake } from './lst';
 import { getPricesUsd, regToken, tokenInfo, WSOL, type PriceUsd, type RegToken } from './prices';
 import { getConnection, withBackoff } from './rpc';
@@ -22,11 +23,11 @@ export const OTHER_USD_BUDGET_MS = 3000;
  * not in the registry and is not SOL (native or wrapped). Only numeric values count. Null when the
  * balances are not known.
  */
-export function otherUsdFrom(balances: CgBalance[] | null | undefined): number | null {
+export function otherUsdFrom(balances: CgBalance[] | null | undefined, skip: ReadonlySet<string> = new Set()): number | null {
   if (!balances) return null;
   let sum = 0;
   for (const b of balances) {
-    if (b.address === NATIVE_SOL_ADDRESS || b.address === WSOL || regToken(b.address)) continue;
+    if (b.address === NATIVE_SOL_ADDRESS || b.address === WSOL || regToken(b.address) || skip.has(b.address)) continue;
     if (b.valueUsd !== null && Number.isFinite(b.valueUsd)) sum += b.valueUsd;
   }
   return sum;
@@ -106,7 +107,7 @@ export async function buildPortfolio(address: string): Promise<Portfolio> {
   const owner = new PublicKey(address.trim());
   const wallet = owner.toBase58();
   const warnings: string[] = [];
-  const others = withDeadline(cgWalletBalances(wallet, OTHER_USD_BUDGET_MS), OTHER_USD_BUDGET_MS).then((r) => otherUsdFrom(r.value));
+  const others = withDeadline(cgWalletBalances(wallet, OTHER_USD_BUDGET_MS), OTHER_USD_BUDGET_MS).then((r) => r.value);
   const [bal, jupPos, jupV, kam, yields] = await Promise.all([
     walletBalances(owner).catch((e) => { warnings.push(`The Solana network did not return this wallet's balances (${msg(e)}), so coins held in the wallet are missing.`); return null; }),
     fetchJupPositions(wallet).catch((e) => { warnings.push(`Jupiter Lend did not return this wallet's positions (${msg(e)}).`); return null; }),
@@ -118,6 +119,8 @@ export async function buildPortfolio(address: string): Promise<Portfolio> {
   const vaults = jupV?.vaults ?? [];
   const receiptToAsset = new Map(vaults.map((v) => [v.receipt.mint, v]));
   let otherTokens = 0;
+  // Pool shares: one Raydium call for the coins the registry does not know, run beside the Kamino reserves.
+  const lpRead = bal ? readLpShares(bal.balances, { skip: (m) => receiptToAsset.has(m) }) : Promise.resolve(null);
 
   // Jupiter Lend. On 3 Dec 2026 a wallet holding 72,047 jlUSDC in a token account that is not its
   // associated account showed 0 in the positions API. So for each vault we take the larger of the
@@ -144,9 +147,12 @@ export async function buildPortfolio(address: string): Promise<Portfolio> {
     const id = `jupiter-lend:${p.assetMint}`;
     raws.push({ id, protocol: 'jupiter-lend', venueId: venues.has(id) ? id : null, r: { token: t, raw: BigInt(p.underlyingAssets) }, apy: venues.get(id)?.rate.apy ?? null });
   }
+  const lp = await lpRead;
+  if (lp?.warning) warnings.push(lp.warning);
   if (bal) {
     for (const [mint, raw] of bal.balances) {
       if (receiptToAsset.has(mint)) continue;                 // the Jupiter Lend position, already counted
+      if (lp?.mints.has(mint)) continue;                      // a pool share, added below
       const t = regToken(mint);
       if (!t) { otherTokens++; continue; }
       if (t.isLst) {
@@ -171,7 +177,8 @@ export async function buildPortfolio(address: string): Promise<Portfolio> {
   }
   if (kam && kam.skipped > 0) warnings.push(`${kam.skipped} Kamino leveraged ${kam.skipped === 1 ? 'position is' : 'positions are'} not shown: yield0r does not handle leverage yet.`);
 
-  const prices = await getPricesUsd(raws.map((x) => x.r.token.mint));
+  const lpHoldings = lp?.holdings ?? [];
+  const prices = await getPricesUsd([...raws.map((x) => x.r.token.mint), ...lpHoldings.flatMap((h) => [h.lp!.a.mint, h.lp!.b.mint])]);
   const holdings: Holding[] = [];
   const suggestions: Suggestion[] = [];
   let dropped = 0, missingPrice = 0;
@@ -186,6 +193,13 @@ export async function buildPortfolio(address: string): Promise<Portfolio> {
     if (s.length) suggestions.push(...s);
     else warnings.push(noSuggestionReason(h, yields.venues));
   }
+  // A pool share counts in the total but stays out of the earnings totals and gets no automatic suggestion.
+  for (const share of lpHoldings) {
+    const h = priceLpHolding(share, prices);
+    if (h.usd !== null && h.usd < MIN_HOLDING_USD) { dropped++; continue; }
+    if (h.usd === null) missingPrice++;
+    holdings.push(h);
+  }
   holdings.sort((a, b) => (b.usd ?? -1) - (a.usd ?? -1));
   if (missingPrice) warnings.push(`${missingPrice} ${missingPrice === 1 ? 'holding has' : 'holdings have'} no price from CoinGecko or GeckoTerminal, so the totals leave ${missingPrice === 1 ? 'it' : 'them'} out.`);
   if (dropped) warnings.push(`${dropped} ${dropped === 1 ? 'holding' : 'holdings'} worth under $1 ${dropped === 1 ? 'is' : 'are'} not shown.`);
@@ -194,7 +208,7 @@ export async function buildPortfolio(address: string): Promise<Portfolio> {
   const sum = (xs: number[]) => xs.reduce((s, n) => s + n, 0);
   const totalUsd = valued.length ? sum(valued.map((h) => h.usd!)) : null;
   const earning = valued.length ? sum(valued.map((h) => h.earningPerYearUsd ?? 0)) : null;
-  const otherUsd = await others;
+  const otherUsd = otherUsdFrom(await others, lp?.mints);
   const best = earning === null ? null : earning + sum(holdings.map((h) => suggestions.find((s) => s.holdingId === h.id)?.extraPerYearUsd ?? 0));
   return { address: wallet, at: new Date().toISOString(), totalUsd, earningPerYearUsd: earning, bestPerYearUsd: best,
     holdings, suggestions, otherTokens, otherUsd, warnings: [...yields.warnings, ...warnings] };

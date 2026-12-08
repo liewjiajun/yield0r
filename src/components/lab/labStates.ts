@@ -8,6 +8,9 @@ import {
   MOCK_PORTFOLIO_RESTAKE, MOCK_RESTAKE_VENUES, MOCK_SIGNATURE, MOCK_YIELDS_RESTAKE,
 } from "@/lib/client/mock-wallet";
 import { buildRequest } from "@/lib/client/move";
+import type { LpPool } from "@/lib/lp-types";
+import type { Holding } from "@/lib/types";
+import { POOL_STATES } from "./poolStates";
 
 export interface LabState {
   id: string;
@@ -15,6 +18,10 @@ export interface LabState {
   yields: Load<YieldsResponse>;
   wallet: Load<Portfolio> | null;
   move?: { phase: MovePhase; ctx: MoveContext };
+  /** The "Where to?" step open for this holding. */
+  whereTo?: Holding;
+  /** Pools for "Where to?" and All rates. Left out means none. */
+  pools?: LpPool[];
 }
 
 const ok = <T,>(data: T): Load<T> => ({ state: "ok", data });
@@ -25,7 +32,7 @@ function ctx(practice: boolean, two: boolean): MoveContext {
   const holding = two ? kaminoUsdc : usdcIdle;
   const venue = two ? MOCK_VENUES[2] : MOCK_VENUES[0];
   const suggestion = MOCK_PORTFOLIO.suggestions.find((s) => s.holdingId === holding.id && s.venueId === venue.id) ?? MOCK_PORTFOLIO.suggestions[0];
-  return { holding, venue, suggestion: { ...suggestion, apyGain: venue.rate.apy - holding.currentApy }, request: buildRequest(MOCK_WALLET, holding, venue, byId), practice };
+  return { holding, to: { kind: "venue", venue }, suggestion: { ...suggestion, apyGain: venue.rate.apy - holding.currentApy }, request: buildRequest(MOCK_WALLET, holding, venue, byId), practice };
 }
 
 const full = { yields: ok(MOCK_YIELDS), wallet: ok(MOCK_PORTFOLIO) };
@@ -36,7 +43,7 @@ const restake = (() => {
   const holding = MOCK_PORTFOLIO_RESTAKE.holdings[0];
   const venue = MOCK_RESTAKE_VENUES[1];
   const suggestion = MOCK_PORTFOLIO_RESTAKE.suggestions[0];
-  return { holding, venue, suggestion, request: buildRequest(MOCK_WALLET, holding, venue, restakeById), practice: false } satisfies MoveContext;
+  return { holding, to: { kind: "venue", venue }, suggestion, request: buildRequest(MOCK_WALLET, holding, venue, restakeById), practice: false } satisfies MoveContext;
 })();
 const reFull = { yields: ok(MOCK_YIELDS_RESTAKE), wallet: ok(MOCK_PORTFOLIO_RESTAKE) };
 const reSig = MOCK_SIGNATURE.replace("5h3v", "4Rst");
@@ -70,4 +77,5 @@ export const LAB_STATES: LabState[] = [
   { id: "restake-wallet", label: "Restake: waiting for wallet", ...reFull, move: { phase: { k: "wallet", plan: MOCK_PLAN_RESTAKE }, ctx: restake } },
   { id: "restake-sending", label: "Restake: sending", ...reFull, move: { phase: { k: "sending", plan: MOCK_PLAN_RESTAKE, i: 0, landed: 0, sigs: [] }, ctx: restake } },
   { id: "restake-done", label: "Restake: done", ...reFull, move: { phase: { k: "done", plan: MOCK_PLAN_RESTAKE, sigs: [reSig] }, ctx: restake } },
+  ...POOL_STATES,
 ];

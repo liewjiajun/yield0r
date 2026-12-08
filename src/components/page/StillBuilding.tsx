@@ -3,7 +3,7 @@ import "@/components/app/ux.css";
 
 const NOT_YET = [
   "Borrowing and leveraged positions",
-  "Deposits, withdrawals and wallet positions in liquidity pools",
+  "Deposits into concentrated liquidity pools (Orca, Raydium CLMM, Meteora)",
   "Kamino vaults",
   "Claiming rewards",
   "More protocols",

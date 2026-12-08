@@ -65,7 +65,7 @@ async function discover():Promise<LpResponse>{
 }
 let retryAfter=0;
 export async function listLpPools():Promise<LpResponse>{
-  const result=await cached('lp:directory:v2',TTL,async()=>{
+  const result=await cached('lp:directory:v3',TTL,async()=>{
     if(Date.now()<retryAfter)throw Error('Pool refresh is cooling down.');
     try{return await discover();}catch(e){retryAfter=Date.now()+60000;throw e;}
   },{persist:true,staleWhileRefresh:true});

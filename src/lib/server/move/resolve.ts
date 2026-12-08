@@ -1,17 +1,18 @@
 // Check a MoveRequest and work out the exact amount leaving the source.
 import { PublicKey, type Connection } from '@solana/web3.js';
 import type { MoveLeg, MoveRequest } from '../../types';
-import { solBalanceLamports, tokenBalanceRaw } from './chain';
+import { ataBalanceRaw, solBalanceLamports, tokenBalanceRaw } from './chain';
 import { jupLendPositionRaw } from './jupiterLend';
 import { kaminoDepositWhole } from './kamino';
 import { pretty, toRaw, toWhole, wholeFloor } from './units';
 
 export const WSOL = 'So11111111111111111111111111111111111111112';
 export const SOL_KEEP_LAMPORTS = BigInt(20_000_000);      // 0.02 SOL stays in the wallet for fees
-const PROTOCOLS = ['wallet', 'jupiter-lend', 'kamino-lend', 'lst'];
+const PROTOCOLS = ['wallet', 'jupiter-lend', 'kamino-lend', 'lst', 'raydium-lp'];
 
 export const PROTOCOL_NAME: Record<string, string> = {
   wallet: 'your wallet', 'jupiter-lend': 'Jupiter Lend', 'kamino-lend': 'Kamino Lend', lst: 'your wallet',
+  'raydium-lp': 'a Raydium pool',
 };
 
 export type Checked =
@@ -31,6 +32,7 @@ function legError(leg: MoveLeg | undefined, side: string): string | null {
   if (leg.protocol === 'kamino-lend' && (!validKey(leg.kamino?.market) || !validKey(leg.kamino?.reserve))) {
     return `The ${side} side is on Kamino Lend but does not say which market and reserve.`;
   }
+  if (leg.protocol === 'raydium-lp' && !validKey(leg.pool)) return `The ${side} side is a Raydium pool but does not say which pool.`;
   return null;
 }
 
@@ -40,7 +42,7 @@ const IN_WALLET = ['wallet', 'lst'];
 export function sameLeg(a: MoveLeg, b: MoveLeg): boolean {
   if (a.mint !== b.mint) return false;
   if (IN_WALLET.includes(a.protocol) && IN_WALLET.includes(b.protocol)) return true;
-  return a.protocol === b.protocol && (a.kamino?.reserve ?? '') === (b.kamino?.reserve ?? '');
+  return a.protocol === b.protocol && (a.kamino?.reserve ?? '') === (b.kamino?.reserve ?? '') && (a.pool ?? '') === (b.pool ?? '');
 }
 
 export function checkRequest(req: MoveRequest): Checked {
@@ -50,6 +52,12 @@ export function checkRequest(req: MoveRequest): Checked {
   if (!PublicKey.isOnCurve(wallet.toBytes())) return { ok: false, error: 'That address belongs to a program, not to a wallet that can sign.' };
   const e = legError(req.from, 'from') ?? legError(req.to, 'to');
   if (e) return { ok: false, error: e };
+  if (req.from.protocol === 'raydium-lp' && req.to.protocol === 'raydium-lp') {
+    return { ok: false, error: 'Moving from one pool straight into another is not built yet. Take it out to your wallet first.' };
+  }
+  if (req.exitBoth !== undefined && req.exitBoth !== false && !(req.exitBoth === true && req.from.protocol === 'raydium-lp')) {
+    return { ok: false, error: 'Taking both coins out as they are only applies to a move out of a pool.' };
+  }
   if (sameLeg(req.from, req.to)) return { ok: false, error: 'The money is already there: the start and the destination are the same.' };
   const amount = typeof req.amount === 'string' ? req.amount.trim() : '';
   if (amount !== 'max') {
@@ -66,6 +74,11 @@ async function available(conn: Connection, wallet: PublicKey, from: MoveLeg): Pr
   const w = wallet.toBase58();
   if (from.protocol === 'jupiter-lend') {
     const held = await jupLendPositionRaw(w, from.mint);
+    return { held, usable: held };
+  }
+  if (from.protocol === 'raydium-lp') {
+    // The pool instruction reads the LP coin from the wallet's standard account only, so that is what counts.
+    const held = await ataBalanceRaw(conn, wallet, from.mint);
     return { held, usable: held };
   }
   if (from.protocol === 'kamino-lend') {

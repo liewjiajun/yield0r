@@ -7,6 +7,7 @@ export const TIP = {
   notMeasured: "yield0r could not measure this rate from CoinGecko price history, so it shows no number instead of a guess.",
   notReported: "The source did not give this figure.",
   compareOnly: "yield0r shows this rate but cannot move your coins here yet.",
+  canMove: "Press Move somewhere else on a holding in Your wallet and pick this pool. yield0r builds the plan; you approve it in your wallet.",
   bestRate: "The highest rate yield0r can move you into right now, leaving out places with a higher risk flag.",
   practice: "A pasted address is read only. You see the full plan with real numbers, but nothing can be signed.",
   getAbout: "The amount expected at current prices. The exact amount is set when the move lands.",
@@ -15,7 +16,7 @@ export const TIP = {
   priceImpact: "How much your own trade moves the price. Lower is better.",
   networkFee: "Paid to the Solana network.",
   deposit: "Solana locks a little SOL to open a slot for a new coin in your wallet. You get it back if you close the slot.",
-  feeYield: "Trading fees paid to the pool, as a yearly rate on the pool's size. Not a guaranteed return.",
+  feeYield: "All trading fees the pool collected, as a yearly rate on its size. The exchange can keep a part, and none of it is guaranteed.",
   liquidity: "The total value of both coins in the pool.",
   incentives: "Extra rewards the exchange pays on top of fees. They can end at any time.",
 } as const;

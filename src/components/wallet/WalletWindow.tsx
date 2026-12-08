@@ -22,6 +22,8 @@ interface Props {
   venues: Venue[];
   picker: ReactNode;
   onMove: (h: Holding, s: Suggestion, v: Venue) => void;
+  /** Opens "Where to?" for a holding: the "Move somewhere else" button on each line. */
+  onChoose?: (h: Holding) => void;
   onForget: () => void;
   onRetry: () => void;
   busy: boolean;
@@ -119,7 +121,7 @@ function WalletBody(p: Props & { load: Load<Portfolio> }) {
       <p className="wallet-sum">
         <Money text={walletSummary(pf)} />
       </p>
-      <Holdings portfolio={pf} venues={p.venues} onMove={p.onMove} busy={p.busy} canSign={p.canSign ?? p.mode === "wallet"} />
+      <Holdings portfolio={pf} venues={p.venues} onMove={p.onMove} onChoose={p.onChoose} busy={p.busy} canSign={p.canSign ?? p.mode === "wallet"} />
       {own.length > 0 ? (
         <Well role="status" className="state warn">
           <p>Notes on this wallet:</p>

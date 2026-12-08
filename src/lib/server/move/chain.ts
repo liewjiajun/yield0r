@@ -1,5 +1,6 @@
 // Reads from the Solana RPC that the move engine needs. Every call goes through withBackoff.
 import { AddressLookupTableAccount, PublicKey, type Connection } from '@solana/web3.js';
+import { getAssociatedTokenAddressSync } from '@solana/spl-token';
 import { withBackoff } from '../rpc';
 
 export async function solBalanceLamports(conn: Connection, wallet: PublicKey): Promise<bigint> {
@@ -56,4 +57,13 @@ export async function existingAccounts(conn: Connection, keys: PublicKey[]): Pro
   if (keys.length === 0) return new Set();
   const infos = await withBackoff(() => conn.getMultipleAccountsInfo(keys.slice(0, 100), 'confirmed'));
   return new Set(keys.filter((_, i) => infos[i] !== null).map((k) => k.toBase58()));
+}
+
+/** The balance of the wallet's standard (associated) token account for a classic token coin. 0 when it does not exist. */
+export async function ataBalanceRaw(conn: Connection, wallet: PublicKey, mint: string): Promise<bigint> {
+  const ata = getAssociatedTokenAddressSync(new PublicKey(mint), wallet);
+  const res = await withBackoff(() => conn.getParsedTokenAccountsByOwner(wallet, { mint: new PublicKey(mint) }, 'confirmed'));
+  const hit = res.value.find((a) => a.pubkey.equals(ata));
+  const amt = (hit?.account.data as { parsed?: { info?: { tokenAmount?: { amount?: string } } } } | undefined)?.parsed?.info?.tokenAmount?.amount;
+  return amt ? BigInt(amt) : BigInt(0);
 }

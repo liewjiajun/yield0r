@@ -7,6 +7,7 @@ import PoolHistory from "@/components/pools/PoolHistory";
 import { Tip } from "@/components/ui/Tip";
 import { TIP } from "@/lib/client/tips";
 import { hostOf, safeUrl } from "./credits";
+import { MoveMark } from "@/components/rates/RateLpRows";
 import {
   KIND_LABEL, KIND_NOTE, MISSING, count, daysBetween, percent, signedPercent, stamp, usdExact, usdPrice, usdSize, vsHolding,
 } from "./view";
@@ -97,6 +98,9 @@ export function PoolDetails({ pool, now, history }: { pool: LpPool; now?: number
   );
   return (
     <div className="pool-more-body">
+      <p className="pool-move">
+        <MoveMark pool={pool} />
+      </p>
       <dl className="pool-dl">
         <Fact term="Pool design">
           {KIND_LABEL[pool.kind]}. {KIND_NOTE[pool.kind]}

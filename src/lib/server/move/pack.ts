@@ -3,6 +3,7 @@ import {
   PublicKey, TransactionMessage, VersionedTransaction,
   type AddressLookupTableAccount, type TransactionInstruction,
 } from '@solana/web3.js';
+import { TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import { isComputeBudget, readComputeBudget, withOneComputeBudget, MAX_UNITS } from './ix';
 
 export const MAX_TX_BYTES = 1232;
@@ -87,22 +88,51 @@ export function draft(
   return { groups, ixs, tables, tx, bytes, requestedUnits: asked };
 }
 
+/** The most transactions one move may use. The wallet still approves once. */
+export const MAX_TXS = 3;
+
+/** Every way to cut `n` groups into `k` runs, in order, with the latest first cut first. */
+function cutsFor(n: number, k: number): number[][] {
+  if (k === 1) return [[]];
+  const out: number[][] = [];
+  for (let c = n - 1; c >= 1; c--) {
+    for (const rest of cutsFor(n - c, k - 1)) out.push([c, ...rest.map((r) => r + c)]);
+  }
+  return out;
+}
+
 /**
- * Put all groups in one transaction when it fits, else two: [leave + swap] then [enter].
- * Returns null when even the split does not fit.
+ * Pack the groups, in order, into as few transactions as fit, at most `maxTxs`, each at most MAX_TX_BYTES.
+ * A group is never cut. Among cuts with the same count, the first transaction takes as many groups as it can,
+ * so a move of [leave, swap, enter] that needs two still splits before the deposit, as it always has.
+ * Returns null when no packing fits.
  */
 export function split(
   payer: PublicKey, groups: Group[], all: Map<string, AddressLookupTableAccount>, blockhash: string, microLamports: bigint,
+  maxTxs = MAX_TXS,
 ): Draft[] | null {
   const one = draft(payer, groups, all, blockhash, null, microLamports);
   if (one.bytes <= MAX_TX_BYTES) return [one];
-  const enter = groups.filter((g) => g.kind === 'deposit');
-  const first = groups.filter((g) => g.kind !== 'deposit');
-  if (enter.length === 0 || first.length === 0) return null;
-  const a = draft(payer, first, all, blockhash, null, microLamports);
-  const b = draft(payer, enter, all, blockhash, null, microLamports);
-  if (a.bytes > MAX_TX_BYTES || b.bytes > MAX_TX_BYTES) return null;
-  return [a, b];
+  const memo = new Map<string, Draft>();
+  const run = (a: number, b: number): Draft => {
+    const key = `${a}:${b}`;
+    if (!memo.has(key)) memo.set(key, draft(payer, groups.slice(a, b), all, blockhash, null, microLamports));
+    return memo.get(key)!;
+  };
+  for (let k = 2; k <= Math.min(maxTxs, groups.length); k++) {
+    for (const cuts of cutsFor(groups.length, k)) {
+      const edges = [0, ...cuts, groups.length];
+      const drafts: Draft[] = [];
+      let fits = true;
+      for (let i = 0; i < k && fits; i++) {
+        const d = run(edges[i], edges[i + 1]);
+        fits = d.bytes <= MAX_TX_BYTES;
+        drafts.push(d);
+      }
+      if (fits) return drafts;
+    }
+  }
+  return null;
 }
 
 /** Every program a draft calls at the top level, minus the compute budget. */
@@ -134,9 +164,20 @@ export function accountOpens(groups: Group[]): PublicKey[] {
  * Jupiter's size guide suggests the same. If the account is closed before the move lands, the move fails safely.
  */
 export function dropNoopOpens(groups: Group[], existing: Set<string>): Group[] {
-  return groups.map((g) => ({
-    ...g,
-    ixs: g.ixs.filter((ix) => !(ix.programId.toBase58() === ATA_PROGRAM && ix.data[0] === ATA_CREATE_IDEMPOTENT
-      && ix.keys[1] && existing.has(ix.keys[1].pubkey.toBase58()))),
-  }));
+  // An account an earlier step closes must be opened again, so its open is kept.
+  const closed = new Set<string>();
+  return groups.map((g) => {
+    const ixs: TransactionInstruction[] = [];
+    for (const ix of g.ixs) {
+      const opened = ix.programId.toBase58() === ATA_PROGRAM && ix.data[0] === ATA_CREATE_IDEMPOTENT ? ix.keys[1]?.pubkey.toBase58() : undefined;
+      if (opened && existing.has(opened) && !closed.has(opened)) continue;
+      if (ix.programId.toBase58() === TOKEN_PROGRAM && ix.data[0] === TOKEN_CLOSE_ACCOUNT && ix.keys[0]) closed.add(ix.keys[0].pubkey.toBase58());
+      ixs.push(ix);
+    }
+    return { ...g, ixs };
+  });
 }
+
+// The classic token program's close account tag, from the SPL token program.
+const TOKEN_PROGRAM = TOKEN_PROGRAM_ID.toBase58();
+const TOKEN_CLOSE_ACCOUNT = 9;

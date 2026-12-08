@@ -18,6 +18,17 @@ export interface CostInput {
   observedSolChangeLamports: number | null;   // wallet's SOL change over the simulated transactions
   expectedNativeLamports: bigint;      // SOL the move itself sends out (negative) or brings in (positive)
   allSimulated: boolean;               // false when a later transaction could not be simulated yet
+  /**
+   * Pool moves: a pool share coin has no market price, so the builder values each end through the two sides of
+   * the pool. `left` is what stays in the wallet unused, which is still the user's money.
+   */
+  usd?: { in: number | null; out: number | null; left: number | null };
+}
+
+/** Value in less value out at market prices. Null when a figure is missing. */
+export function poolSwapLoss(u: NonNullable<CostInput['usd']>): number | null {
+  if (u.in === null || u.out === null || u.left === null) return null;
+  return u.in - u.out - u.left;
 }
 
 /**
@@ -30,7 +41,7 @@ export function rentLamports(c: Pick<CostInput, 'simulatedFeeLamports' | 'observ
   return Math.max(0, r);
 }
 
-export async function priceCosts(c: CostInput): Promise<{ costs: MovePlan['costs']; warnings: string[] }> {
+export async function priceCosts(c: CostInput): Promise<{ costs: MovePlan['costs']; warnings: string[]; outUsd: number | null }> {
   const warnings: string[] = [];
   const prices = await getPricesUsd([...new Set([c.from.mint, c.to.mint, WSOL])]);
   const sol = prices[WSOL]?.usd ?? null;
@@ -40,11 +51,15 @@ export async function priceCosts(c: CostInput): Promise<{ costs: MovePlan['costs
   if (rent === null || !c.allSimulated) {
     warnings.push('Rent for new accounts could not be measured for every step, so the wallet may need more SOL than shown.');
   }
-  if (rentSol > 0) {
+  // A swap that lands a hair off its quote shows up here as a few lamports; only say so when it shows at 6 places.
+  if (rentSol >= 0.0000005) {
     warnings.push(`About ${rentSol.toFixed(6)} SOL is locked as rent in new accounts. It is not a fee: it stays with those accounts.`);
   }
   let swapLossUsd: number | null = 0;
-  if (c.swapped) {
+  if (c.swapped && c.usd) {
+    swapLossUsd = poolSwapLoss(c.usd);
+    if (swapLossUsd === null) warnings.push('A market price was missing, so the swap loss in USD is unknown.');
+  } else if (c.swapped) {
     const pin = prices[c.from.mint]?.usd;
     const pout = prices[c.to.mint]?.usd;
     swapLossUsd = pin !== undefined && pout !== undefined
@@ -59,7 +74,9 @@ export async function priceCosts(c: CostInput): Promise<{ costs: MovePlan['costs
   }
   const totalUsd = sol === null || swapLossUsd === null ? null : networkFeeSol * sol + Math.max(0, swapLossUsd);
   if (sol === null) warnings.push('The SOL price was missing, so the total cost in USD is unknown.');
-  return { costs: { networkFeeSol, rentSol, swapLossUsd, totalUsd }, warnings };
+  const pto = prices[c.to.mint]?.usd;
+  const outUsd = c.usd ? c.usd.out : pto === undefined ? null : rawToNumber(c.outExpectedRaw, c.to.decimals) * pto;
+  return { costs: { networkFeeSol, rentSol, swapLossUsd, totalUsd }, warnings, outUsd };
 }
 
 /** The native SOL a move sends out of the wallet or brings into it, before fees and rent. */

@@ -37,6 +37,8 @@ export function noteFor(h: Holding, v: Venue, gain: number): string {
 }
 
 export function suggestFor(h: Holding, venues: Venue[]): Suggestion[] {
+  // A pool share is moved only when the user picks a move. Its fee yield is not a personal rate to compare.
+  if (h.protocol === 'raydium-lp' || h.lp) return [];
   const all = venues
     .filter((v) => v.actionable && !v.rateUnknown && v.protocol !== 'watch' && v.id !== h.venueId && sameFamily(h, v) && !isDanger(v.risk))
     .map((v) => ({ v, gain: v.rate.apy - h.currentApy }))

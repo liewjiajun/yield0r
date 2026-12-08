@@ -17,7 +17,9 @@ Working and checked:
 - The rates list: 46 places on the day of writing (8 Jupiter Lend vaults, 13 Kamino Lend
   reserves, 10 liquid staking coins, 15 others to compare against).
 - A wallet view for any address: holdings, yearly earnings, and up to three better places for
-  each coin.
+  each coin. A share of a Raydium standard pool held in the wallet shows as a holding, valued from
+  its two coins, so it can be moved out again. It counts in the wallet total but not in yearly
+  earnings, because a pool's fee yield is not a personal return, and it gets no automatic suggestion.
 - A move plan for each suggestion, built as unsigned Solana transactions and test-run on
   mainnet before it is shown.
 
@@ -130,16 +132,22 @@ rewards, or trading fees (plus incentives when a pool reports some).
 Pool rows arrive after the rest, because the pool list can take about 30 seconds on a cold
 start. A pool's rate is its fee yield: 7 days of fees over liquidity, times 365 over 7, when the
 exchange reports 7 day fees, otherwise 24 hours of fees times 365. Details says which. A pool
-without a fee figure or a size shows "Not reported". Pools are compare only: never in Top
-yields, never suggested and never in wallet totals.
+without a fee figure or a size shows "Not reported". Pools are never in Top yields, never
+suggested and never in wallet earnings. A move the user picks can go into or out of a Raydium
+standard pool (constant product, on Raydium's AMM v4 program, both coins on yield0r's list, not a
+stable pool); those rows carry `move`. Every other pool is compare only.
 
 ## How Solana is used
 
 - **Reads.** A wallet's SOL and token balances (Token and Token-2022) come from a Solana RPC.
   Positions come from Jupiter Lend and Kamino.
 - **Builds.** A move becomes one version 0 transaction when it fits in 1,232 bytes, otherwise
-  two. The instructions come from Jupiter Lend, Jupiter's swap and Kamino Lend, packed with
+  two or three. The instructions come from Jupiter Lend, Jupiter's swap and Kamino Lend, packed with
   their address lookup tables.
+- **Raydium pool moves.** Moves into and out of Raydium standard pools (AMM v4) add or remove
+  liquidity in the pool and hold the share as the pool's LP coin in the wallet. Raydium's public API
+  (`pools/info/ids`, `pools/info/lps`) says which pools qualify and which wallet coins are pool
+  shares. How these moves are built: `docs/POOL-MOVES.md`.
 - **Guards.** Before a plan is returned, every instruction must call a program on a short
   allowlist, the wallet must be the only signer and the fee payer, and Solana's own programs may
   only wrap SOL and open the wallet's own accounts. A token transfer or an approval is refused.
@@ -167,11 +175,13 @@ A place with a danger flag is never suggested.
 
 Open `/pools` to compare Solana pools by pair, exchange, liquidity and activity. Both token addresses must be in the registry. The directory excludes pools seven days old or younger and pools reporting less than $100,000 in liquidity. Discovery is bounded; it is not a list of every pool on Solana.
 
-Fees belong to the whole pool. Incentives are separate. Neither is the net return of a wallet position. Open market details to request daily price and volume history for the base coin. Where the full range model applies, the comparison with holding uses CoinGecko prices and excludes fees and incentives. Pool comparisons do not create transactions.
+Fees belong to the whole pool. Incentives are separate. Neither is the net return of a wallet position. Open market details to request daily price and volume history for the base coin. Where the full range model applies, the comparison with holding uses CoinGecko prices and excludes fees and incentives. Comparing pools creates no transaction. Only Raydium standard pools can be the end of a move the user picks.
 
 ## Not built yet
 
-Borrowing and leveraged positions. Personal liquidity pool positions, deposits and withdrawals. Kamino vaults. Claiming rewards.
+Borrowing and leveraged positions. Pool deposits and withdrawals work for Raydium standard pools
+only; concentrated pools (Orca, Raydium CLMM, Meteora DLMM) stay compare only because a deposit there
+needs a price range. Kamino vaults. Claiming rewards.
 More protocols. Automatic rebalancing.
 
 ## Layout

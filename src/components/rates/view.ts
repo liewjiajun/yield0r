@@ -1,7 +1,7 @@
 // Pure helpers for the home page overview and the rates table. Nothing here fetches or guesses.
 import type { Family, RiskFlag, RiskLevel, Venue } from "@/lib/types";
-import type { LpPool } from "@/lib/lp-types";
 import { riskTip } from "@/lib/client/tips";
+import { lpFeeYield } from "@/lib/lp-yield";
 import { type Category, type RateFilter, type RateRow, type RateSort, CATEGORY_LABEL, ALL_RATES } from "./rows";
 
 export const TOP_COUNT = 5;
@@ -68,13 +68,7 @@ export function categoryOf(r: RateRow): Category {
   return "other";
 }
 
-/** The fee yield of a pool, a yearly percent, and which window it came from. Null when it cannot be worked out. */
-export function lpFeeYield(p: Pick<LpPool, "fee7dUsd" | "fee24hUsd" | "tvlUsd">): { pct: number; window: "7d" | "24h" } | null {
-  if (!finite(p.tvlUsd) || p.tvlUsd <= 0) return null;
-  if (finite(p.fee7dUsd) && p.fee7dUsd >= 0) return { pct: (p.fee7dUsd / p.tvlUsd) * (365 / 7) * 100, window: "7d" };
-  if (finite(p.fee24hUsd) && p.fee24hUsd >= 0) return { pct: (p.fee24hUsd / p.tvlUsd) * 365 * 100, window: "24h" };
-  return null;
-}
+export { lpFeeYield } from "@/lib/lp-yield";
 
 /** The rate a row ranks by, or null when it is not known. */
 export function rowRate(r: RateRow): number | null {

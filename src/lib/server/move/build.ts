@@ -1,6 +1,9 @@
 // The three parts of a move as instruction groups: leave, swap, enter. No packing here.
 import type { Connection, PublicKey, TransactionInstruction } from '@solana/web3.js';
 import type { MoveLeg } from '../../types';
+import type { PoolExtras } from './poolParts';
+import type { Pool } from './raydiumPool';
+import { expectedNativeLamports } from './costs';
 import { accountExists } from './chain';
 import { jupLendDepositIxs, jupLendWithdrawIxs } from './jupiterLend';
 import { getQuote, getSwapIxs, routeLabels } from './jupiterSwap';
@@ -19,6 +22,8 @@ export interface BuildInput {
   amountRaw: bigint;
   slippageBps: number;
   maxAccounts?: number;          // asks Jupiter for a smaller route when the move does not fit
+  pool?: Pool;                   // set when one end of the move is a Raydium pool, already admitted
+  exitBoth?: boolean;            // out of a pool: both coins stay in the wallet
 }
 
 export interface Built {
@@ -29,14 +34,23 @@ export interface Built {
   outMinRaw: bigint;
   swap: null | { priceImpactPct: number; slippageBps: number; route: string[] };
   warnings: string[];
+  /** One per group: where the money is once that group has run, finishing "Your money is ...". */
+  after: string[];
+  /** One per group: native SOL the move has sent out (negative) or brought in by the end of that group, before fees and rent. */
+  nativeAfter: bigint[];
+  /** Set by pool moves. */
+  pool?: PoolExtras;
+  /** The refusal to give when the groups do not fit in three transactions, when this move has a better one. */
+  tooLarge?: string;
 }
+
 
 /** Extra lamports wrapped before a Jupiter Lend SOL deposit, as in Jupiter's own wrap example. */
 const WRAP_MARGIN = BigInt(10_000);
 
-type Form = 'native' | 'wrapped' | 'token';
+export type Form = 'native' | 'wrapped' | 'token';
 
-async function leave(inp: BuildInput): Promise<{ group: Group | null; form: Form }> {
+export async function leave(inp: BuildInput): Promise<{ group: Group | null; form: Form }> {
   const { from, wallet, amountRaw } = inp;
   const w = wallet.toBase58();
   const isSol = from.mint === WSOL;
@@ -60,14 +74,14 @@ async function leave(inp: BuildInput): Promise<{ group: Group | null; form: Form
 }
 
 /** Make the leaving SOL native when the next step wants native SOL. */
-function toNative(groups: Group[], form: Form, wallet: PublicKey): Form {
+export function toNative(groups: Group[], form: Form, wallet: PublicKey): Form {
   if (form !== 'wrapped') return form;
   const g = groups[groups.length - 1];
   if (g) g.ixs.push(unwrapIx(wallet));
   return 'native';
 }
 
-async function enter(inp: BuildInput, depositRaw: bigint, form: Form): Promise<{ group: Group | null; form: Form; unwrapFirst: boolean }> {
+export async function enter(inp: BuildInput, depositRaw: bigint, form: Form): Promise<{ group: Group | null; form: Form; unwrapFirst: boolean }> {
   const { to, wallet, conn } = inp;
   const w = wallet.toBase58();
   const isSol = to.mint === WSOL;
@@ -97,11 +111,15 @@ export async function buildGroups(inp: BuildInput): Promise<Built> {
   const warnings: string[] = [];
   const inWhole = toWhole(amountRaw, from.decimals);
 
+  const after: string[] = [];
+  const nativeAfter: bigint[] = [];
   const left = await leave(inp);
   let form = left.form;
   if (left.group) {
     groups.push(left.group);
     labels.push(`Take ${pretty(inWhole)} ${from.symbol} out of ${PROTOCOL_NAME[from.protocol]}`);
+    after.push(`in your wallet as ${pretty(inWhole)} ${from.symbol}`);
+    nativeAfter.push(expectedNativeLamports(from, inWallet(from), amountRaw, amountRaw));
   }
 
   let outExpectedRaw = amountRaw;
@@ -116,6 +134,8 @@ export async function buildGroups(inp: BuildInput): Promise<Built> {
     swap = { priceImpactPct: Number(quote.priceImpactPct) * 100, slippageBps: quote.slippageBps, route: routeLabels(quote) };
     groups.push({ kind: 'swap', ixs: [...s.computeBudget, ...s.main], lookupTables: s.lookupTables });
     labels.push(`Swap ${pretty(inWhole)} ${from.symbol} for at least ${pretty(toWhole(outMinRaw, to.decimals))} ${to.symbol} through Jupiter`);
+    after.push(`in your wallet as at least ${pretty(toWhole(outMinRaw, to.decimals))} ${to.symbol}`);
+    nativeAfter.push(expectedNativeLamports(from, inWallet(to), amountRaw, outExpectedRaw));
     form = to.mint === WSOL ? 'native' : 'token';
   }
 
@@ -125,12 +145,26 @@ export async function buildGroups(inp: BuildInput): Promise<Built> {
   if (entered.group) {
     groups.push(entered.group);
     labels.push(`Put ${pretty(toWhole(depositRaw, to.decimals))} ${to.symbol} into ${PROTOCOL_NAME[to.protocol]}`);
+    after.push(`in ${PROTOCOL_NAME[to.protocol]} as ${pretty(toWhole(depositRaw, to.decimals))} ${to.symbol}`);
+    nativeAfter.push(BigInt(0));
     if (swap) warnings.push(`The deposit uses the guaranteed minimum from the swap, ${pretty(toWhole(outMinRaw, to.decimals))} ${to.symbol}. Anything the swap gives above that stays in your wallet as ${to.symbol}.`);
   }
-  // Closing the wrapped SOL account returns everything in it, not only this move's SOL. Say so when it held some already.
-  const closesWsol = groups.some((g) => unwrapsItself(g.ixs, wallet));
-  if (closesWsol && (await accountExists(inp.conn, wsolAccount(wallet)).catch(() => false))) {
-    warnings.push('Your wrapped SOL account is closed on the way, so any wrapped SOL already in it comes back as plain SOL.');
+  warnings.push(...(await wsolWarning(inp, groups)));
+  // The last group ends where the move ends, so its SOL change is the whole move's.
+  if (nativeAfter.length > 0) nativeAfter[nativeAfter.length - 1] = expectedNativeLamports(from, to, amountRaw, outExpectedRaw);
+  return { groups, labels, inWhole, outExpectedRaw, outMinRaw, swap, warnings, after, nativeAfter };
+}
+
+/** Closing the wrapped SOL account returns everything in it, not only this move's SOL. Say so when it held some already. */
+export async function wsolWarning(inp: BuildInput, groups: Group[]): Promise<string[]> {
+  const closesWsol = groups.some((g) => unwrapsItself(g.ixs, inp.wallet));
+  if (closesWsol && (await accountExists(inp.conn, wsolAccount(inp.wallet)).catch(() => false))) {
+    return ['Your wrapped SOL account is closed on the way, so any wrapped SOL already in it comes back as plain SOL.'];
   }
-  return { groups, labels, inWhole, outExpectedRaw, outMinRaw, swap, warnings };
+  return [];
+}
+
+/** The wallet leg of a coin: where it sits between two steps. */
+export function inWallet(leg: MoveLeg): MoveLeg {
+  return { protocol: 'wallet', mint: leg.mint, decimals: leg.decimals, symbol: leg.symbol };
 }

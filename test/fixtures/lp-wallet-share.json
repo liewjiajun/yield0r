@@ -1,0 +1,176 @@
+{
+ "note": "SOL and token balances of a public wallet holding a Raydium SOL/USDC LP coin, read live on 8 Dec 2026, with the wallet address replaced by a generated one; and Raydium pools/info/lps for its untracked mints, largest balance first, read live the same minute.",
+ "owner": "J1aWm1mFNd5nBTRdaW7xtwf4HhtPg21bFm1crggPDgBU",
+ "lamports": 1003920599,
+ "accounts": [
+  {
+   "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+   "amount": "9569956790",
+   "decimals": 6
+  },
+  {
+   "mint": "BUu4uQb9UJQH3AuotbcNJpuSwdRRG5mewck5BGhiF4Ax",
+   "amount": "236689114010",
+   "decimals": 6
+  },
+  {
+   "mint": "8h2pT96LZZqUHwKMfG6JLRMcD5YYWmFtET5yefuRxEwy",
+   "amount": "1",
+   "decimals": 0
+  },
+  {
+   "mint": "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
+   "amount": "0",
+   "decimals": 8
+  },
+  {
+   "mint": "8HoQnePLqPj4M7PUDzfw8e3Ymdwgc7NLGnaTUapubyvu",
+   "amount": "4837974511403",
+   "decimals": 9
+  }
+ ],
+ "asked": [
+  "8HoQnePLqPj4M7PUDzfw8e3Ymdwgc7NLGnaTUapubyvu",
+  "BUu4uQb9UJQH3AuotbcNJpuSwdRRG5mewck5BGhiF4Ax",
+  "8h2pT96LZZqUHwKMfG6JLRMcD5YYWmFtET5yefuRxEwy"
+ ],
+ "raydium": {
+  "id": "dcbeb06a-855c-4314-8089-297e9b71c1b7",
+  "success": true,
+  "data": [
+   {
+    "type": "Standard",
+    "programId": "675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8",
+    "id": "58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2",
+    "mintA": {
+     "chainId": 101,
+     "address": "So11111111111111111111111111111111111111112",
+     "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+     "logoURI": "https://img-v1.raydium.io/icon/So11111111111111111111111111111111111111112.png",
+     "symbol": "WSOL",
+     "name": "Wrapped SOL",
+     "decimals": 9,
+     "tags": [],
+     "extensions": {}
+    },
+    "mintB": {
+     "chainId": 101,
+     "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+     "logoURI": "https://img-v1.raydium.io/icon/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v.png",
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "decimals": 6,
+     "tags": [
+      "hasFreeze"
+     ],
+     "extensions": {}
+    },
+    "price": 60.17339271325955,
+    "mintAmountA": 80537.803451842,
+    "mintAmountB": 4846232.875371,
+    "feeRate": 0.0025,
+    "openTime": "0",
+    "tvl": 9693205.57,
+    "day": {
+     "volume": 2099818.695150609,
+     "volumeQuote": 2103672.496743731,
+     "volumeFee": 5249.5467378765225,
+     "apr": 19.77,
+     "feeApr": 19.77,
+     "priceMin": 54.054054054054056,
+     "priceMax": 67.11409395973155,
+     "rewardApr": [
+      0,
+      0
+     ]
+    },
+    "week": {
+     "volume": 31607423.271102834,
+     "volumeQuote": 31860143.054405455,
+     "volumeFee": 79018.55817775706,
+     "apr": 24.46,
+     "feeApr": 24.46,
+     "priceMin": 50.69124423963134,
+     "priceMax": 80.88235294117646,
+     "rewardApr": [
+      0,
+      0
+     ]
+    },
+    "month": {
+     "volume": 102135729.32904372,
+     "volumeQuote": 102518228.57235004,
+     "volumeFee": 255339.32332260918,
+     "apr": 31.61,
+     "feeApr": 31.61,
+     "priceMin": 50.69124423963134,
+     "priceMax": 95.65217391304348,
+     "rewardApr": [
+      0,
+      0
+     ]
+    },
+    "pooltype": [
+     "Amm",
+     "OpenBookMarket"
+    ],
+    "rewardDefaultPoolInfos": "Raydium",
+    "rewardDefaultInfos": [
+     {
+      "mint": {
+       "chainId": 101,
+       "address": "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+       "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+       "logoURI": "https://img-v1.raydium.io/icon/4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R.png",
+       "symbol": "RAY",
+       "name": "Raydium",
+       "decimals": 6,
+       "tags": [],
+       "extensions": {}
+      },
+      "perSecond": "0"
+     },
+     {
+      "mint": {
+       "chainId": 101,
+       "address": "SRMuApVNdxXokk5GT7XD5cUUgXMBCoAz2LHeuAoKWRt",
+       "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+       "logoURI": "https://img-v1.raydium.io/icon/SRMuApVNdxXokk5GT7XD5cUUgXMBCoAz2LHeuAoKWRt.png",
+       "symbol": "SRM",
+       "name": "Serum",
+       "decimals": 6,
+       "tags": [],
+       "extensions": {}
+      },
+      "perSecond": "0"
+     }
+    ],
+    "farmUpcomingCount": 0,
+    "farmOngoingCount": 0,
+    "farmFinishedCount": 35,
+    "marketId": "8BnEgHoWFysVcuFFX7QztDmzuH8r5ZFvyP3sYwn1XTh6",
+    "lpMint": {
+     "chainId": 101,
+     "address": "8HoQnePLqPj4M7PUDzfw8e3Ymdwgc7NLGnaTUapubyvu",
+     "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+     "logoURI": "",
+     "symbol": "SOL-USDC",
+     "name": "Raydium LP Token V4 (SOL-USDC)",
+     "decimals": 9,
+     "tags": [],
+     "extensions": {}
+    },
+    "lpPrice": 191.72640120644405,
+    "lpAmount": 50557.489784908,
+    "burnPercent": 0.01,
+    "launchMigratePool": false,
+    "tips": [],
+    "feeOn": "Both",
+    "hasDynamicFee": false
+   },
+   null,
+   null
+  ]
+ }
+}

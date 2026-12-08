@@ -4,14 +4,16 @@ import {
   type AddressLookupTableAccount, type TransactionInstruction, type VersionedTransaction,
 } from '@solana/web3.js';
 import { basicUseProblem } from './guardBasic';
+import { raydiumUseProblem } from './guardRaydium';
 import { ASSOCIATED_TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import { JUP_LEND_EARN } from './jupiterLend';
 import { JUP_SWAP } from './jupiterSwap';
 import { KAMINO_LEND } from './kamino';
+import { RAYDIUM_AMM_V4 } from './raydium';
 
 /**
  * Programs a move may call at the top level. Solana's own programs come from the libraries' constants;
- * the protocol programs are documented in jupiterLend.ts, jupiterSwap.ts and kamino.ts.
+ * the protocol programs are documented in jupiterLend.ts, jupiterSwap.ts, kamino.ts and raydium.ts.
  */
 export const ALLOWED_PROGRAMS: Record<string, string> = {
   [ComputeBudgetProgram.programId.toBase58()]: 'Compute budget',
@@ -23,6 +25,7 @@ export const ALLOWED_PROGRAMS: Record<string, string> = {
   [JUP_LEND_EARN]: 'Jupiter Lend Earn',
   [JUP_SWAP]: 'Jupiter swap',
   [KAMINO_LEND]: 'Kamino Lend',
+  [RAYDIUM_AMM_V4]: 'Raydium standard pool',
 };
 
 export type GuardResult = { ok: true } | { ok: false; reason: string };
@@ -43,7 +46,7 @@ export function guardInstructions(ixs: TransactionInstruction[], wallet: PublicK
         return breach(`An instruction asks for a second signer (${k.pubkey.toBase58()}).`, context);
       }
     }
-    const misuse = basicUseProblem(ix, wallet);
+    const misuse = basicUseProblem(ix, wallet) ?? raydiumUseProblem(ix, wallet);
     if (misuse) return breach(misuse, context);
   }
   return { ok: true };

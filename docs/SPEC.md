@@ -36,7 +36,7 @@ right, and is the risk handled?**
 | Issuer risk | whether the issuer can freeze the coin, how concentrated holders are | GeckoTerminal `networks/solana/tokens/{mint}/info` |
 | Cost of a move in USD | value in minus value out at market price | spot prices |
 | More staking coins | every coin in CoinGecko's "Liquid Staked SOL" category with a market cap of at least $5M that the registry lacks, appended by `tools/add-cg-lsts.py` | `coins/markets?vs_currency=usd&category=liquid-staked-sol&per_page=250`, mint from `coins/list?include_platform=true` (`platforms.solana`), decimals and symbol from GeckoTerminal `networks/solana/tokens/{mint}/info` |
-| Value of the wallet's other coins | `value_usd` summed over balances whose mint is not in the registry and is not SOL; null values skipped. Pro key only, at most 3 s, `otherUsd: null` otherwise. Never changes the total, holdings or suggestions | `onchain/wallets/{address}/balances?networks=solana` (Pro) |
+| Value of the wallet's other coins | `value_usd` summed over balances whose mint is not in the registry, is not SOL and is not a pool share shown as a holding; null values skipped. Pro key only, at most 3 s, `otherUsd: null` otherwise. Never changes the total, holdings or suggestions | `onchain/wallets/{address}/balances?networks=solana` (Pro) |
 
 | Liquidity pools in All rates and on `/pools` | pair, liquidity, volume | GeckoTerminal `networks/solana/tokens/{mint}/pools?page=` |
 
@@ -106,6 +106,12 @@ project stablecoin symbol tvlUsd underlyingTokens`. Fixture: `llama-solana-slim.
 - `POST ktx/klend/withdraw-instructions`: 400 `KLEND_OBLIGATION_NOT_FOUND` when the wallet has none.
 - API reference: `https://api.kamino.finance/openapi/json` (610 KB) and `/documentation/json`.
 
+**Raydium** `https://api-v3.raydium.io` (no key)
+- `GET pools/info/ids?ids=a,b`: per pool `type programId pooltype lpMint{address,decimals} lpAmount lpPrice
+  mintAmountA mintAmountB mintA mintB tvl day week`. Fixture: `raydium-pool-info.json`.
+- `GET pools/info/lps?lps=<mint>,<mint>`: `data` in the order asked, the pool (same shape) for a mint that is
+  a Raydium LP coin, `null` for any other mint. Fixtures: `raydium-lps.json`, `lp-wallet-share.json`.
+
 **Solana RPC** default `https://api.mainnet-beta.solana.com` (env `SOLANA_RPC_URL`). The public
 endpoint answers 429 quickly on heavy calls. Use `withBackoff` from `src/lib/server/rpc.ts`.
 
@@ -123,7 +129,7 @@ a content hash in `test/data-cg-lsts.test.ts`.
 | Kamino Lend | main market reserves with at least $5M supplied and a rate above 0 | Kamino's `supplyApy` | yes |
 | Liquid staking | staking coins in the registry (`isLst`), including those from the CoinGecko category | **measured** from CoinGecko history. When the measurement is missing or not trusted the venue is marked `rateUnknown`: shown as "Not measured", ranked last, never suggested | yes, by swapping SOL for the coin. A coin that came in only through the CoinGecko category is movable only when the pool depth yield0r counts for it (the `thin-exit` figure) is known and at least $1M; otherwise compare only (`stakingActionable` in `risk.ts`) |
 | Watch only | up to 15 other Solana single-coin pools on DefiLlama with at least $10M. A DefiLlama staking row for a coin the board measures itself (matched by `llamaStaking`) is dropped, so no coin is listed twice. A pool DefiLlama lists twice (same coin, rate within 0.01 points, size within 1%) is shown once | DefiLlama | no, link out |
-| Liquidity pool | pools from `/api/lps`, appended to All rates when they arrive | fee yield: 7 day fees / liquidity x 365/7 x 100 when Orca (`stats.7d.fees`) or Raydium (`week.volumeFee`) report it and it fits volume at the fee rate; else 24 hour fees x 365. Null, shown "Not reported", when either input is missing or liquidity is 0 or less | no, compare only: never in Top yields, suggestions or wallet totals |
+| Liquidity pool | pools from `/api/lps`, appended to All rates when they arrive | fee yield: 7 day fees / liquidity x 365/7 x 100 when Orca (`stats.7d.fees`) or Raydium (`week.volumeFee`) report it and it fits volume at the fee rate; else 24 hour fees x 365. Null, shown "Not reported", when either input is missing or liquidity is 0 or less | only Raydium standard pools that pass the pool admission rule below (they carry `move`). Every other pool is compare only. No pool is ever in Top yields, suggestions or wallet earnings |
 
 All rates shows every row in one list, highest rate first, unknown rates last. Filters: category
 (Lending, Liquid staking, Liquidity pool, Other), asset type (Stables, SOL, Other), asset (a pool
@@ -132,10 +138,37 @@ average). Category: Jupiter Lend and Kamino Lend are Lending; staking coins are 
 compare only row naming a lending market is Lending, one that takes plain SOL otherwise is Liquid
 staking, anything else is Other. The first 15 rows show, then "Show all N".
 
-Family rule: a suggestion never changes what the user is exposed to. SOL family moves among SOL
+Family rule: automatic suggestions never change what the user is exposed to; a move the user picks
+may, and the plan says so. SOL family suggestions move among SOL
 and staking coins. USD family moves among stablecoins, and when the coin itself changes (USDC to
 USDS) the suggestion and the plan say so, because the issuer changes. OTHER moves only to a venue
 for the very same coin.
+
+## Where money can sit (`Protocol`)
+
+`wallet` (idle coins), `jupiter-lend`, `kamino-lend`, `lst` (a staking coin held in the wallet) and
+`raydium-lp` (a share of a Raydium standard pool, held in the wallet as the pool's LP coin).
+
+Pool admission rule (`raydiumMove` in `lp-fees.ts`, one tested function). A pool row carries
+`move: { lpMint, lpDecimals }` only when all hold: Raydium returned the row's exact address with the
+same two mints; `type` is `Standard`; `programId` is the AMM v4 program exactly (CPMM pools are not
+built: their instructions differ); `pooltype` does not contain `StablePool`; both coins are in the
+registry; `lpMint.address` and `lpMint.decimals` are present. Every other pool has no `move` field.
+
+Pool share holding (`lp-holdings.ts`). After the wallet's balances are read, the token mints not in
+the registry (at most 20, largest raw balance first) go to Raydium `pools/info/lps` in one call within
+3 s. Each answer that passes the admission rule becomes a holding: `id` `raydium-lp:<pool>`,
+`venueId` null, `token` the LP coin named "A/B LP" ("Raydium A/B pool share", family OTHER, no
+CoinGecko id), `amount` the LP coin balance, and `lp` with each coin's part (balance / `lpAmount` x
+`mintAmount`, cut to the coin's decimals) and `feeAprPct`, the pool's fee yield by the pool rows' own
+rule (null when not known). Its USD value is the two parts at `getPricesUsd` prices (CoinGecko first);
+null when either price is missing. `currentApy` 0 with `rateUnknown`, `earningPerYearUsd` null: a
+pool's fee yield is not a personal return, so the share stays out of the earnings totals. It counts
+in `totalUsd`, not in `otherTokens` or `otherUsd`, and gets no automatic suggestion. When Raydium fails
+or runs out of time there is no share holding and one warning: "Raydium did not answer, so pool
+shares in this wallet are not shown."
+
+How moves into and out of a pool are built: `docs/POOL-MOVES.md`.
 
 ## Risk flags (each is one sentence with its number and its source)
 
@@ -164,7 +197,7 @@ Thresholds are ours and are stated in the README as such.
 
 ## Liquidity pool comparison
 
-The separate pool view is for research. It must not create a wallet suggestion, sign a transaction or count pool income in portfolio earnings. Use the registered mint addresses, not token names. Keep data source and observation time visible. A pool trading fee is not a personal return. Missing fee income, incentives and historical returns are unknown, not zero.
+The pool view is for comparison. It must not create a wallet suggestion or count pool income in portfolio earnings. Only a pool that carries `move` can be the end of a move the user picks. Use the registered mint addresses, not token names. Keep data source and observation time visible. A pool trading fee is not a personal return. Missing fee income, incentives and historical returns are unknown, not zero.
 
 For an identified full range constant product pool, the price effect model compares an initial equal value of each coin with holding the same quantities. For relative price change r, the percentage difference is 100 times (2 sqrt(r) / (1 + r) minus 1). Use observed time matched CoinGecko prices near the two ends of a 30 day period. Exclude fees and incentives. Do not apply this formula to stable curves, concentrated positions, pools younger than the period or unspecified pool designs. A net return requires more data than price history.
 
@@ -189,5 +222,7 @@ For an identified full range constant product pool, the price effect model compa
 
 ## Not in v0.1 (listed on the site in the under construction strip)
 
-Borrowing and leveraged positions. Personal liquidity pool positions, deposits and withdrawals. Kamino vaults. Claiming rewards.
+Borrowing and leveraged positions. Pool deposits and withdrawals work for Raydium standard pools
+only; concentrated pools (Orca, Raydium CLMM, Meteora DLMM) stay compare only because a deposit there
+needs a price range. Kamino vaults. Claiming rewards.
 More protocols. Automatic rebalancing.

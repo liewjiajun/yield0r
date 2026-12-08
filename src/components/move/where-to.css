@@ -1,0 +1,119 @@
+/* "Where to?": chips, a search box, and one line per place. Built from the suggestion line's look.
+   Same rules as globals.css: palette tokens only, square corners, even pixels, no easing. */
+
+.wt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* A chosen chip stays pressed: the sunken bevel, as a Windows 95 toggle button. */
+.wt-chip[aria-pressed="true"] {
+  border-color: var(--shade) var(--white) var(--white) var(--shade);
+  background: var(--paper);
+}
+
+.wt-chip[aria-pressed="true"] .btn-label {
+  transform: translate(2px, 2px);
+}
+
+.wt-find {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+
+.wt-find label {
+  font: 400 22px/28px var(--pixel);
+}
+
+.wt-count {
+  grid-column: 1 / -1;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.wt-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.wt-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  background: var(--paper);
+  color: var(--navy);
+  border: 2px solid;
+  border-color: var(--shade) var(--white) var(--white) var(--shade);
+}
+
+.wt-text {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 18px;
+  line-height: 28px;
+}
+
+.wt-text strong {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.wt-cat {
+  font-size: 16px;
+  color: var(--coal);
+}
+
+.wt-text .num.rate {
+  color: var(--green);
+}
+
+.wt-tag {
+  margin-left: 0;
+  font: 16px/24px var(--serif);
+  vertical-align: 0;
+}
+
+.wt-risk {
+  font-size: 16px;
+}
+
+.wt-none,
+.wt-note {
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+/* The way in on each holding */
+.hold-other {
+  margin-top: 8px;
+}
+
+/* A plan line that stays visible: what you will hold instead, or a swap that moves the price a lot */
+.plan-hold {
+  display: flex;
+  gap: 8px;
+  align-items: start;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+@media (max-width: 720px) {
+  .wt-line .btn,
+  .hold-other .btn {
+    width: 100%;
+    white-space: normal;
+  }
+}

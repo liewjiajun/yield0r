@@ -97,6 +97,20 @@ describe('pool fee yield', () => {
     expect(html).toContain('href="/pools"');
     expect(html).toContain('href="https://www.geckoterminal.com/solana/pools/sample-7"');
   });
+
+  it('a pool that carries move says you can move into it; every other pool stays compare only', () => {
+    const move = { lpMint: 'sample-lp', lpDecimals: 9 };
+    const html = renderToStaticMarkup(createElement(RatesTable, { rows: [lpRow(pool('sample-m', { fee7dUsd: 700, move }))], caption: 'x' }));
+    const t = text(html);
+    expect(t).toContain('Not a guaranteed return. You can move into this pool from Your wallet.');
+    expect(t).not.toContain('Compare only');
+    const pw = text(renderToStaticMarkup(createElement(PoolsWindow, {
+      load: { state: 'ok', data: { at: AT, pools: [pool('sample-m', { move }), pool('sample-c')], warnings: [] } }, onRetry: () => undefined, now: Date.parse(AT),
+    })));
+    expect(pw).toContain('For comparison only, except pools whose Details say you can move into them.');
+    expect(pw).toContain('You can move into this pool from Your wallet.');
+    expect(pw).toContain('Compare only.');
+  });
 });
 
 describe('one list, highest first, unknown last', () => {

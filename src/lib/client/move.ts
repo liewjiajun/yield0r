@@ -1,10 +1,19 @@
 // The move flow as data: what the dialog shows at each moment, and how a request is built.
 import type { Holding, MoveLeg, MovePlan, MoveRequest, Protocol, Suggestion, Venue } from "@/lib/types";
+import type { LpPool } from "@/lib/lp-types";
+import { registryCoin } from "./coins";
+
+/**
+ * Where a move goes: a lending or staking venue, a liquidity pool that carries `move`, or, for a pool
+ * share only, both of its coins back to the wallet with no swap.
+ */
+export type Destination = { kind: "venue"; venue: Venue } | { kind: "pool"; pool: LpPool } | { kind: "both" };
 
 export interface MoveContext {
   holding: Holding;
-  suggestion: Suggestion;
-  venue: Venue;
+  to: Destination;
+  /** Set when the move was started from a suggestion. Such a move looks exactly as it always has. */
+  suggestion?: Suggestion;
   request: MoveRequest;
   /** True for a pasted address or a wallet that cannot sign: the plan is shown, never sent. */
   practice: boolean;
@@ -20,10 +29,21 @@ export type MovePhase =
   | { k: "done"; plan: MovePlan; sigs: string[] }
   | { k: "partial"; plan: MovePlan; sigs: string[]; error: string }
   | { k: "failed"; plan: MovePlan | null; sigs: string[]; error: string }
+  /** yield0r stopped waiting after 90 seconds. `landed` transactions confirmed; sigs[landed] may still land. */
+  | { k: "timeout"; plan: MovePlan; sigs: string[]; landed: number }
   | { k: "rejected"; plan: MovePlan };
+
+/** The venue a destination is, or undefined for a pool or for taking both coins out. */
+export const venueOf = (d: Destination): Venue | undefined => (d.kind === "venue" ? d.venue : undefined);
+
+/** The pool's LP coin symbol as requests name it: "SOL/USDC LP". */
+export const lpSymbol = (p: Pick<LpPool, "tokenA" | "tokenB">): string => `${p.tokenA.symbol}/${p.tokenB.symbol} LP`;
 
 /** The leg a holding leaves from. */
 export function fromLeg(h: Holding, venues: Map<string, Venue>): MoveLeg {
+  if (h.protocol === "raydium-lp" && h.lp) {
+    return { protocol: "raydium-lp", mint: h.token.mint, decimals: h.token.decimals, symbol: h.token.symbol, pool: h.lp.pool };
+  }
   const v = h.venueId ? venues.get(h.venueId) : undefined;
   return {
     protocol: h.protocol,
@@ -41,8 +61,22 @@ export function toLeg(v: Venue): MoveLeg {
   return { protocol, mint: coin.mint, decimals: coin.decimals, symbol: coin.symbol, kamino: v.kamino };
 }
 
-export function buildRequest(wallet: string, h: Holding, v: Venue, venues: Map<string, Venue>): MoveRequest {
-  return { wallet, from: fromLeg(h, venues), to: toLeg(v), amount: "max", slippageBps: 50 };
+/** The leg a pool takes in: its LP coin. Only a pool that carries `move` can be one. */
+export function poolLeg(p: LpPool): MoveLeg {
+  if (!p.move) throw new Error(`yield0r cannot move coins into the ${p.tokenA.symbol}/${p.tokenB.symbol} pool.`);
+  return { protocol: "raydium-lp", mint: p.move.lpMint, decimals: p.move.lpDecimals, symbol: lpSymbol(p), pool: p.address };
+}
+
+/** The request for a move. Throws a plain sentence when the destination cannot take this holding. */
+export function buildRequest(wallet: string, h: Holding, to: Destination | Venue, venues: Map<string, Venue>): MoveRequest {
+  const d: Destination = "kind" in to ? to : { kind: "venue", venue: to };
+  const base = { wallet, from: fromLeg(h, venues), amount: "max", slippageBps: 50 };
+  if (d.kind === "venue") return { ...base, to: toLeg(d.venue) };
+  if (d.kind === "pool") return { ...base, to: poolLeg(d.pool) };
+  if (!h.lp) throw new Error("Only a pool share can be taken out as two coins.");
+  const a = registryCoin(h.lp.a.mint);
+  if (!a) throw new Error(`yield0r does not know the coin ${h.lp.a.symbol}, so it cannot take it out.`);
+  return { ...base, to: { protocol: "wallet", mint: a.mint, decimals: a.decimals, symbol: h.lp.a.symbol }, exitBoth: true };
 }
 
 /** The fresh minimum out is more than 0.1% below the one the user saw. */
@@ -66,6 +100,8 @@ export function stagesDone(p: MovePhase): number {
       return stageCount(p.plan);
     case "partial":
       return 1 + p.sigs.length * 2;
+    case "timeout":
+      return 2 + p.landed * 2;
     default:
       return 0;
   }
