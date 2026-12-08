@@ -5,8 +5,14 @@
 /** Coins that follow the same price. Moves are only offered inside one family. */
 export type Family = 'SOL' | 'USD' | 'OTHER';
 
-/** Where money can sit. 'wallet' means idle in the wallet. 'lst' is a liquid staking coin held in the wallet. */
-export type Protocol = 'wallet' | 'jupiter-lend' | 'kamino-lend' | 'lst';
+/**
+ * Where money can sit. 'wallet' means idle in the wallet. 'lst' is a liquid staking coin held in the wallet.
+ * 'raydium-lp' is a share of a Raydium standard (full range) pool, held in the wallet as the pool's LP coin.
+ */
+export type Protocol = 'wallet' | 'jupiter-lend' | 'kamino-lend' | 'lst' | 'raydium-lp';
+
+/** One of the two coins of a pool share, in whole coins. */
+export interface LpSide { mint: string; symbol: string; amount: string }
 
 export interface TokenInfo {
   mint: string;          // base58 address. Native SOL uses the wrapped SOL mint.
@@ -79,6 +85,11 @@ export interface Holding {
   currentApy: number;            // percent, 0 when idle
   rateUnknown?: boolean;         // true when currentApy is a placeholder 0 because the rate is not known: left out of the earnings total
   earningPerYearUsd: number | null;
+  /**
+   * Set when the holding is a pool share ('raydium-lp'). token is then the pool's LP coin, currentApy is 0 with
+   * rateUnknown true (pool shares stay out of the earnings totals), and feeAprPct is the pool's trading fee yield.
+   */
+  lp?: { pool: string; dex: string; a: LpSide; b: LpSide; feeAprPct: number | null };
 }
 
 export interface Suggestion {
@@ -110,6 +121,7 @@ export interface MoveLeg {
   decimals: number;
   symbol: string;
   kamino?: { market: string; reserve: string };
+  pool?: string;                 // raydium-lp: the pool address. mint, decimals and symbol are then the pool's LP coin.
 }
 
 export interface MoveRequest {
@@ -151,12 +163,27 @@ export interface MovePlan {
     swapLossUsd: number | null;  // value in minus value out at market prices
     totalUsd: number | null;
   };
-  transactions: string[];        // base64, unsigned, version 0, in the order they must land
-  approvals: 1;                  // the wallet asks once, even when there are two transactions
+  transactions: string[];        // base64, unsigned, version 0, in the order they must land. One to three.
+  approvals: 1;                  // the wallet asks once, however many transactions there are
   simulation: MoveSimulation[];  // one entry for each transaction
   blockhash: string;
   lastValidBlockHeight: number;
   warnings: string[];
+  /** What arrives, in USD at market prices. Missing or null when a price is not known. */
+  outUsd?: number | null;
+  /**
+   * Set when a pool is one end of the move. Into a pool: the coins that go in (a swapped coin at its guaranteed
+   * least), and outAmount* and outSymbol are the pool's LP coin. Out of a pool: the least of each coin that comes
+   * back, and outAmount* and outSymbol repeat coin a.
+   */
+  lp?: { pool: string; a: LpSide; b: LpSide; shareUsd: number | null };
+  /** Coins expected to stay in the wallet unused after going into a pool. */
+  leftover?: { symbol: string; amount: string }[];
+  /**
+   * One entry per transaction, in order: where the money is once that transaction has landed and the next one
+   * has not, in plain words that finish "Your money is ...", e.g. "in your wallet as USDC". Missing on old plans.
+   */
+  waitsAs?: string[];
 }
 
 export interface SendRequest { transaction: string }           // base64, signed

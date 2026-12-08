@@ -1,4 +1,4 @@
-// Read only pool data. LP rows are not executable venues or wallet suggestions.
+// Pool data. A pool is compare only unless it carries `move`. Pools are never wallet suggestions.
 export interface LpComparison {
   startAt: string;
   endAt: string;
@@ -34,6 +34,11 @@ export interface LpPool {
   feeAt?: string;
   feeSourceUrl?: string;
   comparison: LpComparison | null;
+  /**
+   * Set only when yield0r can build moves into and out of this pool: the pool's LP coin.
+   * Every other pool stays compare only.
+   */
+  move?: { lpMint: string; lpDecimals: number };
 }
 export interface LpResponse {
   at: string;
