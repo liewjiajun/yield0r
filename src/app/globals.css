@@ -1207,8 +1207,14 @@ html[data-theme="light"] .theme-to-light {
 }
 
 .prog-slot {
-  width: 16px;
+  flex: 1;
   height: 24px;
+}
+
+.prog-slot.on {
+  background: var(--royal);
+  border-top: 2px solid var(--link);
+  border-left: 2px solid var(--link);
 }
 
 /* How a move works */
