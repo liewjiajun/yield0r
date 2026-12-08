@@ -99,6 +99,7 @@ export interface Portfolio {
   holdings: Holding[];
   suggestions: Suggestion[];             // best first within each holding
   otherTokens: number;                   // coins in the wallet that yield0r does not track yet
+  otherUsd?: number | null;              // what those other coins are worth, from CoinGecko wallet balances. Missing or null when not known.
   warnings: string[];
 }
 
