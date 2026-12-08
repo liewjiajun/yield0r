@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { TokenLogo } from "@/components/ui/Logo";
 import { venueCoin } from "@/lib/client/logos";
 import { pct } from "@/lib/client/format";
-import { TOP_COUNT, riskWord, topYields } from "./view";
+import { RiskWord } from "@/components/ui/RiskWord";
+import { TOP_COUNT, topYields } from "./view";
 import "@/components/app/ux.css";
 import "./best.css";
 
@@ -60,14 +61,13 @@ function Body({ load, onRetry }: { load: Load<YieldsResponse>; onRetry?: () => v
     <ol className="best-list dark sunken" aria-label="Highest rates now">
       {top.map((v) => {
         const coin = venueCoin(v);
-        const word = riskWord(v.risk);
         return (
           <li key={v.id} className="best-row">
             <span className="best-where">
               <TokenLogo token={coin} size={32} />
               <span className="best-coin">{coin.symbol}</span>
               <span className="best-venue">{v.protocolName}</span>
-              {word ? <span className="best-risk">{word}</span> : null}
+              <RiskWord flags={v.risk} className="best-risk" />
             </span>
             <span className="num rate best-rate">{pct(v.rate.apy)}</span>
           </li>

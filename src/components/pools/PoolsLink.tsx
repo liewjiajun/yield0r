@@ -9,7 +9,7 @@ export function PoolsLink() {
         <h2 className="sub-h" id="pools-link-h">
           Liquidity pools
         </h2>
-        <p>Pools in All rates are compare only: they stay out of Top yields and your wallet totals. The full pool list has more figures.</p>
+        <p>See every pool with its fees and volume.</p>
       </div>
       <Link className="btn raised" href="/pools">
         <span className="btn-label">Compare pools</span>

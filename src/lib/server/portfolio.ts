@@ -3,6 +3,8 @@
 import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import { PublicKey } from '@solana/web3.js';
 import type { Holding, Portfolio, Suggestion, Venue } from '../types';
+import { withDeadline } from './cache';
+import { cgWalletBalances, NATIVE_SOL_ADDRESS, type CgBalance } from './coingecko';
 import { fetchJupPositions, fetchJupVaults, type JupPosition, type JupVaults } from './jupiterLend';
 import { fetchKaminoDeposits, fetchKaminoReserves, type KaminoWallet } from './kamino';
 import { peekStake } from './lst';
@@ -12,6 +14,23 @@ import { noSuggestionReason, suggestFor } from './suggest';
 import { buildYields, stack } from './venues';
 
 export const MIN_HOLDING_USD = 1;
+/** The most of the portfolio's time CoinGecko's wallet balances may take. */
+export const OTHER_USD_BUDGET_MS = 3000;
+
+/**
+ * What the coins yield0r does not track are worth: CoinGecko's value for every balance whose mint is
+ * not in the registry and is not SOL (native or wrapped). Only numeric values count. Null when the
+ * balances are not known.
+ */
+export function otherUsdFrom(balances: CgBalance[] | null | undefined): number | null {
+  if (!balances) return null;
+  let sum = 0;
+  for (const b of balances) {
+    if (b.address === NATIVE_SOL_ADDRESS || b.address === WSOL || regToken(b.address)) continue;
+    if (b.valueUsd !== null && Number.isFinite(b.valueUsd)) sum += b.valueUsd;
+  }
+  return sum;
+}
 
 /** A plain words error for a bad address, or null when it is a valid Solana address. */
 export function addressError(address: string | null): string | null {
@@ -87,6 +106,7 @@ export async function buildPortfolio(address: string): Promise<Portfolio> {
   const owner = new PublicKey(address.trim());
   const wallet = owner.toBase58();
   const warnings: string[] = [];
+  const others = withDeadline(cgWalletBalances(wallet, OTHER_USD_BUDGET_MS), OTHER_USD_BUDGET_MS).then((r) => otherUsdFrom(r.value));
   const [bal, jupPos, jupV, kam, yields] = await Promise.all([
     walletBalances(owner).catch((e) => { warnings.push(`The Solana network did not return this wallet's balances (${msg(e)}), so coins held in the wallet are missing.`); return null; }),
     fetchJupPositions(wallet).catch((e) => { warnings.push(`Jupiter Lend did not return this wallet's positions (${msg(e)}).`); return null; }),
@@ -174,7 +194,8 @@ export async function buildPortfolio(address: string): Promise<Portfolio> {
   const sum = (xs: number[]) => xs.reduce((s, n) => s + n, 0);
   const totalUsd = valued.length ? sum(valued.map((h) => h.usd!)) : null;
   const earning = valued.length ? sum(valued.map((h) => h.earningPerYearUsd ?? 0)) : null;
+  const otherUsd = await others;
   const best = earning === null ? null : earning + sum(holdings.map((h) => suggestions.find((s) => s.holdingId === h.id)?.extraPerYearUsd ?? 0));
   return { address: wallet, at: new Date().toISOString(), totalUsd, earningPerYearUsd: earning, bestPerYearUsd: best,
-    holdings, suggestions, otherTokens, warnings: [...yields.warnings, ...warnings] };
+    holdings, suggestions, otherTokens, otherUsd, warnings: [...yields.warnings, ...warnings] };
 }

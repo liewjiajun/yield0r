@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import type { LpPool } from "@/lib/lp-types";
 import { ago } from "@/lib/client/format";
 import PoolHistory from "@/components/pools/PoolHistory";
+import { Tip } from "@/components/ui/Tip";
+import { TIP } from "@/lib/client/tips";
 import { hostOf, safeUrl } from "./credits";
 import {
   KIND_LABEL, KIND_NOTE, MISSING, count, daysBetween, percent, signedPercent, stamp, usdExact, usdPrice, usdSize, vsHolding,
@@ -11,7 +13,12 @@ import {
 
 /** A figure, or "Not reported" in the quiet style when the source did not give one. */
 export function Fig({ text, className }: { text: string | null; className?: string }) {
-  if (text === null) return <span className="pool-missing">{MISSING}</span>;
+  if (text === null)
+    return (
+      <span className="pool-missing">
+        <Tip text={TIP.notReported}>{MISSING}</Tip>
+      </span>
+    );
   return <span className={`num ${className ?? ""}`}>{text}</span>;
 }
 
@@ -100,7 +107,7 @@ export function PoolDetails({ pool, now, history }: { pool: LpPool; now?: number
         <Fact term="Trading fees, 24 hours" note="Paid to the whole pool, not to you.">
           <Fig text={usdExact(pool.fee24hUsd)} />
         </Fact>
-        <Fact term="Incentives" note="Annualised. Not fees. Can end at any time.">
+        <Fact term={<Tip text={TIP.incentives}>Incentives</Tip>}>
           <Fig text={percent(pool.rewardAprPct, 2)} />
         </Fact>
         <Fact term={`${a} price`}>

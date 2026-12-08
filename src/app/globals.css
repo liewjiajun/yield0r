@@ -814,12 +814,7 @@ html[data-theme="light"] .theme-to-light {
   width: 32%;
 }
 
-.where-kind {
-  display: none;
-}
-
-.c-cat,
-.c-earn {
+.c-cat {
   color: var(--ink);
 }
 
@@ -886,15 +881,26 @@ html[data-theme="light"] .theme-to-light {
   color: var(--blood);
 }
 
-.c-mean,
 .c-size {
-  width: 10%;
+  width: 12%;
   white-space: nowrap;
 }
 
 .c-risk {
   width: 1%;
   text-align: right;
+  white-space: nowrap;
+}
+
+.row-act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 16px;
+}
+
+.row-act .row-risk {
+  font-size: 16px;
 }
 
 .c-risk .risk,
@@ -947,25 +953,22 @@ html[data-theme="light"] .theme-to-light {
   gap: 16px;
 }
 
+.holdings ~ p,
+.holdings ~ .state {
+  margin-top: 16px;
+}
+
 .holding {
   margin: 0 2px 2px 0;
   padding: 12px 16px;
   background: var(--grey);
 }
 
-.hold-top {
+.hold-line {
   display: flex;
   gap: 12px;
-  align-items: flex-start;
-}
-
-.hold-amt {
+  align-items: center;
   font-size: 18px;
-}
-
-.hold-val {
-  font-size: 16px;
-  line-height: 24px;
 }
 
 .picon {
@@ -1004,20 +1007,22 @@ html[data-theme="light"] .theme-to-light {
 
 .sugg-text {
   flex: 1 1 320px;
-  display: grid;
-  gap: 4px;
-  font-size: 16px;
-  line-height: 24px;
+  font-size: 18px;
+  line-height: 28px;
 }
 
 .sugg-text strong {
-  font-size: 18px;
+  font-weight: 400;
+}
+
+.sugg-text .tag {
+  font: 16px/24px var(--serif);
+  vertical-align: 0;
 }
 
 .sugg-risk {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
+  margin-left: 8px;
+  font-size: 16px;
 }
 
 .sugg-none {
@@ -1174,6 +1179,10 @@ html[data-theme="light"] .theme-to-light {
 }
 
 .plan-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
   margin: 8px 0 0;
 }
 
@@ -1326,10 +1335,18 @@ html[data-theme="light"] .theme-to-light {
 .credits {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
+  align-items: center;
+  gap: 0 8px;
   width: fit-content;
   padding: 4px 8px;
   background: var(--navy);
+}
+
+/* One line of links, separated by middle dots */
+.credits li:not(:last-child)::after {
+  content: "\00B7";
+  margin-left: 8px;
+  color: var(--ink);
 }
 
 .credits a {
@@ -1413,12 +1430,30 @@ html[data-theme="light"] .theme-to-light {
     width: 100%;
   }
 
+  /* Phone: the header shrinks to one line of the column names that carry a tooltip */
   .rates thead {
-    position: absolute;
-    width: 2px;
-    height: 2px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    display: block;
+  }
+
+  .rates thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    padding: 4px 8px;
+    background: var(--grey);
+    border-bottom: 2px solid var(--shade);
+  }
+
+  .rates thead th {
+    display: none;
+    position: static;
+    padding: 0;
+    border: 0;
+    font-size: 16px;
+  }
+
+  .rates thead th.th-tip {
+    display: block;
   }
 
   .rates,
@@ -1452,32 +1487,21 @@ html[data-theme="light"] .theme-to-light {
     min-width: 0;
   }
 
-  .rates tr:not(.venue-body) > td.c-cat,
-  .rates tr:not(.venue-body) > td.c-earn {
-    display: none;
-  }
-
-  .where-kind {
-    display: block;
-    margin-top: 4px;
+  .rates tr:not(.venue-body) > td.c-cat {
+    flex: 0 0 100%;
+    margin-top: -4px;
     font-size: 16px;
-    color: var(--ink);
   }
 
   .rates .c-rate {
     flex: none;
   }
 
-  .rates .c-mean,
   .rates .c-size {
     flex: 0 1 auto;
-  }
-
-  .rates .c-size {
     text-align: left;
   }
 
-  .c-mean::before,
   .c-size::before {
     content: attr(data-short) " ";
     font-family: var(--serif);
@@ -1486,6 +1510,7 @@ html[data-theme="light"] .theme-to-light {
 
   .rates .c-risk {
     margin-left: auto;
+    white-space: normal;
   }
 }
 

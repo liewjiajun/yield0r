@@ -113,4 +113,40 @@ export async function cgMarketChart(id: string, days = 30, priority: Priority = 
   return parseChart(await cgGet<MarketChart>(path, { timeoutMs: 20_000, priority }));
 }
 
+/** Native SOL as CoinGecko's wallet balances name it. */
+export const NATIVE_SOL_ADDRESS = '11111111111111111111111111111111';
+
+export interface CgBalance { address: string; symbol: string | null; valueUsd: number | null }
+
+interface WalletBalancesBody {
+  data?: { attributes?: { balances?: { address?: string; symbol?: string | null; value_usd?: string | number | null }[] } };
+}
+
+/** Each balance's mint, symbol and USD value; a value CoinGecko could not give stays null. */
+export function parseWalletBalances(body: WalletBalancesBody): CgBalance[] {
+  const out: CgBalance[] = [];
+  for (const b of body.data?.attributes?.balances ?? []) {
+    if (typeof b.address !== 'string' || !b.address) continue;
+    const raw = b.value_usd;
+    const n = raw === null || raw === undefined || raw === '' ? NaN : Number(raw);
+    out.push({ address: b.address, symbol: b.symbol ?? null, valueUsd: Number.isFinite(n) ? n : null });
+  }
+  return out;
+}
+
+/**
+ * A wallet's Solana coins valued by CoinGecko (`/onchain/wallets/{address}/balances?networks=solana`,
+ * top 50 by value). Pro plan only: null without a Pro key, and null on any error.
+ */
+export async function cgWalletBalances(address: string, timeoutMs = 3000): Promise<CgBalance[] | null> {
+  try {
+    await ensurePlan();
+    if (cgConfig().plan !== 'pro') return null;
+    const path = `/onchain/wallets/${encodeURIComponent(address)}/balances?networks=solana`;
+    return parseWalletBalances(await cgGet<WalletBalancesBody>(path, { timeoutMs }));
+  } catch {
+    return null;
+  }
+}
+
 export const CG_ATTRIBUTION = { label: 'Price data provided by CoinGecko', url: 'https://www.coingecko.com/en/api' };

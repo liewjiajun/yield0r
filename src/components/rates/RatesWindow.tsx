@@ -9,7 +9,8 @@ import { Sprite } from "@/components/ui/Sprite";
 import { Button } from "@/components/ui/Button";
 import { Notes } from "@/components/ui/Notes";
 import { Credit, OUR_WORK } from "@/components/page/Credit";
-import { ago, clock } from "@/lib/client/format";
+import { COLS } from "./RateShell";
+import { clock } from "@/lib/client/format";
 import type { Load } from "@/lib/client/load";
 import { ALL_RATES, allRows, type RateFilter } from "./rows";
 import { filterRows, rateOptions } from "./view";
@@ -48,7 +49,7 @@ function Skeleton({ rows }: { rows: number }) {
 export function RatesWindow({ load, pools, onRetry, sample = false }: Props) {
   const status =
     load.state === "ok"
-      ? `${sample ? "Sample rates. " : ""}Fetched at ${clock(load.data.at)} (${ago(load.data.at)}). Details names each source.`
+      ? `${sample ? "Sample rates. " : ""}Updated ${clock(load.data.at)}.`
       : null;
   return (
     <Window
@@ -56,7 +57,7 @@ export function RatesWindow({ load, pools, onRetry, sample = false }: Props) {
       titleId="compare-rates"
       status={status}
       className="rates-win"
-      credit={<Credit pools={pools !== undefined} note={OUR_WORK} />}
+      credit={<Credit pools={pools !== undefined} note={OUR_WORK} joined />}
     >
       {load.state === "loading" ? (
         <Skeleton rows={6} />
@@ -88,7 +89,7 @@ function AllRates({ data, pools }: { data: YieldsResponse; pools?: Load<LpRespon
   const tail = waiting ? (
     <tbody className="venue lp-wait" role="status">
       <tr>
-        <td colSpan={7}>
+        <td colSpan={COLS}>
           <span className="skel-block skel-wide" aria-hidden="true" /> Loading pools...
         </td>
       </tr>

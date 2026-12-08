@@ -9,7 +9,7 @@ import { fetchKaminoMarketName, fetchKaminoReserves, KAMINO_MAIN, kaminoUrl, lis
 import { fetchLlama, LLAMA_ATTRIBUTION, llamaJupiter, llamaKamino, llamaPoolUrl, llamaStaking, projectName, watchRows, type LlamaData, type LlamaRow } from './llama';
 import { getChart, MEASURED_SOURCE, peekChart, peekStake, r2Floor, SOL_CG_ID, type StakeResult } from './lst';
 import { REGISTRY, regToken, tokenInfo, WSOL, type RegToken } from './prices';
-import { coinFlags, lstDipFlag, missingFlag, notChecked, rateAboveMeanFlag, rewardShareFlag, smallPoolFlag } from './risk';
+import { coinFlags, exitUsdOf, lstDipFlag, missingFlag, notChecked, rateAboveMeanFlag, rewardShareFlag, smallPoolFlag, stakingActionable } from './risk';
 
 export const ATTRIBUTION: Attribution[] = [
   CG_ATTRIBUTION,
@@ -120,7 +120,7 @@ export function kaminoVenue(r: KaminoReserve, llama: LlamaRow | undefined): Venu
     id: `kamino-lend:${r.reserve}`, protocol: 'kamino-lend', protocolName: 'Kamino Lend',
     name: `${reg.symbol} on Kamino Lend`, deposit: tokenInfo(reg), receipt: null, family: reg.family,
     rate, measured, apyChange1d: llama?.apyPct1D ?? null, tvlUsd: r.tvlUsd,
-    actionable: true, url: kaminoUrl(r.market, r.reserve), kamino: { market: r.market, reserve: r.reserve }, risk: finish(risk, missing),
+    actionable: !reg.isLst || stakingActionable(reg, exitUsdOf(reg.mint)), url: kaminoUrl(r.market, r.reserve), kamino: { market: r.market, reserve: r.reserve }, risk: finish(risk, missing),
     ...(stakeUnknown ? { rateUnknown: true } : {}),
   };
 }
@@ -128,7 +128,8 @@ export function kaminoVenue(r: KaminoReserve, llama: LlamaRow | undefined): Venu
 /**
  * A staking coin: deposit SOL, hold the coin. The rate is our own measurement. Until it is in, or
  * when it is not trusted, the venue is marked `rateUnknown` (its `rate.apy` is a placeholder 0 that
- * is never shown, ranked or suggested), and a flag says why.
+ * is never shown, ranked or suggested), and a flag says why. A coin that came in only through
+ * CoinGecko's category is compare only until its counted pool depth is known and at least $1M.
  */
 export function stakingVenue(t: RegToken, llama: LlamaRow | undefined, website: string | null): Venue {
   const m = peekStake(t.coingeckoId!);
@@ -144,7 +145,7 @@ export function stakingVenue(t: RegToken, llama: LlamaRow | undefined, website: 
     id: `lst:${t.mint}`, protocol: 'lst', protocolName: issuer,
     name: `${t.symbol} staking`, deposit: tokenInfo(SOL), receipt: tokenInfo(t), family: 'SOL',
     rate, measured, apyChange1d: null, tvlUsd: m?.marketCapUsd ?? llama?.tvlUsd ?? null,
-    actionable: true, url: website ?? `https://www.coingecko.com/en/coins/${t.coingeckoId}`, risk: finish(risk, missing),
+    actionable: stakingActionable(t, exitUsdOf(t.mint)), url: website ?? `https://www.coingecko.com/en/coins/${t.coingeckoId}`, risk: finish(risk, missing),
     ...(usable ? {} : { rateUnknown: true }),
   };
 }

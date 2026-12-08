@@ -23,7 +23,8 @@ const venue = (id: string, apy: number, over: Partial<Venue> = {}): Venue => ({
 const data = (venues: Venue[], warnings: string[] = []): YieldsResponse =>
   ({ at: AT, venues, warnings, attribution: [] }) as unknown as YieldsResponse;
 const ok = (d: YieldsResponse): Load<YieldsResponse> => ({ state: 'ok', data: d });
-const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+/** Visible text: tooltip boxes left out (tested on their own), no space before a full stop or comma. */
+const text = (html: string) => html.replace(/<span[^>]*role="tooltip"[^>]*>[^<]*<\/span>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&#x27;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').replace(/ ([.,])/g, '$1');
 
 describe('top yields overview', () => {
   it('shows at most five, highest rate first, never a rate that could not be measured or a compare only row', () => {
@@ -67,16 +68,21 @@ describe('rates table', () => {
   const html = renderToStaticMarkup(createElement(RatesTable, { rows: [venueRow(v)], caption: 'Dollar rates' }));
   const row = html.split('<tr class="venue-body"')[0];
 
-  it('shows where, category, what you earn, rate, average, size and one risk level per row, with no sentences', () => {
+  it('shows where, category, rate, size and one risk word per row; the sentence only in its tooltip', () => {
     const t = text(row);
     expect(t).toContain('r venue');
     expect(t).toContain('6.12%');
-    expect(t).toContain('Lending Interest');
+    expect(t).toContain('Lending');
+    expect(t).not.toContain('Interest');
+    expect(t).not.toContain('30 day');
     expect(t).toContain('$412.0M');
-    expect(row).toContain('risk-danger');
-    expect(row).not.toContain('risk-info');
+    expect(t).toContain('Higher risk');
     expect(t).not.toContain('sentence');
     expect(t).toContain('Details');
+    expect(row).toContain('>Higher risk: A danger sentence. Plus 1 more in Details.</span>');
+    const head = text(html.slice(0, html.indexOf('</thead>')));
+    expect(head).toContain('Where Category Rate');
+    expect(head).not.toMatch(/You earn|30 day average/);
   });
 
   it('keeps every risk sentence, worst first, with its source, in the hidden details row', () => {
@@ -85,12 +91,14 @@ describe('rates table', () => {
     expect(details.indexOf('A danger sentence.')).toBeLessThan(details.indexOf('An info sentence.'));
     expect(details).toContain('Source: Sample source.');
     expect(details).toContain('Jupiter Lend, compounded daily');
+    expect(details).toContain('You earn: Interest');
+    expect(details).toMatch(/30 day average: (\d+\.\d\d%|Not reported)/);
   });
 
   it('folds the source notes to one line and keeps their text', () => {
     const w = renderToStaticMarkup(createElement(RatesWindow, { load: ok(data([v], ['CoinGecko had no history for 2 coins.'])) }));
     expect(w).toMatch(/<details class="fold notes ">/);
-    expect(text(w)).toContain('Notes on this list from the data sources (1) CoinGecko had no history for 2 coins.');
+    expect(text(w)).toContain('Notes (1) CoinGecko had no history for 2 coins.');
   });
 });
 

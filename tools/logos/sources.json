@@ -204,6 +204,69 @@
       "url": "https://raw.githubusercontent.com/solana-labs/token-list/main/assets/mainnet/Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB/logo.svg",
       "sha256": "ebe5e8004bc8a9e681f3208c5f838abd5536ed8e4eae243486a430ba70a90ab1",
       "svg": true
+    },
+    {
+      "mint": "pSo1f9nQXWgXibFtKf7NWYxb5enAM4qfP6UJSiXRQfL",
+      "symbol": "PSOL",
+      "url": "https://coin-images.coingecko.com/coins/images/55849/large/PSOL.png?1747410026",
+      "sha256": "76bb10e8a77fa87d35ff8dd534463e87b16467523e83f1de0519359dabfa5abf",
+      "svg": false
+    },
+    {
+      "mint": "7Q2afV64in6N6SeZsAAB81TJzwDoD6zpqmHkzi9Dcavn",
+      "symbol": "JSOL",
+      "url": "https://coin-images.coingecko.com/coins/images/20664/large/jsol.png?1696520065",
+      "sha256": "7817e21694fb437edf98fffd35a74d1c70a57af2a956ac3592079e7002df5606",
+      "svg": false
+    },
+    {
+      "mint": "Bybit2vBJGhPF52GBdNaQfUJ6ZpThSgHBobjWZpLPb4B",
+      "symbol": "bbSOL",
+      "url": "https://coin-images.coingecko.com/coins/images/40095/large/400x400.png?1725628094",
+      "sha256": "f37b3de6b26fbbfb8f0dab4144b775b8b383fc3c84601b758d761a04edfe683c",
+      "svg": false
+    },
+    {
+      "mint": "gateMurAxe4YFoUR6J63gXGKtkbTfdkMdLjZrCmThFP",
+      "symbol": "gtSOL",
+      "url": "https://coin-images.coingecko.com/coins/images/68906/large/gtsol.png?1756953520",
+      "sha256": "276216e3f95a278cfbae5370abc9aab5c4e00bf6a226069f355eaec74f006a39",
+      "svg": false
+    },
+    {
+      "mint": "7cBuurYDdaqxnem7KyMTci6SWhjJKroZ6NUjqH2ewEPB",
+      "symbol": "MXSOL",
+      "url": "https://coin-images.coingecko.com/coins/images/102175263/large/mxsol.png?1786008274",
+      "sha256": "7d4a216ff209a3eafa13b1b4154c8bd6fdbc36c4cd21df5138df8191c6f107a5",
+      "svg": false
+    },
+    {
+      "mint": "hy1oXYgrBW6PVcJ4s6s2FKavRdwgWTXdfE69AxT7kPT",
+      "symbol": "hyloSOL",
+      "url": "https://coin-images.coingecko.com/coins/images/70473/large/hylosol.png?1762157908",
+      "sha256": "2d7f27d524c26302faf978aa450d99304e5439d0ba6b3e8fd623edec97db4e3b",
+      "svg": false
+    },
+    {
+      "mint": "BonK1YhkXEGLZzwtcvRTip3gAL9nCeQD7ppZBLXhtTs",
+      "symbol": "bonkSOL",
+      "url": "https://coin-images.coingecko.com/coins/images/37473/large/bonksol.jpg?1751787827",
+      "sha256": "09a8d555f3f4ef5444dad7f17ca9fb04e62306741a3901afe32ba8077f9d3a4f",
+      "svg": false
+    },
+    {
+      "mint": "7dHbWXmci3dT8UFYWYZweBLXgycu7Y3iL6trKn1Y7ARj",
+      "symbol": "stSOL",
+      "url": "https://coin-images.coingecko.com/coins/images/18369/large/logo_-_2021-09-15T100934.765.png?1696517862",
+      "sha256": "fe262331d3d7e00b0bd3297b35f30c836b01c39bfe1d938a8ce136b290c6b8ac",
+      "svg": false
+    },
+    {
+      "mint": "bgSoLfRx1wRPehwC9TyG568AGjnf1sQG1MYa8s3FbfY",
+      "symbol": "BGSOL",
+      "url": "https://coin-images.coingecko.com/coins/images/54550/large/bgsol-logo.png?1740240271",
+      "sha256": "3eb366ed9efbb5fedafb9f29c7b5f993458ac0a26d3bc98b6ed2856aaba73183",
+      "svg": false
     }
   ]
 }

@@ -6,7 +6,7 @@ export function Notes({ notes, className }: { notes: string[]; className?: strin
   return (
     <details className={`fold notes ${className ?? ""}`}>
       <summary>
-        <span className="fold-label">Notes on this list from the data sources ({notes.length})</span>
+        <span className="fold-label">Notes ({notes.length})</span>
       </summary>
       <ul className="dots">
         {notes.map((w) => (

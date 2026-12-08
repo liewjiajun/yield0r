@@ -10,8 +10,9 @@ import { PoolRow } from '../src/components/pools/PoolRow';
 import { PoolsWindow } from '../src/components/pools/PoolsWindow';
 import { PoolsLink } from '../src/components/pools/PoolsLink';
 import { poolCredits, safeUrl } from '../src/components/pools/credits';
+import { TIP } from '../src/lib/client/tips';
 import {
-  FEE_YIELD_NOTE, MISSING, NO_FILTER, applyFilter, dexOptions, feeYieldPct, matches, readResponse, signedPercent, sortPools, usdExact, usdSize, vsHolding,
+  FEE_WINDOW, MISSING, NO_FILTER, applyFilter, dexOptions, feeYieldPct, matches, readResponse, signedPercent, sortPools, usdExact, usdSize, vsHolding,
 } from '../src/components/pools/view';
 
 // Times are shown in the reader's clock, so this file fixes the zone to Singapore before any date is
@@ -53,7 +54,8 @@ const card = (p: LpPool) => renderToStaticMarkup(createElement('table', null, cr
 /** The visible row only, without the folded details row under it. */
 const row = (p: LpPool) => card(p).split('<tr class="pool-body-row"')[0];
 const win = (load: Load<LpResponse>) => renderToStaticMarkup(createElement(PoolsWindow, { load, onRetry: () => undefined, now: NOW }));
-const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+/** Visible text. Tooltip boxes are left out here and checked on their own. */
+const text = (html: string) => html.replace(/<span[^>]*role="tooltip"[^>]*>[^<]*<\/span>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&#x27;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 
 describe('pool view helpers', () => {
   it('never turns a missing value into zero, and shows a real zero as zero', () => {
@@ -164,7 +166,8 @@ describe('pool row and its details', () => {
     expect(t).toContain('Fee per trade 0.25%');
     expect(t).toContain('Trading fees, 24 hours $7,750.50');
     expect(t).toContain('Paid to the whole pool, not to you.');
-    expect(t).toContain('Incentives 0.00% Annualised. Not fees.');
+    expect(t).toContain('Incentives 0.00%');
+    expect(t).not.toContain('Annualised. Not fees.');
     expect(t).toContain('Source: GeckoTerminal, read 4 Dec 2026, 14:00 GMT+8 (4 minutes ago).');
     expect(card(FULL)).toContain('href="https://www.geckoterminal.com/solana/pools/sample-pool"');
   });
@@ -177,6 +180,7 @@ describe('pool row and its details', () => {
     expect(t).toContain(`Trading fees, 24 hours ${MISSING}`);
     expect(t).toContain(`Incentives ${MISSING}`);
     expect(t).not.toMatch(/\$0(\.00)?\b|\b0\.00%/);
+    expect(card(pool({ address: 'sample-empty' }))).toContain(`>${TIP.notReported}</span>`);
   });
 
   it('gives a full range pool with a model only the price effect, dated, sourced and without fees or incentives', () => {
@@ -232,7 +236,7 @@ describe('pool row and its details', () => {
   it('has no wallet, deposit or move control and does not load the price history before a click', () => {
     const html = card(FULL);
     expect(text(html)).not.toMatch(/\b(deposit|withdraw|connect|approve|move it|sign|wallet)\b/i);
-    expect(html.match(/<button/g)?.length).toBe(1);
+    expect(html.match(/<button(?![^>]*class="tip-)/g)?.length).toBe(1);
     expect(text(html)).toContain('Details for SOL / USDC on Raydium');
     expect(html).not.toContain('Show 30 day');
   });
@@ -248,7 +252,7 @@ describe('pools window states', () => {
     expect(e).toContain('role="alert"');
     expect(text(e)).toContain('The pools could not be loaded. The yield0r server did not answer. Try again');
     const z = text(win(ok({ at: AT, pools: [], warnings: ['GeckoTerminal answered with status 429.'] })));
-    expect(z).toContain('Notes on this list from the data sources (1) GeckoTerminal answered with status 429.');
+    expect(z).toContain('Notes (1) GeckoTerminal answered with status 429.');
     expect(z).toContain('No pools came back this time.');
     expect(z).toContain('Check again');
   });
@@ -257,7 +261,9 @@ describe('pools window states', () => {
     const html = win(ok({ at: AT, pools: [FULL, CONC, OTHER], warnings: [] }));
     const t = text(html);
     expect(t).toContain('For comparison only: yield0r cannot put coins in a pool.');
-    expect(t).toContain(FEE_YIELD_NOTE);
+    expect(t).toContain(FEE_WINDOW);
+    for (const tip of [TIP.feeYield, TIP.liquidity, TIP.incentives]) expect(html).toContain(`>${tip.replace(/'/g, '&#x27;')}</span>`);
+    expect(t).not.toContain('Liquidity is the value of both coins');
     expect(t).toContain('How to read these figures');
     expect(t).toContain('More filters');
     expect(t).toContain('Trading fees are paid to the whole pool and shared by everyone in it. They are not your income.');
@@ -286,7 +292,7 @@ describe('homepage link and the page itself', () => {
     const html = renderToStaticMarkup(createElement(PoolsLink));
     expect(html).toContain('href="/pools"');
     expect(text(html)).toContain('Compare pools');
-    expect(text(html)).toContain('they stay out of Top yields and your wallet totals');
+    expect(text(html)).toContain('See every pool with its fees and volume.');
     const app = readFileSync(new URL('../src/components/app/App.tsx', import.meta.url), 'utf8');
     expect(app.indexOf('<RatesWindow')).toBeLessThan(app.indexOf('<PoolsLink />'));
     const page = readFileSync(new URL('../src/components/pools/PoolsPage.tsx', import.meta.url), 'utf8');

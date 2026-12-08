@@ -48,7 +48,7 @@ export function Lab() {
       <div className="page">
         <Header
           odometer={
-            <Counter label={`${odo.label} (sample)`} note={odo.note}>
+            <Counter label={`${odo.label} (sample)`} note={odo.note} tip={odo.tip}>
               <Odometer value={odo.value} cells={odo.cells} tone={odo.tone} label={odo.label} />
             </Counter>
           }

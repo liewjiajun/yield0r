@@ -1,0 +1,104 @@
+// Round 8 cuts: one line per holding and per suggestion, a shorter summary, no duplicate staking row in
+// Top yields, the header note without the time. Nothing true is deleted and no number is made up.
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import type { Venue, YieldsResponse } from '../src/lib/types';
+import { MOCK_VENUES, T } from '../src/lib/client/mock';
+import { MOCK_PORTFOLIO, MOCK_PORTFOLIO_BEST } from '../src/lib/client/mock-wallet';
+import { usdWhole } from '../src/lib/client/format';
+import { addsLittle, topYields } from '../src/components/rates/view';
+import { otherCoins, walletStatus, walletSummary } from '../src/components/wallet/view';
+import { WalletWindow } from '../src/components/wallet/WalletWindow';
+import { Footer } from '../src/components/page/Footer';
+import { bestRate } from '../src/components/page/odometer';
+
+const AT = '2026-12-04T06:00:00.000Z';
+const base = MOCK_VENUES[0];
+const venue = (id: string, apy: number, over: Partial<Venue> = {}): Venue => ({
+  ...base, id, name: `${id} venue`, rate: { ...base.rate, apy }, actionable: true, rateUnknown: undefined, risk: [], ...over,
+});
+const vSOL = { ...T.JitoSOL, mint: 'sample-vsol-mint', symbol: 'vSOL' };
+const staking = (apy: number, unknown = false) =>
+  venue('lst:vsol', apy, { protocol: 'lst', protocolName: 'The Vault', name: 'vSOL staking', deposit: T.SOL, receipt: vSOL, family: 'SOL', rateUnknown: unknown || undefined });
+const lend = (apy: number) => venue('kamino:vsol', apy, { protocol: 'kamino-lend', protocolName: 'Kamino Lend', name: 'vSOL on Kamino Lend', deposit: vSOL, family: 'SOL' });
+const text = (html: string) => html.replace(/<span[^>]*role="tooltip"[^>]*>[^<]*<\/span>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').replace(/ ([.,])/g, '$1');
+
+describe('Top yields leaves out lending a staking coin that barely beats holding it', () => {
+  it('drops the lending row when it pays less than 0.1% more than the staking coin itself', () => {
+    const list = [staking(5.49), lend(5.49), venue('usdc', 4)];
+    expect(addsLittle(lend(5.49), list)).toBe(true);
+    expect(addsLittle(lend(5.58), list)).toBe(true);
+    expect(addsLittle(lend(5.6), [staking(5.49)])).toBe(false);
+    expect(topYields(list).map((v) => v.id)).toEqual(['lst:vsol', 'usdc']);
+  });
+  it('keeps it when it pays clearly more, when the staking rate is unknown, or when nothing stakes that coin', () => {
+    expect(topYields([staking(5.49), lend(6.2)]).map((v) => v.id)).toEqual(['kamino:vsol', 'lst:vsol']);
+    expect(addsLittle(lend(5), [staking(0, true), lend(5)])).toBe(false);
+    expect(addsLittle(lend(5), [lend(5)])).toBe(false);
+    expect(addsLittle(staking(5.49), [staking(5.49)])).toBe(false);
+  });
+});
+
+describe('wallet summary', () => {
+  it('says now and could, in whole dollars', () => {
+    expect(walletSummary({ earningPerYearUsd: 52.26, bestPerYearUsd: 238.9 })).toBe('Earning about $52 a year now. Could earn about $239.');
+    expect(walletSummary({ earningPerYearUsd: 52.26, bestPerYearUsd: 52.4 })).toBe('Earning about $52 a year. Already in the best places.');
+    expect(walletSummary({ earningPerYearUsd: 0, bestPerYearUsd: null })).toBe('Earning about $0 a year now.');
+    expect(walletSummary({ earningPerYearUsd: null, bestPerYearUsd: 10 })).not.toMatch(/\$/);
+  });
+  it('names the other coins, with their value only when it is known', () => {
+    expect(otherCoins({ otherTokens: 0 })).toBeNull();
+    expect(otherCoins({ otherTokens: 3, otherUsd: 812.4 })).toBe('Plus 3 other coins worth about $812.');
+    expect(otherCoins({ otherTokens: 1, otherUsd: null })).toBe('1 other coin here is not tracked yet.');
+    expect(otherCoins({ otherTokens: 2 })).toBe('2 other coins here are not tracked yet.');
+  });
+  it('keeps the tracked total in the status line, never a made up one', () => {
+    expect(walletStatus({ totalUsd: 4812.4 }, 'just now')).toBe('Read just now. Worth $4,812 in coins yield0r tracks.');
+    expect(walletStatus({ totalUsd: null }, 'just now', true)).toBe('Sample wallet. Read just now.');
+    expect(usdWhole(null)).toBe('unknown');
+  });
+});
+
+describe('wallet window', () => {
+  const render = (data = MOCK_PORTFOLIO, mode: 'wallet' | 'watch' = 'wallet') => renderToStaticMarkup(createElement(WalletWindow, {
+    address: data.address, mode, load: { state: 'ok', data }, venues: MOCK_VENUES, picker: null,
+    onMove: () => undefined, onForget: () => undefined, onRetry: () => undefined, busy: false,
+  }));
+  const t = text(render());
+  it('puts each holding on one line', () => {
+    expect(t).toContain('1,250.5 USDC in your wallet · $1,250 · earns 0%');
+    expect(t).toContain('1,735 USDC in Kamino Lend · $1,735 · earns 4.18%');
+    expect(t).not.toMatch(/at CoinGecko prices|Earns nothing where it sits/);
+  });
+  it('puts each suggestion on one line with a swap tag and no inline risk sentence', () => {
+    expect(t).toContain('Jupiter Lend pays 6.12%, about $77 more a year Caution Move it');
+    expect(t).toContain('JitoSOL staking pays 7.21%, about $132 more a year swaps to JitoSOL Move it');
+    expect(t).not.toMatch(/Same coin, no swap|more risk note|all listed in the plan|Rewards are 28%/);
+  });
+  it('says the summary and the other coins in one short line each', () => {
+    expect(t).toContain('Earning about $52 a year now. Could earn about $239.');
+    expect(t).toContain('2 other coins here are not tracked yet.');
+    expect(t).toContain('Worth $4,812 in coins yield0r tracks.');
+    expect(text(render(MOCK_PORTFOLIO_BEST))).toContain('Already in the best places.');
+  });
+  it('marks a pasted address as a practice run with its tooltip', () => {
+    const html = render(MOCK_PORTFOLIO, 'watch');
+    expect(html).toContain('>Practice run</button>');
+    expect(html).toContain('A pasted address is read only.');
+  });
+});
+
+describe('header counter and footer', () => {
+  it('names only the place under the best rate, and explains the label', () => {
+    const y: YieldsResponse = { at: AT, venues: [venue('a', 6.12, { name: 'USDGO on Jupiter Lend' })], warnings: [], attribution: [] };
+    const b = bestRate({ state: 'ok', data: y });
+    expect(b.note).toBe('USDGO on Jupiter Lend');
+    expect(b.tip).toContain('leaving out places with a higher risk flag');
+  });
+  it('keeps every credit link on one dotted line', () => {
+    const html = renderToStaticMarkup(createElement(Footer, { credits: [{ label: 'Yield data by DefiLlama', url: 'https://defillama.com/yields' }] }));
+    expect(html).toContain('class="credits"');
+    expect(text(html)).toContain('Data by CoinGecko API Yield data by DefiLlama');
+  });
+});

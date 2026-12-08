@@ -38,7 +38,8 @@ const pool = (address: string, over: Partial<LpPool> = {}): LpPool => ({
 });
 const yields = (venues: Venue[]): YieldsResponse => ({ at: AT, venues, warnings: [], attribution: [] });
 const ok = <T,>(data: T): Load<T> => ({ state: 'ok', data });
-const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+/** Visible text: tooltip boxes left out (tested on their own), no space before a full stop or comma. */
+const text = (html: string) => html.replace(/<span[^>]*role="tooltip"[^>]*>[^<]*<\/span>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&#x27;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').replace(/ ([.,])/g, '$1');
 const ids = (rows: RateRow[]) => rows.map((r) => r.id);
 
 describe('category and what you earn', () => {
@@ -86,13 +87,13 @@ describe('pool fee yield', () => {
     expect(row).not.toMatch(/0\.00%/);
   });
 
-  it('labels which window the rate used and links to /pools and the source', () => {
+  it('says which window the rate used, compare only, and links to /pools and the source', () => {
     const html = renderToStaticMarkup(createElement(RatesTable, {
       rows: [lpRow(pool('sample-7', { fee7dUsd: 700 })), lpRow(pool('sample-24', { fee24hUsd: 100 }))], caption: 'x',
     }));
     const t = text(html);
-    expect(t).toContain('the last 7 days of trading fees');
-    expect(t).toContain('the last 24 hours of trading fees');
+    expect(t).toContain('Fee yield from the last 7 days of fees over pool size, as a yearly rate. Not a guaranteed return. Compare only.');
+    expect(t).toContain('Fee yield from the last 24 hours of fees over pool size, as a yearly rate.');
     expect(html).toContain('href="/pools"');
     expect(html).toContain('href="https://www.geckoterminal.com/solana/pools/sample-7"');
   });
@@ -119,10 +120,8 @@ describe('one list, highest first, unknown last', () => {
     expect(rates.slice(firstNull).every((r) => r === null)).toBe(true);
   });
 
-  it('sorts by size and by 30 day average too', () => {
+  it('sorts by size too, with missing sizes last', () => {
     expect(ids(sortRows(rows, 'size'))[0]).toBe('lp:sample-none');
-    const mean = sortRows(rows, 'mean');
-    expect(mean.slice(-4).every((r) => r.kind === 'lp' || r.id === 'unmeasured')).toBe(true);
   });
 
   it('filters by each control, alone and combined, and Clear keeps the order', () => {
@@ -147,7 +146,7 @@ describe('one list, highest first, unknown last', () => {
     const busy = { ...ALL_RATES, cat: 'lp' as const, q: 'x', sort: 'size' as const };
     expect(isRateFiltered(busy)).toBe(true);
     expect(clearRateFilter(busy)).toEqual({ ...ALL_RATES, sort: 'size' });
-    expect(isRateFiltered({ ...ALL_RATES, sort: 'mean' })).toBe(false);
+    expect(isRateFiltered({ ...ALL_RATES, sort: 'size' })).toBe(false);
   });
 
   it('offers each coin and venue present, A to Z', () => {
@@ -212,7 +211,11 @@ describe('CoinGecko credit under every data window, in every state', () => {
     }
     const rates = text(renderToStaticMarkup(createElement(RatesWindow, { load: { state: 'loading' }, pools: { state: 'loading' } })));
     expect(rates).toContain(OUR_WORK);
-    expect(rates).toContain('Pool data by GeckoTerminal');
+    expect(rates).toContain("Data by CoinGecko API and GeckoTerminal. Rates shown as measured, risk levels and suggestions are yield0r's own.");
+    const loaded = renderToStaticMarkup(createElement(RatesWindow, { load: ok(yields(MOCK_VENUES)), pools: { state: 'loading' } }));
+    expect(loaded).toContain('href="https://www.geckoterminal.com"');
+    expect(text(loaded)).toContain('Updated ');
+    expect(text(loaded)).not.toContain('Details names each source');
   });
 
   it('Your wallet carries it when holdings show', () => {

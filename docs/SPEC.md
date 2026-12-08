@@ -35,6 +35,8 @@ right, and is the risk handled?**
 | Exit risk | USD sitting in the coin's real trading pools | GeckoTerminal `networks/solana/tokens/{mint}/pools` |
 | Issuer risk | whether the issuer can freeze the coin, how concentrated holders are | GeckoTerminal `networks/solana/tokens/{mint}/info` |
 | Cost of a move in USD | value in minus value out at market price | spot prices |
+| More staking coins | every coin in CoinGecko's "Liquid Staked SOL" category with a market cap of at least $5M that the registry lacks, appended by `tools/add-cg-lsts.py` | `coins/markets?vs_currency=usd&category=liquid-staked-sol&per_page=250`, mint from `coins/list?include_platform=true` (`platforms.solana`), decimals and symbol from GeckoTerminal `networks/solana/tokens/{mint}/info` |
+| Value of the wallet's other coins | `value_usd` summed over balances whose mint is not in the registry and is not SOL; null values skipped. Pro key only, at most 3 s, `otherUsd: null` otherwise. Never changes the total, holdings or suggestions | `onchain/wallets/{address}/balances?networks=solana` (Pro) |
 
 | Liquidity pools in All rates and on `/pools` | pair, liquidity, volume | GeckoTerminal `networks/solana/tokens/{mint}/pools?page=` |
 
@@ -109,14 +111,18 @@ endpoint answers 429 quickly on heavy calls. Use `withBackoff` from `src/lib/ser
 
 ## Venues (what the board lists)
 
-Built from `registry.json` (25 coins on 3 Dec, generated from live data by `tools/gen-registry.py`).
+Built from `registry.json`: 25 coins on 3 Dec, generated from live data by `tools/gen-registry.py`,
+then 9 staking coins appended on 8 Dec by `tools/add-cg-lsts.py` from CoinGecko's "Liquid Staked SOL"
+category (`coins/markets?category=liquid-staked-sol`, market cap at least $5M, not already listed;
+`seenIn: ["coingecko:liquid-staked-sol"]`). The tool only appends: the first 25 entries are pinned by
+a content hash in `test/data-cg-lsts.test.ts`.
 
 | Kind | Which | Rate | Can yield0r move you there |
 |---|---|---|---|
 | Jupiter Lend | all 8 Earn vaults | Jupiter's rate, compounded; reward part split out | yes |
 | Kamino Lend | main market reserves with at least $5M supplied and a rate above 0 | Kamino's `supplyApy` | yes |
-| Liquid staking | staking coins in the registry (`isLst`) | **measured** from CoinGecko history. When the measurement is missing or not trusted the venue is marked `rateUnknown`: shown as "Not measured", ranked last, never suggested | yes, by swapping SOL for the coin |
-| Watch only | up to 15 other Solana single-coin pools on DefiLlama with at least $10M. A pool DefiLlama lists twice (same coin, rate within 0.01 points, size within 1%) is shown once | DefiLlama | no, link out |
+| Liquid staking | staking coins in the registry (`isLst`), including those from the CoinGecko category | **measured** from CoinGecko history. When the measurement is missing or not trusted the venue is marked `rateUnknown`: shown as "Not measured", ranked last, never suggested | yes, by swapping SOL for the coin. A coin that came in only through the CoinGecko category is movable only when the pool depth yield0r counts for it (the `thin-exit` figure) is known and at least $1M; otherwise compare only (`stakingActionable` in `risk.ts`) |
+| Watch only | up to 15 other Solana single-coin pools on DefiLlama with at least $10M. A DefiLlama staking row for a coin the board measures itself (matched by `llamaStaking`) is dropped, so no coin is listed twice. A pool DefiLlama lists twice (same coin, rate within 0.01 points, size within 1%) is shown once | DefiLlama | no, link out |
 | Liquidity pool | pools from `/api/lps`, appended to All rates when they arrive | fee yield: 7 day fees / liquidity x 365/7 x 100 when Orca (`stats.7d.fees`) or Raydium (`week.volumeFee`) report it and it fits volume at the fee rate; else 24 hour fees x 365. Null, shown "Not reported", when either input is missing or liquidity is 0 or less | no, compare only: never in Top yields, suggestions or wallet totals |
 
 All rates shows every row in one list, highest rate first, unknown rates last. Filters: category
@@ -184,4 +190,4 @@ For an identified full range constant product pool, the price effect model compa
 ## Not in v0.1 (listed on the site in the under construction strip)
 
 Borrowing and leveraged positions. Personal liquidity pool positions, deposits and withdrawals. Kamino vaults. Claiming rewards.
-More protocols. Automatic rebalancing. A phone wallet deep link.
+More protocols. Automatic rebalancing.

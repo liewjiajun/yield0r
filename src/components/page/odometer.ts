@@ -1,7 +1,7 @@
 // What the header counter shows: the best rate now, or what the loaded wallet earns per year.
 import type { Portfolio, YieldsResponse } from "@/lib/types";
 import type { Load } from "@/lib/client/load";
-import { clock } from "@/lib/client/format";
+import { TIP } from "@/lib/client/tips";
 
 export interface OdoView {
   label: string;
@@ -9,10 +9,12 @@ export interface OdoView {
   cells: number;
   tone: "rate" | "money";
   note: string;
+  /** What the label means, as a tooltip. */
+  tip?: string;
 }
 
 export function bestRate(load: Load<YieldsResponse>): OdoView {
-  const base = { label: "Best rate right now", cells: 6, tone: "rate" as const };
+  const base = { label: "Best rate right now", cells: 6, tone: "rate" as const, tip: TIP.bestRate };
   if (load.state === "loading") return { ...base, value: null, note: "Fetching rates..." };
   if (load.state === "error") return { ...base, value: null, note: "Rates are unavailable right now." };
   // The headline never shows a place with a danger flag, the same rule the suggestions follow.
@@ -20,7 +22,7 @@ export function bestRate(load: Load<YieldsResponse>): OdoView {
     .filter((v) => v.actionable && !v.rateUnknown && !v.risk.some((f) => f.level === "danger"))
     .sort((a, b) => b.rate.apy - a.rate.apy)[0];
   if (!top) return { ...base, value: null, note: "No rates came back this time." };
-  return { ...base, value: `${top.rate.apy.toFixed(2)}%`, note: `${top.name}, at ${clock(top.rate.at)}.` };
+  return { ...base, value: `${top.rate.apy.toFixed(2)}%`, note: top.name };
 }
 
 export function yearlyEarning(p: Portfolio): OdoView {

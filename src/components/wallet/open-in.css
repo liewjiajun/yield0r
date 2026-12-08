@@ -1,0 +1,22 @@
+/* Wallet picker on a phone with no wallet: buttons that open this page inside a wallet app.
+   Same rules as globals.css: palette tokens only, square corners, even pixels, no easing. */
+
+.open-in {
+  display: grid;
+  gap: 12px;
+}
+
+.open-in-line {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.open-in-list {
+  display: grid;
+  gap: 8px;
+}
+
+/* Block level, so each button fills the column; the 2px right margin from .btn leaves room for the bevel edge. */
+.open-in-btn {
+  display: flex;
+}

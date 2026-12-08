@@ -8,12 +8,14 @@ import { Well } from "@/components/ui/Well";
 import { Sprite } from "@/components/ui/Sprite";
 import { Button } from "@/components/ui/Button";
 import { Notes } from "@/components/ui/Notes";
+import { TipMark } from "@/components/ui/Tip";
+import { TIP } from "@/lib/client/tips";
 import { ago } from "@/lib/client/format";
 import { Credit } from "@/components/page/Credit";
 import { poolCredits } from "./credits";
 import { PoolRow } from "./PoolRow";
 import { PoolFilters } from "./PoolFilters";
-import { FEE_YIELD_NOTE, NO_FILTER, ORDER_LABEL, applyFilter, isFiltered, stamp, type PoolFilter } from "./view";
+import { FEE_WINDOW, NO_FILTER, ORDER_LABEL, applyFilter, isFiltered, stamp, type PoolFilter } from "./view";
 import "@/components/app/ux.css";
 import "./pools.css";
 
@@ -37,23 +39,21 @@ function Reading() {
         </summary>
         <ul className="dots">
           <li>These pools are kept out of the rates and wallet totals on the home page.</li>
+          <li>{FEE_WINDOW}</li>
           <li>
             Trading fees are paid to the whole pool and shared by everyone in it. They are not your income. A price change is not a
             return either.
           </li>
-          <li>Liquidity is the value of both coins in the pool, in US dollars.</li>
           <li>Volume is the value of all trades through the pool in 24 hours.</li>
           <li>
             Fee per trade is the pool&apos;s trading fee rate. Trading fees, 24 hours, is what all traders paid the whole pool. One
             person&apos;s part depends on their share of the pool and, for concentrated pools, on their price range.
           </li>
-          <li>Incentives are extra rewards some pools pay, shown as a yearly rate. They are listed apart from fees and can end at any time.</li>
           <li>
             The net return of 30 days in a pool against holding the two coins is not measured: yield0r has no record of positions,
             fees earned or incentives paid. For some full range pools a modelled price effect is shown. It leaves out fees and
             incentives.
           </li>
-          <li>&quot;Not reported&quot; means the source gave no value. It never stands for zero.</li>
         </ul>
       </details>
     </div>
@@ -125,16 +125,22 @@ function PoolList({ data, onRetry, now }: { data: LpResponse; onRetry?: () => vo
             <thead>
               <tr>
                 <th scope="col">Pool</th>
-                <th scope="col">Fee yield</th>
-                <th scope="col">Liquidity</th>
+                <th scope="col" className="th-tip">
+                  Fee yield
+                  <TipMark text={TIP.feeYield} label="What Fee yield means" />
+                </th>
+                <th scope="col" className="th-tip">
+                  Liquidity
+                  <TipMark text={TIP.liquidity} label="What Liquidity means" />
+                </th>
                 <th scope="col">Volume, 24h</th>
-                <th scope="col">Incentives</th>
+                <th scope="col" className="th-tip">
+                  Incentives
+                  <TipMark text={TIP.incentives} label="What Incentives means" />
+                </th>
                 <th scope="col">
                   <span className="sr">Details</span>
                 </th>
-              </tr>
-              <tr className="pool-caveat">
-                <td colSpan={6}>{FEE_YIELD_NOTE}</td>
               </tr>
             </thead>
             {shown.map((p) => (

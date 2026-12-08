@@ -312,6 +312,114 @@
       "coingeckoId": "tether",
       "family": "USD",
       "isLst": false
+    },
+    {
+      "mint": "pSo1f9nQXWgXibFtKf7NWYxb5enAM4qfP6UJSiXRQfL",
+      "symbol": "PSOL",
+      "name": "Phantom Staked SOL",
+      "decimals": 9,
+      "seenIn": [
+        "coingecko:liquid-staked-sol"
+      ],
+      "coingeckoId": "phantom-staked-sol",
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "7Q2afV64in6N6SeZsAAB81TJzwDoD6zpqmHkzi9Dcavn",
+      "symbol": "JSOL",
+      "name": "JPool Staked SOL",
+      "decimals": 9,
+      "seenIn": [
+        "coingecko:liquid-staked-sol"
+      ],
+      "coingeckoId": "jpool",
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "Bybit2vBJGhPF52GBdNaQfUJ6ZpThSgHBobjWZpLPb4B",
+      "symbol": "bbSOL",
+      "name": "BybitSOL",
+      "decimals": 9,
+      "seenIn": [
+        "coingecko:liquid-staked-sol"
+      ],
+      "coingeckoId": "bybit-staked-sol",
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "gateMurAxe4YFoUR6J63gXGKtkbTfdkMdLjZrCmThFP",
+      "symbol": "gtSOL",
+      "name": "Gate Wrapped SOL",
+      "decimals": 9,
+      "seenIn": [
+        "coingecko:liquid-staked-sol"
+      ],
+      "coingeckoId": "gate-staked-sol",
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "7cBuurYDdaqxnem7KyMTci6SWhjJKroZ6NUjqH2ewEPB",
+      "symbol": "MXSOL",
+      "name": "Mexc Staked SOL",
+      "decimals": 9,
+      "seenIn": [
+        "coingecko:liquid-staked-sol"
+      ],
+      "coingeckoId": "mexc-staked-sol",
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "hy1oXYgrBW6PVcJ4s6s2FKavRdwgWTXdfE69AxT7kPT",
+      "symbol": "hyloSOL",
+      "name": "Hylo Staked SOL",
+      "decimals": 9,
+      "seenIn": [
+        "coingecko:liquid-staked-sol"
+      ],
+      "coingeckoId": "hylo-staked-sol",
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "BonK1YhkXEGLZzwtcvRTip3gAL9nCeQD7ppZBLXhtTs",
+      "symbol": "bonkSOL",
+      "name": "bonkSOL",
+      "decimals": 9,
+      "seenIn": [
+        "coingecko:liquid-staked-sol"
+      ],
+      "coingeckoId": "bonk-staked-sol",
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "7dHbWXmci3dT8UFYWYZweBLXgycu7Y3iL6trKn1Y7ARj",
+      "symbol": "stSOL",
+      "name": "Lido Staked SOL",
+      "decimals": 9,
+      "seenIn": [
+        "coingecko:liquid-staked-sol"
+      ],
+      "coingeckoId": "lido-staked-sol",
+      "family": "SOL",
+      "isLst": true
+    },
+    {
+      "mint": "bgSoLfRx1wRPehwC9TyG568AGjnf1sQG1MYa8s3FbfY",
+      "symbol": "BGSOL",
+      "name": "Bitget Staked SOL",
+      "decimals": 9,
+      "seenIn": [
+        "coingecko:liquid-staked-sol"
+      ],
+      "coingeckoId": "bitget-staked-sol",
+      "family": "SOL",
+      "isLst": true
     }
   ]
 }

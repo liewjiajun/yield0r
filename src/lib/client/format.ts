@@ -70,3 +70,9 @@ export const PROTOCOL_NAME: Record<string, string> = {
   lst: "your wallet, staking",
   watch: "elsewhere",
 };
+
+/** Whole dollars for rough yearly figures: "$52", "$1,250". "unknown" when there is no number. */
+export function usdWhole(n: number | null | undefined): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "unknown";
+  return `${n < 0 ? "-" : ""}$${Math.round(Math.abs(n)).toLocaleString("en-US")}`;
+}

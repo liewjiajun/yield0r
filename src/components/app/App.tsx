@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletReadyState, type WalletName } from "@solana/wallet-adapter-base";
 import { Header, Counter } from "@/components/page/Header";
@@ -21,6 +21,8 @@ import { useMove } from "@/lib/client/useMove";
 import { phaseText } from "@/components/move/MoveBody";
 
 /** The real page. Everything here is live; nothing is sample data. */
+const noStore = () => () => undefined;
+
 export function App() {
   const { load: yields, retry } = useYields();
   // Pools can take about 30 seconds cold. The rates show first; pool rows join All rates when they land.
@@ -37,9 +39,14 @@ export function App() {
   const venues = yields.state === "ok" ? yields.data.venues : [];
   const move = useMove(address, !connected, venues, connected ? w.signAllTransactions : undefined, reload);
 
-  const found = w.wallets
-    .filter((x) => x.readyState === WalletReadyState.Installed || x.readyState === WalletReadyState.Loadable)
-    .map((x) => ({ name: x.adapter.name, icon: x.adapter.icon }));
+  // The server knows no wallets, and Android Chrome has one from the very first client render. The
+  // list is read only after the page has loaded, so the first client render matches the server's.
+  const loaded = useSyncExternalStore(noStore, () => true, () => false);
+  const found = loaded
+    ? w.wallets
+        .filter((x) => x.readyState === WalletReadyState.Installed || x.readyState === WalletReadyState.Loadable)
+        .map((x) => ({ name: x.adapter.name, icon: x.adapter.icon }))
+    : [];
 
   const connect = useCallback(
     async (name: string) => {
@@ -74,7 +81,7 @@ export function App() {
     <div className="page">
       <Header
         odometer={
-          <Counter label={odo.label} note={odo.note}>
+          <Counter label={odo.label} note={odo.note} tip={odo.tip}>
             <Odometer value={odo.value} cells={odo.cells} tone={odo.tone} label={odo.label} />
           </Counter>
         }

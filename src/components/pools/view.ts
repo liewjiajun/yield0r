@@ -44,8 +44,8 @@ export const ORDER_LABEL: Record<PoolOrder, string> = {
 };
 
 /** The one caveat the pool list shows by default, under its header. */
-export const FEE_YIELD_NOTE =
-  "Fee yield is the last 24 hours of trading fees divided by liquidity, annualised. It is not a guaranteed return.";
+/** What this page's fee yield is made of. The general meaning is the Fee yield tooltip in tips.ts. */
+export const FEE_WINDOW = "Fee yield on this page uses the last 24 hours of trading fees over liquidity, times 365.";
 
 /**
  * Fee yield: the last 24 hours of trading fees divided by liquidity, times 365, as a percent.

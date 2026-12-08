@@ -107,12 +107,6 @@
   border-bottom: 2px solid var(--shade);
 }
 
-.pool-caveat td {
-  padding: 8px 16px;
-  color: var(--ink);
-  border-bottom: 2px solid var(--line);
-}
-
 .pools td,
 .pools th[scope="row"] {
   padding: 16px;
@@ -251,19 +245,30 @@ html[data-theme="light"] .pools thead th {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .pools thead tr:first-child {
-    position: absolute;
-    width: 2px;
-    height: 2px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  /* Phone: the header shrinks to one line of the column names that carry a tooltip */
+  .pools thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    padding: 4px 8px;
+    background: var(--grey);
+    border-bottom: 2px solid var(--shade);
+  }
+
+  .pools thead th {
+    display: none;
+    padding: 0;
+    border: 0;
+    font-size: 16px;
+  }
+
+  .pools thead th.th-tip {
+    display: block;
   }
 
   .pools,
   .pools thead,
   .pools tbody,
-  .pool-caveat,
-  .pool-caveat td,
   .pool-body-row:not([hidden]),
   .pool-body-row > td {
     display: block;

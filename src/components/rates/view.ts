@@ -1,6 +1,7 @@
 // Pure helpers for the home page overview and the rates table. Nothing here fetches or guesses.
 import type { Family, RiskFlag, RiskLevel, Venue } from "@/lib/types";
 import type { LpPool } from "@/lib/lp-types";
+import { riskTip } from "@/lib/client/tips";
 import { type Category, type RateFilter, type RateRow, type RateSort, CATEGORY_LABEL, ALL_RATES } from "./rows";
 
 export const TOP_COUNT = 5;
@@ -11,9 +12,23 @@ export const TOP_COUNT = 5;
  */
 export function topYields(venues: Venue[], n = TOP_COUNT): Venue[] {
   return venues
-    .filter((v) => v.actionable && v.rateUnknown !== true && Number.isFinite(v.rate.apy))
+    .filter((v) => v.actionable && v.rateUnknown !== true && Number.isFinite(v.rate.apy) && !addsLittle(v, venues))
     .sort((a, b) => b.rate.apy - a.rate.apy || a.name.localeCompare(b.name, "en-GB"))
     .slice(0, n);
+}
+
+/** Lending a staking coin must beat just holding it by this much (in percent a year) to make Top yields. */
+export const LEND_OVER_HOLD = 0.1;
+
+/**
+ * True for a lending row of a staking coin that pays less than LEND_OVER_HOLD more than holding that coin
+ * (its own staking rate). Such a row reads as a duplicate of the staking row. Unknown staking rates never hide a row.
+ */
+export function addsLittle(v: Venue, venues: Venue[]): boolean {
+  if (v.protocol === "lst") return false;
+  const hold = venues.find((x) => x.protocol === "lst" && x.receipt?.mint === v.deposit.mint);
+  if (!hold || hold.rateUnknown === true || !Number.isFinite(hold.rate.apy)) return false;
+  return v.rate.apy - hold.rate.apy < LEND_OVER_HOLD;
 }
 
 const ORDER: Record<RiskLevel, number> = { danger: 0, caution: 1, info: 2 };
@@ -24,12 +39,9 @@ export function worstLevel(flags: RiskFlag[]): RiskLevel | null {
   return flags.reduce((w, f) => (ORDER[f.level] < ORDER[w] ? f.level : w), flags[0].level);
 }
 
-const WORD: Partial<Record<RiskLevel, string>> = { caution: "Caution", danger: "Higher risk" };
-
-/** One quiet word for a row: only for caution or danger. A note alone gets no word. */
+/** One quiet word for a row: only for caution or danger. A note alone gets no word. Its tooltip is in tips.ts. */
 export function riskWord(flags: RiskFlag[]): string | null {
-  const w = worstLevel(flags);
-  return w ? (WORD[w] ?? null) : null;
+  return riskTip(flags)?.word ?? null;
 }
 
 // ---------- All rates: one list of every rate, with filters ----------
@@ -73,10 +85,6 @@ export function rowRate(r: RateRow): number | null {
 export function rowSize(r: RateRow): number | null {
   const n = r.kind === "lp" ? r.p.tvlUsd : r.v.tvlUsd;
   return finite(n) ? n : null;
-}
-
-export function rowMean(r: RateRow): number | null {
-  return r.kind === "lp" || r.v.rateUnknown === true ? null : finite(r.v.rate.apy30dMean) ? r.v.rate.apy30dMean : null;
 }
 
 /** "You earn": what kind of money the rate is. */
@@ -129,7 +137,7 @@ function desc(a: number | null, b: number | null): number {
 }
 
 export function sortRows(rows: RateRow[], sort: RateSort): RateRow[] {
-  const key = sort === "size" ? rowSize : sort === "mean" ? rowMean : rowRate;
+  const key = sort === "size" ? rowSize : rowRate;
   return [...rows].sort(
     (a, b) => desc(key(a), key(b)) || desc(rowRate(a), rowRate(b)) || rowName(a).localeCompare(rowName(b), "en-GB") || a.id.localeCompare(b.id),
   );

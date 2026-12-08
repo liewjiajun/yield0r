@@ -8,7 +8,6 @@ const NOT_YET = [
   "Claiming rewards",
   "More protocols",
   "Automatic rebalancing",
-  "A phone wallet deep link",
 ];
 
 /** The under construction strip: one line, with the honest list of what v0.1 does not do one click away. */

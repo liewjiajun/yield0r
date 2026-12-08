@@ -7,7 +7,7 @@ when a visitor opens a page, so no visitor address or wallet leaves the browser 
 - Coins: `public/logos/tokens/<exact mint>.png`, one per mint in `src/lib/client/token-logo-mints.json`
 - Code that picks a file: `src/lib/client/logos.ts`. Coins match by exact mint, never by symbol.
 
-All 25 coins in `src/lib/registry.json` and all 3 wallets have a logo. Nothing is missing.
+All 34 coins in `src/lib/registry.json` and all 3 wallets have a logo. Nothing is missing.
 
 ## Rules we kept
 
@@ -77,6 +77,26 @@ the first 12 characters of the sha256 of the source file.
 | USDGO | 72puLt71H93Z9CzHuBRTwFpL4TG3WZUhnoCC7p8gxigu | `static.anchorage-production.com/stablecoins/USDGO/icon.png`, from the issuer's metadata JSON | Token-2022 metadata in the mint account, issuer Anchorage Digital. Jupiter and CoinGecko show the same mark in a brighter green; the issuer's own file is used. Its source is 72px, so it is a little soft | 1a79de546dba |
 | USDS | USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA | Image in the on-chain metadata JSON (IPFS `QmTW9HWf...`, an SVG) | On-chain URI. Matches CoinGecko. Jupiter's icon is the same IPFS file but ipfs.io refused it | ba0f7c1e3023 |
 | USDT | Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB | solana-labs token-list, folder named by mint (`logo.svg`) | On-chain metadata has no URI. Matches Jupiter. CoinGecko uses the plain Tether diamond without the dark disc | ebe5e8004bc8 |
+
+### Staking coins from CoinGecko's category
+
+These nine came in through CoinGecko's "Liquid Staked SOL" category on 8 December 2026. Their logo is
+the image CoinGecko's `/coins/markets` answer gives for the coin (the `large` size, 250x250), fitted
+to 64x64 like the others. The coin was matched to its mint through CoinGecko's own
+`/coins/list?include_platform=true`, so the image is keyed by CoinGecko id, and that id by mint.
+Rule 1 above prefers the issuer's on-chain image; these have not been cross-checked by eye yet.
+
+| Coin | Mint | Source | Mint check | Hash |
+|---|---|---|---|---|
+| PSOL | pSo1f9nQXWgXibFtKf7NWYxb5enAM4qfP6UJSiXRQfL | CoinGecko image for this coin (`coin-images.coingecko.com/coins/images/55849/large/PSOL.png`) | Coin added from CoinGecko's category; CoinGecko lists this mint as the coin's Solana address. Not yet compared by eye with the issuer's on-chain image or Jupiter's icon | 76bb10e8a77f |
+| JSOL | 7Q2afV64in6N6SeZsAAB81TJzwDoD6zpqmHkzi9Dcavn | CoinGecko image for this coin (`coin-images.coingecko.com/coins/images/20664/large/jsol.png`) | Coin added from CoinGecko's category; CoinGecko lists this mint as the coin's Solana address. Not yet compared by eye with the issuer's on-chain image or Jupiter's icon | 7817e21694fb |
+| bbSOL | Bybit2vBJGhPF52GBdNaQfUJ6ZpThSgHBobjWZpLPb4B | CoinGecko image for this coin (`coin-images.coingecko.com/coins/images/40095/large/400x400.png`) | Coin added from CoinGecko's category; CoinGecko lists this mint as the coin's Solana address. Not yet compared by eye with the issuer's on-chain image or Jupiter's icon | f37b3de6b26f |
+| gtSOL | gateMurAxe4YFoUR6J63gXGKtkbTfdkMdLjZrCmThFP | CoinGecko image for this coin (`coin-images.coingecko.com/coins/images/68906/large/gtsol.png`) | Coin added from CoinGecko's category; CoinGecko lists this mint as the coin's Solana address. Not yet compared by eye with the issuer's on-chain image or Jupiter's icon | 276216e3f95a |
+| MXSOL | 7cBuurYDdaqxnem7KyMTci6SWhjJKroZ6NUjqH2ewEPB | CoinGecko image for this coin (`coin-images.coingecko.com/coins/images/102175263/large/mxsol.png`) | Coin added from CoinGecko's category; CoinGecko lists this mint as the coin's Solana address. Not yet compared by eye with the issuer's on-chain image or Jupiter's icon | 7d4a216ff209 |
+| hyloSOL | hy1oXYgrBW6PVcJ4s6s2FKavRdwgWTXdfE69AxT7kPT | CoinGecko image for this coin (`coin-images.coingecko.com/coins/images/70473/large/hylosol.png`) | Coin added from CoinGecko's category; CoinGecko lists this mint as the coin's Solana address. Not yet compared by eye with the issuer's on-chain image or Jupiter's icon | 2d7f27d524c2 |
+| bonkSOL | BonK1YhkXEGLZzwtcvRTip3gAL9nCeQD7ppZBLXhtTs | CoinGecko image for this coin (`coin-images.coingecko.com/coins/images/37473/large/bonksol.jpg`) | Coin added from CoinGecko's category; CoinGecko lists this mint as the coin's Solana address. Not yet compared by eye with the issuer's on-chain image or Jupiter's icon | 09a8d555f3f4 |
+| stSOL | 7dHbWXmci3dT8UFYWYZweBLXgycu7Y3iL6trKn1Y7ARj | CoinGecko image for this coin (`coin-images.coingecko.com/coins/images/18369/large/logo_-_2021-09-15T100934.765.png`) | Coin added from CoinGecko's category; CoinGecko lists this mint as the coin's Solana address. Not yet compared by eye with the issuer's on-chain image or Jupiter's icon | fe262331d3d7 |
+| BGSOL | bgSoLfRx1wRPehwC9TyG568AGjnf1sQG1MYa8s3FbfY | CoinGecko image for this coin (`coin-images.coingecko.com/coins/images/54550/large/bgsol-logo.png`) | Coin added from CoinGecko's category; CoinGecko lists this mint as the coin's Solana address. Not yet compared by eye with the issuer's on-chain image or Jupiter's icon | 3eb366ed9efb |
 
 ## Native SOL
 

@@ -59,7 +59,7 @@ LIVE=1 npx vitest run test/live # against the real sources. Simulation only, not
 
 ## How the CoinGecko API is used
 
-CoinGecko data does three jobs here. Without it there would be no measured staking rates, no
+CoinGecko data does five jobs here. Without it there would be no measured staking rates, no
 coin risks and no dollar values.
 
 1. **Staking rates are measured, not copied.** For each liquid staking coin yield0r fetches 30
@@ -72,6 +72,16 @@ coin risks and no dollar values.
    staking coin: its deepest fall against SOL in 30 days.
 3. **Prices** for every holding and every cost come from `/simple/price`. A price CoinGecko
    last updated more than 6 hours ago is not used.
+4. **Which staking coins are listed** comes from CoinGecko too. Besides the coins found on
+   Jupiter and Kamino, every coin in CoinGecko's "Liquid Staked SOL" category with a market cap of
+   at least $5M is listed (`/coins/markets?vs_currency=usd&category=liquid-staked-sol`, with its
+   Solana mint from `/coins/list?include_platform=true`). Its rate is measured the same way. yield0r
+   offers a move into one of these only when at least $1M sits in the trading pools it counts for
+   the coin; otherwise the row is compare only.
+5. **The wallet's other coins.** `/onchain/wallets/{address}/balances?networks=solana` (Pro key)
+   gives the USD value of the coins in a wallet that yield0r does not track, so the wallet can say
+   what they are worth. Without a Pro key, or when it does not answer within 3 s, that value is
+   left unknown.
 
 On-chain data comes from GeckoTerminal (CoinGecko's on-chain API):
 
@@ -162,7 +172,7 @@ Fees belong to the whole pool. Incentives are separate. Neither is the net retur
 ## Not built yet
 
 Borrowing and leveraged positions. Personal liquidity pool positions, deposits and withdrawals. Kamino vaults. Claiming rewards.
-More protocols. Automatic rebalancing. A phone wallet deep link.
+More protocols. Automatic rebalancing.
 
 ## Layout
 

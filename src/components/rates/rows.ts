@@ -17,12 +17,11 @@ export const CATEGORY_LABEL: Record<Category, string> = {
 
 export const CATEGORIES: Category[] = ["lending", "staking", "lp", "other"];
 
-export type RateSort = "rate" | "size" | "mean";
+export type RateSort = "rate" | "size";
 
 export const SORT_LABEL: Record<RateSort, string> = {
   rate: "Rate",
   size: "Size",
-  mean: "30 day average",
 };
 
 export interface RateFilter {

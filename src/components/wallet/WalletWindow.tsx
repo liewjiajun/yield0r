@@ -5,7 +5,10 @@ import { Credit } from "@/components/page/Credit";
 import { Well } from "@/components/ui/Well";
 import { Sprite } from "@/components/ui/Sprite";
 import { Button } from "@/components/ui/Button";
-import { ago, shortAddress, usdOrUnknown } from "@/lib/client/format";
+import { Tip } from "@/components/ui/Tip";
+import { ago, shortAddress } from "@/lib/client/format";
+import { TIP } from "@/lib/client/tips";
+import { otherCoins, walletStatus, walletSummary } from "./view";
 import type { Load } from "@/lib/client/load";
 import { Holdings } from "./Holdings";
 
@@ -29,6 +32,23 @@ interface Props {
   shared?: string[];
 }
 
+/** A plain sentence with every dollar amount in the money style. */
+function Money({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\$[\d,]+)/).map((part, i) =>
+        i % 2 ? (
+          <span key={i} className="num money">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
 export function WalletWindow(p: Props) {
   const title = p.sample ? "Your wallet (sample)" : "Your wallet";
   if (!p.address || !p.load) {
@@ -39,13 +59,17 @@ export function WalletWindow(p: Props) {
     );
   }
   const who = p.mode === "watch" ? "Watching" : "Connected to";
-  const status = p.load.state === "ok" ? `${p.sample ? "Sample wallet. " : ""}Read ${ago(p.load.data.at)}.` : null;
+  const status = p.load.state === "ok" ? walletStatus(p.load.data, ago(p.load.data.at), p.sample) : null;
   return (
     <Window title={title} titleId="wallet-h" className="wallet-win" status={status} credit={p.load.state === "ok" && p.load.data.holdings.length > 0 ? <Credit /> : null}>
       <div className="wallet-head">
         <p>
           {who} <span className="num">{shortAddress(p.address)}</span>
-          {p.mode === "watch" ? <span className="tag tag-watch">practice runs only</span> : null}
+          {p.mode === "watch" ? (
+            <span className="tag tag-watch">
+              <Tip text={TIP.practice}>Practice run</Tip>
+            </span>
+          ) : null}
         </p>
         <Button small onClick={p.onForget}>
           {p.mode === "watch" ? "Look at another" : "Disconnect"}
@@ -79,6 +103,7 @@ function WalletBody(p: Props & { load: Load<Portfolio> }) {
   const shared = new Set(p.shared ?? []);
   const own = pf.warnings.filter((w) => !shared.has(w));
   const repeated = pf.warnings.length - own.length;
+  const other = otherCoins(pf);
   if (pf.holdings.length === 0) {
     return (
       <Well role="status" className="state">
@@ -92,19 +117,7 @@ function WalletBody(p: Props & { load: Load<Portfolio> }) {
   return (
     <>
       <p className="wallet-sum">
-        Worth <span className="num money">{usdOrUnknown(pf.totalUsd)}</span> in coins we track. {pf.earningPerYearUsd === 0 ? (
-          <>Earning nothing where it sits now</>
-        ) : (
-          <>
-            Earning about <span className="num money">{usdOrUnknown(pf.earningPerYearUsd)}</span> a year where it sits now
-          </>
-        )}
-        {pf.bestPerYearUsd !== null && pf.earningPerYearUsd !== null && pf.bestPerYearUsd > pf.earningPerYearUsd ? (
-          <>
-            , or about <span className="num money">{usdOrUnknown(pf.bestPerYearUsd)}</span> with the best move for each coin
-          </>
-        ) : null}
-        .
+        <Money text={walletSummary(pf)} />
       </p>
       <Holdings portfolio={pf} venues={p.venues} onMove={p.onMove} busy={p.busy} canSign={p.canSign ?? p.mode === "wallet"} />
       {own.length > 0 ? (
@@ -120,11 +133,7 @@ function WalletBody(p: Props & { load: Load<Portfolio> }) {
       ) : repeated > 0 ? (
         <p className="muted">The notes on the data sources are under All rates.</p>
       ) : null}
-      {pf.otherTokens > 0 ? (
-        <p className="muted">
-          {pf.otherTokens} other {pf.otherTokens === 1 ? "coin is" : "coins are"} in this wallet that yield0r does not track yet.
-        </p>
-      ) : null}
+      {other ? <p className="muted">{other}</p> : null}
     </>
   );
 }

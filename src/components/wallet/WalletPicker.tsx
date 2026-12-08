@@ -3,8 +3,8 @@
 import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Well } from "@/components/ui/Well";
-import { LogoName, WalletLogo } from "@/components/ui/Logo";
-import { EXAMPLE_WALLETS } from "@/lib/client/logos";
+import { WalletLogo } from "@/components/ui/Logo";
+import { OpenInWallet, usePhonePage } from "@/components/wallet/OpenInWallet";
 import "@/components/app/ux.css";
 
 export interface WalletChoice {
@@ -20,32 +20,19 @@ interface Props {
   error?: string | null;
 }
 
-const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+/** The name Android Chrome's built in wallet link shows under, as seen on the page on 8 Dec 2026. */
+const PHONE_LINK = "Mobile Wallet Adapter";
 
-/**
- * "Phantom, Solflare and Backpack", each name with its logo. Plain words, not links: nothing here
- * connects, it only shows what to look for once a wallet is installed.
- */
-function Examples() {
-  const last = EXAMPLE_WALLETS.length - 1;
-  return (
-    <>
-      {EXAMPLE_WALLETS.map((name, i) => (
-        <span key={name}>
-          {i === 0 ? "" : i === last ? " and " : ", "}
-          <LogoName logo={<WalletLogo name={name} size={20} />} text={name} />
-        </span>
-      ))}
-    </>
-  );
-}
+const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 /**
  * Wallets found in this browser, each with "Connect", and a box to paste any address to look at.
  * When the browser has no wallet the paste box leads, so a visitor reaches a wallet view in one step.
+ * On a phone with no wallet, buttons open this page inside a wallet app, where the wallet is found.
  */
 export function WalletPicker({ wallets, connecting, onConnect, onPaste, error }: Props) {
   const id = useId();
+  const phonePage = usePhonePage();
   const [text, setText] = useState("");
   const [bad, setBad] = useState<string | null>(null);
 
@@ -64,9 +51,11 @@ export function WalletPicker({ wallets, connecting, onConnect, onPaste, error }:
   const connect = (
     <div className="picker-wallets">
       <h3 className="sub-h">Connect a wallet</h3>
-      {none ? (
+      {none && phonePage ? (
+        <OpenInWallet pageUrl={phonePage} />
+      ) : none ? (
         <Well role="status" className="picker-none">
-          No wallet found in this browser. <Examples /> show here once installed.
+          No wallet found in this browser.
         </Well>
       ) : (
         <ul className="wallet-list">
@@ -81,6 +70,7 @@ export function WalletPicker({ wallets, connecting, onConnect, onPaste, error }:
           ))}
         </ul>
       )}
+      {!none && phonePage && wallets.every((w) => w.name === PHONE_LINK) ? <OpenInWallet pageUrl={phonePage} /> : null}
       {error ? (
         <Well role="alert" className="state">
           {error}

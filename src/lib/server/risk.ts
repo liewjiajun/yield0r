@@ -95,13 +95,16 @@ export function realPoolsUsd(pools: PoolRow[], isRegistered: (mint: string) => b
   return { usd: total, counted };
 }
 
+/** Below this much USD in the pools yield0r counts, selling is thin: the `thin-exit` caution. */
+export const THIN_EXIT_USD = 1_000_000;
+
 /** Exit money: always shown for staking coins, caution under $1M for any coin. */
 export function thinExitFlag(symbol: string, exitUsd: number | null | undefined, isStaking: boolean): RiskFlag | null {
   if (exitUsd === undefined || exitUsd === null) {
     if (!isStaking) return null;
     return notChecked(`The trading pools for ${symbol} have not been checked yet, so how easily it sells is unknown.`, SRC.pools);
   }
-  if (exitUsd < 1_000_000) {
+  if (exitUsd < THIN_EXIT_USD) {
     return flag('thin-exit', 'caution',
       `Only ${money(exitUsd)} sits in the trading pools yield0r counts for ${symbol} (over a week old, paired with a coin on this list, among the first 20 GeckoTerminal lists), so selling a large amount there could move the price.`,
       exitUsd, SRC.pools);
@@ -126,6 +129,28 @@ export function notChecked(text: string, source: string, value: number | null = 
 export const isDanger = (flags: RiskFlag[]) => flags.some((f) => f.level === 'danger');
 
 const isReg = (mint: string) => regToken(mint) !== undefined;
+
+/** USD in the pools yield0r counts for a coin, or undefined while its pools have not loaded. */
+export function exitUsdOf(mint: string): number | undefined {
+  const pools = peekTokenPools(mint);
+  return pools ? realPoolsUsd(pools, isReg).usd : undefined;
+}
+
+/** The registry source tag of coins taken from CoinGecko's "Liquid Staked SOL" category. */
+export const CG_CATEGORY_SEEN = 'coingecko:liquid-staked-sol';
+
+/** True for a coin that is in the registry only because CoinGecko's category lists it. */
+export const categoryOnly = (t: RegToken) => t.seenIn.length > 0 && t.seenIn.every((s) => s === CG_CATEGORY_SEEN);
+
+/**
+ * Whether yield0r offers moves into a staking coin. Coins that came in only through CoinGecko's
+ * category need a known pool depth of at least $1M (the `thin-exit` line); until then they are
+ * compare only. Every other staking coin is movable, as before.
+ */
+export function stakingActionable(t: RegToken, exitUsd: number | null | undefined): boolean {
+  if (!categoryOnly(t)) return true;
+  return typeof exitUsd === 'number' && Number.isFinite(exitUsd) && exitUsd >= THIN_EXIT_USD;
+}
 
 /**
  * Flags about the coin itself: lowest price (stablecoins), exit money, freeze key.

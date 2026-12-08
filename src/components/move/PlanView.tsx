@@ -3,9 +3,11 @@
 import { useId, useState, type ReactNode } from "react";
 import type { MoveLeg, MovePlan, MoveStep, Venue } from "@/lib/types";
 import { Sprite } from "@/components/ui/Sprite";
-import { RiskBadge, RiskList } from "@/components/ui/RiskBadge";
+import { RiskList } from "@/components/ui/RiskBadge";
+import { RiskWord } from "@/components/ui/RiskWord";
+import { Tip } from "@/components/ui/Tip";
+import { TIP } from "@/lib/client/tips";
 import { Button } from "@/components/ui/Button";
-import { worstLevel } from "@/components/rates/view";
 import { CoinLogo } from "@/components/ui/Logo";
 import { coins, pct, sol, usdOrUnknown } from "@/lib/client/format";
 import type { SpriteName } from "@/lib/client/sprites";
@@ -41,21 +43,20 @@ export function PlanView({ plan, venue, legs, more }: Props & { more?: ReactNode
   const two = plan.transactions.length > 1;
   const loss = plan.costs.swapLossUsd;
   const rentUnsure = plan.warnings.some((w) => w.startsWith("Rent for new accounts could not be measured"));
-  const worst = worstLevel(venue.risk);
   const danger = venue.risk.filter((f) => f.level === "danger");
   return (
     <div className="plan">
       <dl className="facts">
         <Fact k="You put in" v={`${coins(plan.inAmount, 6)} ${plan.inSymbol}`} money logo={legLogo(legs?.from, plan.inSymbol)} />
-        <Fact k="You get about" v={`${coins(plan.outAmountExpected, 6)} ${plan.outSymbol}`} money logo={legLogo(legs?.to, plan.outSymbol)} />
-        <Fact k="Cost" v={usdOrUnknown(plan.costs.totalUsd)} money />
+        <Fact k="You get about" tip={TIP.getAbout} v={`${coins(plan.outAmountExpected, 6)} ${plan.outSymbol}`} money logo={legLogo(legs?.to, plan.outSymbol)} />
+        <Fact k="Cost" tip={TIP.cost} v={usdOrUnknown(plan.costs.totalUsd)} money />
       </dl>
       {danger.length > 0 ? <RiskList flags={danger} /> : null}
       <p className="plan-more">
         <Button small onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={bodyId}>
-          {worst && worst !== "info" ? <RiskBadge level={worst} /> : null}
           {open ? "Hide details" : "Details"}
         </Button>
+        <RiskWord flags={venue.risk} className="plan-risk" />
       </p>
       {open ? (
       <div id={bodyId} className="plan-details">
@@ -71,16 +72,16 @@ export function PlanView({ plan, venue, legs, more }: Props & { more?: ReactNode
           ))}
         </ol>
         <dl className="facts">
-          <Fact k="At least" v={`${coins(plan.outAmountMin, 6)} ${plan.outSymbol}`} money note="If the swap would give less, it cancels itself." />
+          <Fact k="At least" tip={TIP.atLeast} v={`${coins(plan.outAmountMin, 6)} ${plan.outSymbol}`} money />
           {plan.swap ? (
-            <Fact k="Price impact" v={pct(plan.swap.priceImpactPct, 3)} note={`Slippage limit ${pct(plan.swap.slippageBps / 100)}.`} />
+            <Fact k="Price impact" tip={TIP.priceImpact} v={pct(plan.swap.priceImpactPct, 3)} note={`Slippage limit ${pct(plan.swap.slippageBps / 100)}.`} />
           ) : null}
-          <Fact k="Network fee" v={sol(plan.costs.networkFeeSol)} />
+          <Fact k="Network fee" tip={TIP.networkFee} v={sol(plan.costs.networkFeeSol)} />
           {plan.costs.rentSol > 0 || rentUnsure ? (
             <Fact
               k="Refundable deposit"
+              tip={TIP.deposit}
               v={rentUnsure && plan.costs.rentSol === 0 ? "not measured" : sol(plan.costs.rentSol)}
-              note={`Solana locks this to open a ${plan.outSymbol} slot in your wallet. You get it back if you close the slot.`}
             />
           ) : null}
           {plan.swap && loss !== null && loss > 0 ? <Fact k="Swap loss" v={usdOrUnknown(loss)} /> : null}
@@ -98,11 +99,11 @@ export function PlanView({ plan, venue, legs, more }: Props & { more?: ReactNode
   );
 }
 
-function Fact({ k, v, note, money, logo }: { k: string; v: string; note?: string; money?: boolean; logo?: ReactNode }) {
+function Fact({ k, v, note, money, logo, tip }: { k: string; v: string; note?: string; money?: boolean; logo?: ReactNode; tip?: string }) {
   const value = <span className={money ? "num money" : "num"}>{v}</span>;
   return (
     <div className="fact">
-      <dt>{k}</dt>
+      <dt>{tip ? <Tip text={tip}>{k}</Tip> : k}</dt>
       <dd>
         {logo ? (
           <span className="logo-amt">

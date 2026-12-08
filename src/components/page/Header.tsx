@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Sprite } from "@/components/ui/Sprite";
+import { Tip } from "@/components/ui/Tip";
 import { ThemeSwitch } from "./ThemeSwitch";
 
 /**
@@ -29,13 +30,14 @@ interface CounterProps {
   label: string;
   children: ReactNode;
   note: ReactNode;
+  tip?: string;
 }
 
 /** The hit counter frame: a label in the webmaster's voice, the digits, and where the number came from. */
-export function Counter({ label, children, note }: CounterProps) {
+export function Counter({ label, children, note, tip }: CounterProps) {
   return (
     <div className="counter">
-      <p className="counter-label">{label}</p>
+      <p className="counter-label">{tip ? <Tip text={tip}>{label}</Tip> : label}</p>
       {children}
       <p className="counter-note" aria-live="polite">
         {note}

@@ -1,13 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import type { Holding, RiskFlag, Suggestion, Venue } from "@/lib/types";
+import type { Holding, Suggestion, Venue } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { Sprite } from "@/components/ui/Sprite";
-import { RiskBadge, sortFlags } from "@/components/ui/RiskBadge";
-import { LogoName, TokenLogo } from "@/components/ui/Logo";
-import { pct, points, usdOrUnknown } from "@/lib/client/format";
-import { venueCoin } from "@/lib/client/logos";
+import { RiskWord } from "@/components/ui/RiskWord";
+import { pct, points, usdWhole } from "@/lib/client/format";
 import "@/components/app/ux.css";
 
 interface Props {
@@ -22,28 +20,16 @@ interface Props {
 
 const MAX = 3;
 
-/**
- * What changes besides the rate. The headline already names the place and the gain, so this line
- * only says whether the coin changes. A change of issuer is always said.
- */
-function change(h: Holding, s: Suggestion, v: Venue): string {
-  if (s.sameAsset) return "Same coin, no swap.";
+/** The coin a move ends in, as a short tag, only when it differs from the coin held. */
+export function swapTag(s: Suggestion, v: Venue): string | null {
+  if (s.sameAsset) return null;
   const to = v.protocol === "lst" && v.receipt ? v.receipt.symbol : v.deposit.symbol;
-  if (h.token.family === "USD") return `Swaps your ${h.token.symbol} for ${to}, a coin from a different issuer.`;
-  return `Swaps your ${h.token.symbol} for ${to}, so you would hold ${to} instead.`;
-}
-
-/** The flags not shown on the card. Cautions and dangers are named, never folded into a plain count. */
-function more(rest: RiskFlag[]): string {
-  const n = (l: RiskFlag["level"]) => rest.filter((f) => f.level === l).length;
-  const serious = [n("danger") ? `${n("danger")} danger` : "", n("caution") ? `${n("caution")} caution` : ""].filter(Boolean);
-  const notes = `${rest.length} more risk ${rest.length === 1 ? "note" : "notes"}`;
-  return `Plus ${notes}${serious.length ? ` (${serious.join(", ")})` : ""}, all listed in the plan.`;
+  return `swaps to ${to}`;
 }
 
 /**
- * Better places for one holding. The best shows first; the others wait behind one button so a
- * wallet with many coins stays short. Each place keeps its worst risk sentence on the card.
+ * Better places for one holding, one line each: where, the rate, the gain a year, a swap tag, the
+ * risk word with its reason in a tooltip, and the button. The best shows first; the rest wait behind one button.
  */
 export function Suggestions({ holding, suggestions, byId, onMove, busy, canSign }: Props) {
   const [all, setAll] = useState(false);
@@ -62,35 +48,22 @@ export function Suggestions({ holding, suggestions, byId, onMove, busy, canSign 
       <ul className="suggs">
         {shown.map((s) => {
           const v = byId.get(s.venueId) as Venue;
-          const [worst, ...rest] = sortFlags(v.risk);
+          const swap = swapTag(s, v);
+          const where = v.protocol === "lst" ? v.name : v.protocolName;
           return (
             <li key={s.venueId} className="sugg">
-              <div className="sugg-text">
-                <p>
-                  <Sprite name="arrow" scale={2} label="" />{" "}
-                  <strong>
-                    <LogoName logo={<TokenLogo token={venueCoin(v)} size={20} />} text={v.name} />
-                  </strong>{" "}
-                  pays{" "}
-                  <span className="num rate">{pct(v.rate.apy)}</span>, {points(s.apyGain)} more
-                  {s.extraPerYearUsd !== null ? (
-                    <>
-                      , about <span className="num money">{usdOrUnknown(s.extraPerYearUsd)}</span> more a year
-                    </>
-                  ) : null}
-                  .
-                </p>
-                <p className="muted">{change(holding, s, v)}</p>
-                {worst ? (
-                  <p className="sugg-risk">
-                    <RiskBadge level={worst.level} />{" "}
-                    <span>
-                      {worst.text}
-                      {rest.length > 0 ? <span className="muted"> {more(rest)}</span> : null}
-                    </span>
-                  </p>
-                ) : null}
-              </div>
+              <p className="sugg-text">
+                <Sprite name="arrow" scale={2} label="" /> <strong>{where}</strong> pays <span className="num rate">{pct(v.rate.apy)}</span>
+                {s.extraPerYearUsd !== null ? (
+                  <>
+                    , about <span className="num money">{usdWhole(s.extraPerYearUsd)}</span> more a year
+                  </>
+                ) : (
+                  <>, {points(s.apyGain)} more</>
+                )}
+                {swap ? <span className="tag sugg-swap">{swap}</span> : null}
+                <RiskWord flags={v.risk} className="sugg-risk" />
+              </p>
               {v.actionable ? (
                 <Button onClick={() => onMove(holding, s, v)} disabled={busy}>
                   {canSign ? "Move it" : "Practice run"}

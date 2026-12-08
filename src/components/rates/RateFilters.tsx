@@ -15,7 +15,7 @@ interface Props {
   total: number;
 }
 
-const SORTS: RateSort[] = ["rate", "size", "mean"];
+const SORTS: RateSort[] = ["rate", "size"];
 
 /** One row of compact selects and a search box, a live count, and Clear. Every control has a visible label. */
 export function RateFilters({ value, onChange, options, found, total }: Props) {

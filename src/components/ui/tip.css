@@ -1,0 +1,99 @@
+/* Tooltips: the classic Windows 95 yellow box. Paper face, a dark square border, small plain text, no shadow.
+   Same rules as globals.css: palette tokens only, square corners, even pixels, no easing. */
+
+.tip {
+  position: relative;
+  display: inline;
+}
+
+.tip[data-open] {
+  z-index: 30;
+}
+
+/* The trigger is a real button dressed as a word, with a dotted underline so it looks tappable */
+.tip-word {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: help;
+}
+
+.tip-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: 8px;
+  padding: 0;
+  vertical-align: 2px;
+  background: var(--grey);
+  color: var(--navy);
+  font: 400 22px/20px var(--pixel);
+  cursor: help;
+}
+
+.tip-mark:active {
+  border-color: var(--shade) var(--white) var(--white) var(--shade);
+}
+
+.tip-box {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 30;
+  display: block;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 32px));
+  margin-top: 4px;
+  padding: 4px 8px;
+  background: var(--paper);
+  color: var(--navy);
+  border: 2px solid var(--navy);
+  font: 400 16px/24px var(--serif);
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+}
+
+/* A floating box never blocks the word or button under it: a click there reaches that control */
+@media (min-width: 722px) {
+  .tip-box {
+    pointer-events: none;
+  }
+}
+
+.tip-box[hidden] {
+  display: none;
+}
+
+/* Table headers keep their tooltips above the rows under them */
+.rates thead th,
+.pools thead th {
+  z-index: 3;
+}
+
+.rates thead th .tip-box,
+.pools thead th .tip-box {
+  font-size: 16px;
+}
+
+/* Phone: the box sits in the flow under its trigger, never floating past the edge */
+@media (max-width: 720px) {
+  /* The trigger stays on its line; the box breaks onto its own line under it, as wide as the space allows */
+  .tip-box {
+    position: static;
+    width: auto;
+    max-width: 100%;
+    margin-bottom: 4px;
+  }
+}

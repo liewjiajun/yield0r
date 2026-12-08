@@ -113,6 +113,30 @@ the name; look up coins by mint, not by ticker. Sources are listed in `docs/LOGO
 Risk levels are typographic, in Pixelify Sans inside a small bevel box: `i` (info, cyan or link),
 `!` (caution, navy on sun), `X` (danger, paper on red or blood). Always followed by the sentence.
 
+## Tooltips
+
+A classic Windows 95 tooltip: a `--paper` box with a 2px navy border, square, 16px Times, no shadow,
+280px wide at most. `Tip` wraps a word; `TipMark` is a small square `?` for a table header.
+
+- The trigger is a real button styled as text with a dotted underline, so it looks tappable. It opens
+  on hover and keyboard focus, and on tap. Escape, blur, a tap outside or a second tap close it. One
+  is open at a time.
+- On a desktop it floats under the word and is kept inside its window. Under 720px it sits in the flow
+  under the word, so it never makes the page scroll sideways.
+- Every sentence lives in `src/lib/client/tips.ts` and is written once. A note under a value that
+  says the same as its tooltip is removed.
+- "Caution" and "Higher risk" are always tooltips. The tooltip is that row's own worst sentence, then
+  "Plus N more in Details." when there are more. The full list with sources stays in Details.
+- "Not measured", "Not reported" and "Compare only" explain themselves wherever they appear.
+
+## Show less
+
+A first time visitor sees one line per thing. Fine print goes into a tooltip or the row's Details;
+nothing true is deleted. A holding is one line (amount, where, value, rate). A suggestion is one line
+(where, rate, gain a year, a swap tag, the risk word) and its button. All rates shows Where, Category,
+Rate, Size and Details; what you earn and the 30 day average sit in Details. Top yields leaves out
+lending a staking coin that pays less than 0.1% more than holding it.
+
 ## Words
 
 - **Jokes live in the chrome. Money lines are plain.** Headings, the marquee frame and badges may
