@@ -8,8 +8,8 @@ export function pct(n: number, digits = 2): string {
 }
 
 export function points(n: number): string {
-  const v = Math.abs(n).toFixed(2);
-  return `${v} ${v === "1.00" ? "point" : "points"}`;
+  // A gap between two yearly rates, shown as a percent ("0.57%") because readers know % better than points.
+  return `${Math.abs(n).toFixed(2)}%`;
 }
 
 /** Compact dollars for pool sizes: $840K, $12.3M, $1.20B. */

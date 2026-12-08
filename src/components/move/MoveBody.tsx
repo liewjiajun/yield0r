@@ -2,7 +2,7 @@ import type { MovePlan } from "@/lib/types";
 import { breakEven } from "@/lib/math";
 import { Sprite } from "@/components/ui/Sprite";
 import { Well } from "@/components/ui/Well";
-import { coins } from "@/lib/client/format";
+import { coins, pct } from "@/lib/client/format";
 import { stageCount, stagesDone, type MoveContext, type MovePhase } from "@/lib/client/move";
 import { PlanView } from "./PlanView";
 import { Payback } from "./Payback";
@@ -26,7 +26,7 @@ export function phaseText(p: MovePhase, ctx: MoveContext): string {
     case "sending":
       return p.landed > p.i ? `Landed ${p.landed} of ${n}.` : `Sending ${p.i + 1} of ${n}.`;
     case "done":
-      return `Done. ${coins(p.plan.outAmountExpected)} ${p.plan.outSymbol} is now in ${ctx.venue.name}.`;
+      return `Done. You moved ${coins(p.plan.inAmount)} ${p.plan.inSymbol} to ${ctx.venue.name} and got at least ${coins(p.plan.outAmountMin)} ${p.plan.outSymbol}. ${earnsLine(ctx)}`;
     case "partial":
       return "The first part landed and the second did not.";
     case "failed":
@@ -34,6 +34,13 @@ export function phaseText(p: MovePhase, ctx: MoveContext): string {
     case "rejected":
       return "You said no in the wallet. Nothing moved.";
   }
+}
+
+/** What the finished move earns now, against what it earned before when that is known. */
+function earnsLine(ctx: MoveContext): string {
+  const now = pct(ctx.venue.rate.apy);
+  if (ctx.holding.rateUnknown || ctx.holding.currentApy <= 0) return `It now earns ${now} a year.`;
+  return `It now earns ${now} a year instead of ${pct(ctx.holding.currentApy)}.`;
 }
 
 function tx(sig: string) {
@@ -75,7 +82,9 @@ export function MoveBody({ phase, ctx }: { phase: MovePhase; ctx: MoveContext })
         <Well role="status" className="state good">
           <Sprite name="coin" scale={4} label="" />
           <span>
-            Done. <span className="num money">{coins(p.plan.outAmountExpected)} {p.plan.outSymbol}</span> is now in {ctx.venue.name}.{" "}
+            Done. You moved <span className="num money">{coins(p.plan.inAmount)} {p.plan.inSymbol}</span> to {ctx.venue.name} and got at least{" "}
+            <span className="num money">{coins(p.plan.outAmountMin)} {p.plan.outSymbol}</span>.{" "}
+            {earnsLine(ctx)}{" "}
             {p.sigs.length > 0 ? tx(p.sigs[p.sigs.length - 1]) : null}
           </span>
         </Well>
@@ -114,7 +123,7 @@ export function MoveBody({ phase, ctx }: { phase: MovePhase; ctx: MoveContext })
           </span>
         </Well>
       ) : null}
-      {inFlight && plan ? (
+      {inFlight && plan && p.k !== "done" ? (
         <p>
           Moving <span className="num money">{coins(plan.inAmount)} {plan.inSymbol}</span> to {ctx.venue.name}, in{" "}
           {plan.transactions.length === 1 ? "one transaction" : `${plan.transactions.length} transactions`}.
