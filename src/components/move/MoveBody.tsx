@@ -142,8 +142,7 @@ export function MoveBody({ phase, ctx }: { phase: MovePhase; ctx: MoveContext })
       ) : null}
       {plan && plan.ok && (p.k === "plan" || p.k === "requote" || p.k === "refresh" || p.k === "rejected") ? (
         <>
-          <PlanView plan={plan} venue={ctx.venue} legs={ctx.request} />
-          <Payback be={payback(plan, ctx)} />
+          <PlanView plan={plan} venue={ctx.venue} legs={ctx.request} more={<Payback be={payback(plan, ctx)} />} />
         </>
       ) : null}
     </>

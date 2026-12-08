@@ -1173,6 +1173,16 @@ html[data-theme="light"] .theme-to-light {
   color: var(--coal);
 }
 
+.plan-more {
+  margin: 8px 0 0;
+}
+
+.plan-details {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .plan-note {
   font-size: 16px;
   line-height: 24px;

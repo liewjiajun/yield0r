@@ -55,8 +55,7 @@ export function MoveDialog({ ctx, phase, onApprove, onClose, inline, sample, pas
       </div>
       {canApprove && p.k === "plan" ? (
         <p className="ux-dlg-note">
-          Nothing has moved yet. Next, yield0r gets a fresh quote and your wallet asks you once. Your coins move only if you
-          approve there.
+          Nothing moves until you approve in your wallet.
         </p>
       ) : null}
       {ctx.practice && readable ? (

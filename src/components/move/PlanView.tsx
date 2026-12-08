@@ -1,7 +1,11 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useId, useState, type ReactNode } from "react";
 import type { MoveLeg, MovePlan, MoveStep, Venue } from "@/lib/types";
 import { Sprite } from "@/components/ui/Sprite";
-import { RiskList } from "@/components/ui/RiskBadge";
+import { RiskBadge, RiskList } from "@/components/ui/RiskBadge";
+import { Button } from "@/components/ui/Button";
+import { worstLevel } from "@/components/rates/view";
 import { CoinLogo } from "@/components/ui/Logo";
 import { coins, pct, sol, usdOrUnknown } from "@/lib/client/format";
 import type { SpriteName } from "@/lib/client/sprites";
@@ -24,62 +28,67 @@ interface Props {
   legs?: { from: MoveLeg; to: MoveLeg };
 }
 
-/** Everything the user must know before signing, in plain lines with the numbers in them. */
-export function PlanView({ plan, venue, legs }: Props) {
+/**
+ * The plan in three lines: what goes in, what comes out, what it costs. Everything else (minimum,
+ * price impact, fees, deposit, risks, payback) sits behind one Details button.
+ */
+export function PlanView({ plan, venue, legs, more }: Props & { more?: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const bodyId = useId();
   const two = plan.transactions.length > 1;
   const loss = plan.costs.swapLossUsd;
   const rentUnsure = plan.warnings.some((w) => w.startsWith("Rent for new accounts could not be measured"));
+  const worst = worstLevel(venue.risk);
+  const danger = venue.risk.filter((f) => f.level === "danger");
   return (
     <div className="plan">
-      <ol className="plan-steps">
-        {plan.steps.map((s, i) => (
-          <li key={i} className="plan-step">
-            <Sprite name={STEP_SPRITE[s.kind]} scale={2} />
-            <span>
-              {s.label}
-              {two ? <span className="tag">part {s.tx + 1} of {plan.transactions.length}</span> : null}
-            </span>
-          </li>
-        ))}
-      </ol>
       <dl className="facts">
         <Fact k="You put in" v={`${coins(plan.inAmount, 6)} ${plan.inSymbol}`} money logo={legLogo(legs?.from, plan.inSymbol)} />
-        <Fact
-          k="Expected to arrive"
-          v={`${coins(plan.outAmountExpected, 6)} ${plan.outSymbol}`}
-          money
-          logo={legLogo(legs?.to, plan.outSymbol)}
-        />
-        <Fact k="At least" v={`${coins(plan.outAmountMin, 6)} ${plan.outSymbol}`} money note="If the swap would give less, it cancels itself." />
-        {plan.swap ? (
-          <Fact
-            k="Price impact"
-            v={pct(plan.swap.priceImpactPct, 3)}
-            note={`Route: ${plan.swap.route.join(", ") || "Jupiter"}. Slippage limit ${pct(plan.swap.slippageBps / 100)}.`}
-          />
-        ) : null}
-        <Fact k="Network fee" v={sol(plan.costs.networkFeeSol)} />
-        <Fact
-          k="Rent"
-          v={rentUnsure && plan.costs.rentSol === 0 ? "not measured" : sol(plan.costs.rentSol)}
-          note={plan.costs.rentSol > 0 ? "Held in a new account for you. You get it back if the account is closed." : rentUnsure ? "Part of this move cannot be tested until the first part lands." : undefined}
-        />
-        {plan.swap ? (
-          <Fact
-            k={loss !== null && loss < 0 ? "Swap gain" : "Swap loss"}
-            v={usdOrUnknown(loss === null ? null : Math.abs(loss))}
-            note="The difference between what goes in and what comes out, at market prices."
-          />
-        ) : null}
-        <Fact k="Total cost" v={usdOrUnknown(plan.costs.totalUsd)} money />
+        <Fact k="You get about" v={`${coins(plan.outAmountExpected, 6)} ${plan.outSymbol}`} money logo={legLogo(legs?.to, plan.outSymbol)} />
+        <Fact k="Cost" v={usdOrUnknown(plan.costs.totalUsd)} money />
       </dl>
-      {plan.warnings.map((w) => (
-        <p key={w} className="plan-note">
-          {w}
-        </p>
-      ))}
-      <h3 className="sub-h">Risks at {venue.name}</h3>
-      <RiskList flags={venue.risk} />
+      {danger.length > 0 ? <RiskList flags={danger} /> : null}
+      <p className="plan-more">
+        <Button small onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={bodyId}>
+          {worst && worst !== "info" ? <RiskBadge level={worst} /> : null}
+          {open ? "Hide details" : "Details"}
+        </Button>
+      </p>
+      <div id={bodyId} hidden={!open} className="plan-details">
+        <ol className="plan-steps">
+          {plan.steps.map((s, i) => (
+            <li key={i} className="plan-step">
+              <Sprite name={STEP_SPRITE[s.kind]} scale={2} />
+              <span>
+                {s.label}
+                {two ? <span className="tag">part {s.tx + 1} of {plan.transactions.length}</span> : null}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <dl className="facts">
+          <Fact k="At least" v={`${coins(plan.outAmountMin, 6)} ${plan.outSymbol}`} money note="If the swap would give less, it cancels itself." />
+          {plan.swap ? (
+            <Fact k="Price impact" v={pct(plan.swap.priceImpactPct, 3)} note={`Slippage limit ${pct(plan.swap.slippageBps / 100)}.`} />
+          ) : null}
+          <Fact k="Network fee" v={sol(plan.costs.networkFeeSol)} />
+          {plan.costs.rentSol > 0 || rentUnsure ? (
+            <Fact
+              k="Refundable deposit"
+              v={rentUnsure && plan.costs.rentSol === 0 ? "not measured" : sol(plan.costs.rentSol)}
+              note={`Solana locks this to open a ${plan.outSymbol} slot in your wallet. You get it back if you close the slot.`}
+            />
+          ) : null}
+          {plan.swap && loss !== null && loss > 0 ? <Fact k="Swap loss" v={usdOrUnknown(loss)} /> : null}
+        </dl>
+        {plan.warnings.filter((w) => !w.startsWith("Rent for new accounts")).map((w) => (
+          <p key={w} className="plan-note">
+            {w}
+          </p>
+        ))}
+        {venue.risk.length > danger.length ? <RiskList flags={venue.risk.filter((f) => f.level !== "danger")} /> : null}
+        {more}
+      </div>
     </div>
   );
 }
