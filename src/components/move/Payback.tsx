@@ -2,7 +2,7 @@ import type { BreakEven } from "@/lib/types";
 import { RiskBadge } from "@/components/ui/RiskBadge";
 
 const VERDICT: Record<BreakEven["verdict"], { head: string; level: "info" | "caution" | "danger" }> = {
-  "worth-it": { head: "Pays back within a month", level: "info" },
+  "worth-it": { head: "Pays back quickly", level: "info" },
   slow: { head: "Pays back slowly", level: "caution" },
   "not-worth-it": { head: "Probably not worth it", level: "danger" },
   unknown: { head: "Payback unknown", level: "caution" },

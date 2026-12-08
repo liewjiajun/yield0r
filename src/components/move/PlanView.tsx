@@ -10,6 +10,9 @@ import { CoinLogo } from "@/components/ui/Logo";
 import { coins, pct, sol, usdOrUnknown } from "@/lib/client/format";
 import type { SpriteName } from "@/lib/client/sprites";
 
+// Server notes that only repeat a row shown above, so the plan does not say the same thing twice.
+const REPEATS = ["Rent for new accounts could not be measured", "is locked as rent in new accounts", "more than it takes. The total counts"];
+
 const STEP_SPRITE: Record<MoveStep["kind"], SpriteName> = { withdraw: "step-out", swap: "step-swap", deposit: "step-in" };
 
 /**
@@ -54,7 +57,8 @@ export function PlanView({ plan, venue, legs, more }: Props & { more?: ReactNode
           {open ? "Hide details" : "Details"}
         </Button>
       </p>
-      <div id={bodyId} hidden={!open} className="plan-details">
+      {open ? (
+      <div id={bodyId} className="plan-details">
         <ol className="plan-steps">
           {plan.steps.map((s, i) => (
             <li key={i} className="plan-step">
@@ -81,7 +85,7 @@ export function PlanView({ plan, venue, legs, more }: Props & { more?: ReactNode
           ) : null}
           {plan.swap && loss !== null && loss > 0 ? <Fact k="Swap loss" v={usdOrUnknown(loss)} /> : null}
         </dl>
-        {plan.warnings.filter((w) => !w.startsWith("Rent for new accounts")).map((w) => (
+        {plan.warnings.filter((w) => !REPEATS.some((r) => w.includes(r))).map((w) => (
           <p key={w} className="plan-note">
             {w}
           </p>
@@ -89,6 +93,7 @@ export function PlanView({ plan, venue, legs, more }: Props & { more?: ReactNode
         {venue.risk.length > danger.length ? <RiskList flags={venue.risk.filter((f) => f.level !== "danger")} /> : null}
         {more}
       </div>
+      ) : null}
     </div>
   );
 }
