@@ -32,7 +32,7 @@ export function MoveRates({ holding, venue }: { holding: Holding; venue: Venue }
           <span className="num rate">{pct(venue.rate.apy)}</span>
         </span>
       </p>
-      {gain !== null && gain > 0 ? <p className="mv-gain">{points(gain)} more a year</p> : null}
+      {gain !== null && gain > 0 ? <p className="mv-gain"><span className="num">{points(gain)}</span> more a year</p> : null}
     </div>
   );
 }
