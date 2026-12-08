@@ -11,6 +11,7 @@ import { buildRequest } from "@/lib/client/move";
 import type { LpPool } from "@/lib/lp-types";
 import type { Holding } from "@/lib/types";
 import { POOL_STATES } from "./poolStates";
+import { AMOUNT_STATES } from "./amountStates";
 
 export interface LabState {
   id: string;
@@ -22,6 +23,8 @@ export interface LabState {
   whereTo?: Holding;
   /** Pools for "Where to?" and All rates. Left out means none. */
   pools?: LpPool[];
+  /** What the amount field holds when it is not the planned amount. */
+  amountDraft?: string;
 }
 
 const ok = <T,>(data: T): Load<T> => ({ state: "ok", data });
@@ -78,4 +81,5 @@ export const LAB_STATES: LabState[] = [
   { id: "restake-sending", label: "Restake: sending", ...reFull, move: { phase: { k: "sending", plan: MOCK_PLAN_RESTAKE, i: 0, landed: 0, sigs: [] }, ctx: restake } },
   { id: "restake-done", label: "Restake: done", ...reFull, move: { phase: { k: "done", plan: MOCK_PLAN_RESTAKE, sigs: [reSig] }, ctx: restake } },
   ...POOL_STATES,
+  ...AMOUNT_STATES,
 ];

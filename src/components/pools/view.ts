@@ -3,6 +3,8 @@
 // and missing is never shown as zero.
 import type { LpComparison, LpPool, LpResponse } from "@/lib/lp-types";
 import { usd } from "@/lib/math";
+import { lpFeeYield, lpFeeYield7d } from "@/lib/lp-yield";
+import { pct } from "@/lib/client/format";
 
 export type PoolKind = LpPool["kind"];
 export type PoolOrder = "fee" | "liquidity" | "volume" | "pair";
@@ -43,18 +45,25 @@ export const ORDER_LABEL: Record<PoolOrder, string> = {
   pair: "Pair name, A to Z",
 };
 
-/** The one caveat the pool list shows by default, under its header. */
-/** What this page's fee yield is made of. The general meaning is the Fee yield tooltip in tips.ts. */
-export const FEE_WINDOW = "Fee yield on this page uses the last 24 hours of trading fees over liquidity, times 365.";
+/** The one caveat the pool list shows by default, under its header. The general meaning is the Fee yield tooltip in tips.ts. */
+export const FEE_WINDOW =
+  "Fee yield uses the last 24 hours of trading fees over liquidity, times 365. A pool with no 24 hour figure uses its last 7 days instead.";
 
 /**
- * Fee yield: the last 24 hours of trading fees divided by liquidity, times 365, as a percent.
+ * Fee yield as a yearly percent, by the one rule in lp-yield.ts: the last 24 hours of fees over liquidity, else 7 days.
  * Only from a real fee and a real liquidity above zero. Anything else is missing, never zero.
  */
-export function feeYieldPct(p: Pick<LpPool, "fee24hUsd" | "tvlUsd">): number | null {
-  if (!known(p.fee24hUsd) || !known(p.tvlUsd)) return null;
-  if (p.tvlUsd <= 0 || p.fee24hUsd < 0) return null;
-  return (p.fee24hUsd / p.tvlUsd) * 365 * 100;
+export function feeYieldPct(p: Pick<LpPool, "fee24hUsd" | "fee7dUsd" | "tvlUsd">): number | null {
+  return lpFeeYield(p)?.pct ?? null;
+}
+
+/** The Details sentence that names the window, and the 7 day figure when the headline is 24 hours. */
+export function feeWindowLine(p: Pick<LpPool, "fee24hUsd" | "fee7dUsd" | "tvlUsd">): string {
+  const fy = lpFeeYield(p);
+  if (fy === null) return "Fee yield: not reported, because the source gave no fee figure or no pool size.";
+  const head = `Fee yield from the last ${fy.window === "7d" ? "7 days" : "24 hours"} of fees over pool size, as a yearly rate.`;
+  const week = fy.window === "24h" ? lpFeeYield7d(p) : null;
+  return week === null ? head : `${head} Over the last 7 days it was ${pct(week)}.`;
 }
 
 export function pairName(p: LpPool): string {

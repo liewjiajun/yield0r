@@ -162,6 +162,29 @@ are, and a move started from one looks exactly as it always has (a test pins its
   plan's own words. After 90 seconds with no answer the dialog says yield0r stopped waiting and the move may
   still land; it never says nothing moved then.
 
+## Amount box
+
+A move takes the whole holding unless the user says less. The plan screen has one row above its three lines:
+"Amount", a text field (decimal keyboard on phones), the coin symbol, then small plain buttons Half, Max and
+Update. Approve stays the one primary button.
+
+- Half and Max fill the field. Half is half of what can move, cut to the coin's decimals, never rounded up.
+  Max is the whole holding, less 0.02 SOL for SOL in the wallet itself.
+- Update, or Enter in the field, asks for a new plan for the typed amount. It is off until the field holds a
+  valid amount that differs from the planned one.
+- A bad amount shows one plain sentence under the row ("USDC has 6 decimal places.", "You have 1,735 USDC in
+  Kamino Lend.") and keeps Update off. The planned amount itself is never shown as an error.
+- The box shows only before anything is sent: a plan (passed or failed, so a smaller amount can be tried) and a
+  failure with nothing signed. Never while planning, in the wallet, sending or after. It shows in a practice
+  run too. A move from a suggestion shows it in the app; the pinned suggestion markup is the dialog without it.
+- At 320 wide the row wraps; nothing scrolls sideways. Every button and the field are 44px tall or more.
+
+## Fee yield window
+
+A pool's fee yield is the last 24 hours of trading fees over its size, as a yearly rate: what Raydium, Orca and
+Meteora each show as the headline. A pool with no 24 hour figure uses 7 days. Details names the window and, under
+a 24 hour headline, adds "Over the last 7 days it was X%." Nothing else about the 7 day figure shows by default.
+
 ## Words
 
 - **Jokes live in the chrome. Money lines are plain.** Headings, the marquee frame and badges may

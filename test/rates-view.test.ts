@@ -10,7 +10,7 @@ import type { Load } from '../src/lib/client/load';
 import { MOCK_VENUES, T } from '../src/lib/client/mock';
 import { ALL_RATES, allRows, lpRow, venueRow, type RateRow } from '../src/components/rates/rows';
 import {
-  categoryOf, clearRateFilter, earnWord, filterRows, isRateFiltered, lpFeeYield, rateOptions, rowRate, sortRows, topYields,
+  categoryOf, clearRateFilter, earnWord, filterRows, isRateFiltered, lpFeeYield, lpFeeYield7d, rateOptions, rowRate, sortRows, topYields,
 } from '../src/components/rates/view';
 import { familyOf } from '../src/components/rates/family';
 import { RatesWindow } from '../src/components/rates/RatesWindow';
@@ -64,18 +64,30 @@ describe('category and what you earn', () => {
 });
 
 describe('pool fee yield', () => {
-  it('prefers 7 days, falls back to 24 hours, and is null without real inputs', () => {
-    const w7 = lpFeeYield({ fee7dUsd: 700, fee24hUsd: 500, tvlUsd: 36_500 });
+  it('prefers 24 hours, falls back to 7 days, and is null without real inputs', () => {
+    const d1 = lpFeeYield({ fee7dUsd: 700, fee24hUsd: 500, tvlUsd: 36_500 });
+    expect(d1?.window).toBe('24h');
+    expect(d1?.pct).toBeCloseTo(500, 9);
+    const w7 = lpFeeYield({ fee7dUsd: 700, fee24hUsd: null, tvlUsd: 36_500 });
     expect(w7?.window).toBe('7d');
     expect(w7?.pct).toBeCloseTo(100, 9);
-    const d1 = lpFeeYield({ fee7dUsd: null, fee24hUsd: 100, tvlUsd: 36_500 });
-    expect(d1?.window).toBe('24h');
-    expect(d1?.pct).toBeCloseTo(100, 9);
+    expect(lpFeeYield({ fee7dUsd: 700, fee24hUsd: Number.NaN, tvlUsd: 36_500 })?.window).toBe('7d');
+    expect(lpFeeYield({ fee7dUsd: 700, fee24hUsd: -1, tvlUsd: 36_500 })?.window).toBe('7d');
     expect(lpFeeYield({ fee24hUsd: 100, tvlUsd: 36_500 })?.window).toBe('24h');
     for (const tvlUsd of [0, -5, null]) expect(lpFeeYield({ fee7dUsd: 7, fee24hUsd: 1, tvlUsd })).toBeNull();
     expect(lpFeeYield({ fee7dUsd: null, fee24hUsd: null, tvlUsd: 1000 })).toBeNull();
     expect(lpFeeYield({ fee7dUsd: Number.NaN, fee24hUsd: Number.NaN, tvlUsd: 1000 })).toBeNull();
-    expect(lpFeeYield({ fee7dUsd: 0, fee24hUsd: 5, tvlUsd: 1000 })).toEqual({ pct: 0, window: '7d' });
+    expect(lpFeeYield({ fee7dUsd: 5, fee24hUsd: 0, tvlUsd: 1000 })).toEqual({ pct: 0, window: '24h' });
+    expect(lpFeeYield({ fee7dUsd: 0, fee24hUsd: null, tvlUsd: 1000 })).toEqual({ pct: 0, window: '7d' });
+  });
+
+  it('keeps the 7 day figure for Details, and null when it is not known', () => {
+    expect(lpFeeYield7d({ fee7dUsd: 700, fee24hUsd: 500, tvlUsd: 36_500 })).toBeCloseTo(100, 9);
+    expect(lpFeeYield7d({ fee7dUsd: 0, fee24hUsd: 5, tvlUsd: 1000 })).toBe(0);
+    expect(lpFeeYield7d({ fee7dUsd: null, fee24hUsd: 5, tvlUsd: 1000 })).toBeNull();
+    expect(lpFeeYield7d({ fee24hUsd: 5, tvlUsd: 1000 })).toBeNull();
+    for (const tvlUsd of [0, -5, null, Number.NaN]) expect(lpFeeYield7d({ fee7dUsd: 7, fee24hUsd: 1, tvlUsd })).toBeNull();
+    expect(lpFeeYield7d({ fee7dUsd: -1, fee24hUsd: 1, tvlUsd: 1000 })).toBeNull();
   });
 
   it('shows Not reported for a pool without a fee yield, never zero', () => {
@@ -89,11 +101,17 @@ describe('pool fee yield', () => {
 
   it('says which window the rate used, compare only, and links to /pools and the source', () => {
     const html = renderToStaticMarkup(createElement(RatesTable, {
-      rows: [lpRow(pool('sample-7', { fee7dUsd: 700 })), lpRow(pool('sample-24', { fee24hUsd: 100 }))], caption: 'x',
+      rows: [
+        lpRow(pool('sample-7', { fee7dUsd: 700, fee24hUsd: null })),
+        lpRow(pool('sample-24', { fee24hUsd: 100 })),
+        lpRow(pool('sample-both', { fee24hUsd: 500, fee7dUsd: 700, tvlUsd: 36_500 })),
+      ], caption: 'x',
     }));
     const t = text(html);
     expect(t).toContain('Fee yield from the last 7 days of fees over pool size, as a yearly rate. Not a guaranteed return. Compare only.');
-    expect(t).toContain('Fee yield from the last 24 hours of fees over pool size, as a yearly rate.');
+    expect(t).toContain('Fee yield from the last 24 hours of fees over pool size, as a yearly rate. Not a guaranteed return.');
+    expect(t).toContain('Fee yield from the last 24 hours of fees over pool size, as a yearly rate. Over the last 7 days it was 100.00%. Not a guaranteed return.');
+    expect(t.match(/Over the last 7 days/g)).toHaveLength(1);
     expect(html).toContain('href="/pools"');
     expect(html).toContain('href="https://www.geckoterminal.com/solana/pools/sample-7"');
   });

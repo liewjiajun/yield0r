@@ -49,6 +49,23 @@ Credit: "Data by CoinGecko API" (link `https://www.coingecko.com/en/api`) as tex
 Top yields, All rates, Your wallet (when holdings show) and each pools table, in every load state.
 Pool tables add "Pool data by GeckoTerminal". The footer always lists the CoinGecko credit first.
 
+## How exchanges show a pool's rate (read on 9 Dec 2026)
+
+yield0r's pool fee yield follows the common headline: the last 24 hours of gross trading fees over pool size,
+as a yearly rate. The 7 day figure is kept in Details.
+
+- Raydium API `pools/info/ids` (SOL/USDC standard pool): `day.apr` equals `day.volumeFee` x 365 / `tvl` to two
+  decimals, and `day.volumeFee` equals `day.volume` x `feeRate`, so it is gross fees. The test fixture
+  `lp-wallet-share.json` shows the same: `day.apr` 19.77, worked out 19.767.
+- Raydium docs, https://docs.raydium.io/algorithms/clmm-apr: the APR on the Raydium UI is the realised fee APR
+  over the past 24 hours, projected to a year.
+- Orca API `https://api.orca.so/v2/solana/pools`: the top level `yieldOverTvl` equals `stats.24h.yieldOverTvl`,
+  and `stats.24h.fees` equals volume x fee rate.
+- Meteora API `https://dlmm.datapi.meteora.ag/pools`: `apr` equals `fee_tvl_ratio.24h`; Meteora's docs name the
+  headline "24h Fee / TVL %".
+- DefiLlama yield server README, APY methodology (https://github.com/DefiLlama/yield-server): fee based APY values
+  should be worked out over a 24 hour window.
+
 ## Sources checked live on 3 Dec 2026 (samples saved in `test/fixtures/`)
 
 **DefiLlama** `GET https://yields.llama.fi/pools` (10.9 MB, cache hard). Solana has 4,371 pools.
@@ -129,7 +146,7 @@ a content hash in `test/data-cg-lsts.test.ts`.
 | Kamino Lend | main market reserves with at least $5M supplied and a rate above 0 | Kamino's `supplyApy` | yes |
 | Liquid staking | staking coins in the registry (`isLst`), including those from the CoinGecko category | **measured** from CoinGecko history. When the measurement is missing or not trusted the venue is marked `rateUnknown`: shown as "Not measured", ranked last, never suggested | yes, by swapping SOL for the coin. A coin that came in only through the CoinGecko category is movable only when the pool depth yield0r counts for it (the `thin-exit` figure) is known and at least $1M; otherwise compare only (`stakingActionable` in `risk.ts`) |
 | Watch only | up to 15 other Solana single-coin pools on DefiLlama with at least $10M. A DefiLlama staking row for a coin the board measures itself (matched by `llamaStaking`) is dropped, so no coin is listed twice. A pool DefiLlama lists twice (same coin, rate within 0.01 points, size within 1%) is shown once | DefiLlama | no, link out |
-| Liquidity pool | pools from `/api/lps`, appended to All rates when they arrive | fee yield: 7 day fees / liquidity x 365/7 x 100 when Orca (`stats.7d.fees`) or Raydium (`week.volumeFee`) report it and it fits volume at the fee rate; else 24 hour fees x 365. Null, shown "Not reported", when either input is missing or liquidity is 0 or less | only Raydium standard pools that pass the pool admission rule below (they carry `move`). Every other pool is compare only. No pool is ever in Top yields, suggestions or wallet earnings |
+| Liquidity pool | pools from `/api/lps`, appended to All rates when they arrive | fee yield (`lpFeeYield` in `src/lib/lp-yield.ts`, one rule everywhere): the last 24 hours of gross trading fees / liquidity x 365 x 100, the headline rate Raydium, Orca and Meteora each show; else, only when there is no 24 hour figure, 7 day fees / liquidity x 365/7 x 100 from Orca (`stats.7d.fees`) or Raydium (`week.volumeFee`) when it fits volume at the fee rate. Details names the window and, under a 24 hour headline, adds "Over the last 7 days it was X%." when the 7 day figure is known. Null, shown "Not reported", when either input is missing or liquidity is 0 or less | only Raydium standard pools that pass the pool admission rule below (they carry `move`). Every other pool is compare only. No pool is ever in Top yields, suggestions or wallet earnings |
 
 All rates shows every row in one list, highest rate first, unknown rates last. Filters: category
 (Lending, Liquid staking, Liquidity pool, Other), asset type (Stables, SOL, Other), asset (a pool
@@ -161,7 +178,7 @@ the registry (at most 20, largest raw balance first) go to Raydium `pools/info/l
 `venueId` null, `token` the LP coin named "A/B LP" ("Raydium A/B pool share", family OTHER, no
 CoinGecko id), `amount` the LP coin balance, and `lp` with each coin's part (balance / `lpAmount` x
 `mintAmount`, cut to the coin's decimals) and `feeAprPct`, the pool's fee yield by the pool rows' own
-rule (null when not known). Its USD value is the two parts at `getPricesUsd` prices (CoinGecko first);
+rule, so the last 24 hours of fees first (null when not known). Its USD value is the two parts at `getPricesUsd` prices (CoinGecko first);
 null when either price is missing. `currentApy` 0 with `rateUnknown`, `earningPerYearUsd` null: a
 pool's fee yield is not a personal return, so the share stays out of the earnings totals. It counts
 in `totalUsd`, not in `otherTokens` or `otherUsd`, and gets no automatic suggestion. When Raydium fails
@@ -212,7 +229,12 @@ For an identified full range constant product pool, the price effect model compa
   before is confirmed. If the second fails the money is in the user's wallet as the destination
   coin, and the screen says exactly that.
 - After a swap the deposit uses the guaranteed minimum. Any surplus stays in the wallet as change.
-- Moving native SOL with "max" leaves 0.02 SOL for fees.
+- Moving native SOL from the wallet leaves 0.02 SOL for fees. With "max" that is taken off; a typed amount
+  above what may leave is refused: "Only X SOL can move from this wallet: 0.02 SOL stays behind to pay fees."
+- The plan screen has an amount box (see docs/DESIGN.md). A typed amount goes in the request as whole coins;
+  the holding's whole movable amount goes as "max", so a full move keeps the exact "max" path. The client
+  keeps the same 0.02 SOL (`SOL_KEEP` in `src/lib/client/amount.ts`, tested against `SOL_KEEP_LAMPORTS`).
+  Payback uses the money that moves: the holding's USD value x planned amount / holding amount.
 - Every plan is simulated on mainnet before the user sees it. A plan that fails simulation is
   shown as failed with the reason. It is never offered for signing.
 - Top level instructions must belong to an allowlist of programs. The wallet must be the only signer.

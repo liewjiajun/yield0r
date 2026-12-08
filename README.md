@@ -130,8 +130,9 @@ count and a Clear button. Each row names its category and what you earn: interes
 rewards, or trading fees (plus incentives when a pool reports some).
 
 Pool rows arrive after the rest, because the pool list can take about 30 seconds on a cold
-start. A pool's rate is its fee yield: 7 days of fees over liquidity, times 365 over 7, when the
-exchange reports 7 day fees, otherwise 24 hours of fees times 365. Details says which. A pool
+start. A pool's rate is its fee yield: the last 24 hours of fees over liquidity, times 365, which is
+the headline rate Raydium, Orca and Meteora each show. Only a pool with no 24 hour figure uses its
+last 7 days instead. Details says which, and gives the 7 day figure too when it is known. A pool
 without a fee figure or a size shows "Not reported". Pools are never in Top yields, never
 suggested and never in wallet earnings. A move the user picks can go into or out of a Raydium
 standard pool (constant product, on Raydium's AMM v4 program, both coins on yield0r's list, not a

@@ -6,6 +6,7 @@ import { coins } from "@/lib/client/format";
 import { stageCount, stagesDone, venueOf, type MoveContext, type MovePhase } from "@/lib/client/move";
 import { exposureLine, staysInKind } from "@/lib/client/places";
 import { PlanView } from "./PlanView";
+import { AmountBox, plannedAmount } from "./AmountBox";
 import { Payback } from "./Payback";
 import { Progress } from "./Progress";
 import { Done, Partial, Timeout } from "./Outcome";
@@ -41,12 +42,21 @@ export function phaseText(p: MovePhase, ctx: MoveContext): string {
   }
 }
 
+/** The money actually moving, in USD: the holding's worth scaled to the planned amount. Else the holding's worth, as before. */
+export function movingUsd(holdingUsd: number | null, holdingAmount: string, inAmount: string): number | null {
+  const usd = holdingUsd ?? NaN;
+  const held = Number(holdingAmount);
+  const moving = Number(inAmount);
+  const good = (n: number) => Number.isFinite(n) && n > 0;
+  return good(usd) && good(held) && good(moving) ? (usd * moving) / held : holdingUsd;
+}
+
 /** Payback only for a move that stays in one kind of coin with no pool, as before. Otherwise Details shows the cost alone. */
 function payback(plan: MovePlan, ctx: MoveContext) {
   if (!staysInKind(ctx.holding, ctx.to)) return null;
   const v = venueOf(ctx.to);
   const gain = ctx.suggestion?.apyGain ?? (v ? v.rate.apy - (ctx.holding.rateUnknown ? NaN : ctx.holding.currentApy) : NaN);
-  return <Payback be={breakEven({ costUsd: plan.costs.totalUsd, amountUsd: ctx.holding.usd, apyGainPct: gain })} />;
+  return <Payback be={breakEven({ costUsd: plan.costs.totalUsd, amountUsd: movingUsd(ctx.holding.usd, ctx.holding.amount, plan.inAmount), apyGainPct: gain })} />;
 }
 
 /** The lines that stay visible under the plan: what you will hold, and a swap that moves the price a lot. */
@@ -54,8 +64,34 @@ export function alwaysLines(plan: MovePlan, ctx: MoveContext): string[] {
   return [exposureLine(ctx.holding, ctx.to), impactLine(plan)].filter((x): x is string => x !== null);
 }
 
-export function MoveBody({ phase, ctx }: { phase: MovePhase; ctx: MoveContext }) {
+/** The amount box shows only before anything is sent: a plan, passed or failed, or a failure with no signatures. */
+export function showsAmount(p: MovePhase): boolean {
+  return p.k === "plan" || (p.k === "failed" && p.sigs.length === 0);
+}
+
+interface BodyProps {
+  phase: MovePhase;
+  ctx: MoveContext;
+  /** Plan again for another amount. Left out, there is no amount box. */
+  onAmount?: (amount: string) => void;
+  /** What the amount field starts with, for /lab samples only. */
+  amountDraft?: string;
+}
+
+export function MoveBody({ phase, ctx, onAmount, amountDraft }: BodyProps) {
   const p = phase;
+  const plan = "plan" in p ? p.plan : null;
+  const box =
+    onAmount && showsAmount(p) ? (
+      <AmountBox
+        key={`${ctx.request.amount}:${plan?.inAmount ?? ""}`}
+        holding={ctx.holding}
+        planned={plannedAmount(ctx.holding, plan?.ok ? plan.inAmount : undefined, ctx.request.amount)}
+        onAmount={onAmount}
+        draft={amountDraft}
+        asked={ctx.request.amount}
+      />
+    ) : null;
   if (p.k === "planning") {
     return (
       <Well role="status" className="state">
@@ -66,17 +102,20 @@ export function MoveBody({ phase, ctx }: { phase: MovePhase; ctx: MoveContext })
   }
   if ((p.k === "plan" || p.k === "failed") && p.plan && !p.plan.ok) {
     return (
-      <Well role="alert" className="state">
-        <Sprite name="bad" scale={2} label="" />
-        <span>{p.plan.error ?? "The plan failed its test run on Solana."} Nothing was sent.</span>
-      </Well>
+      <>
+        {box}
+        <Well role="alert" className="state">
+          <Sprite name="bad" scale={2} label="" />
+          <span>{p.plan.error ?? "The plan failed its test run on Solana."} Nothing was sent.</span>
+        </Well>
+      </>
     );
   }
-  const plan = "plan" in p ? p.plan : null;
   const total = stageCount(plan);
   const inFlight = p.k === "wallet" || p.k === "sending" || p.k === "done" || p.k === "partial" || p.k === "timeout";
   return (
     <>
+      {box}
       {p.k === "done" ? <Done plan={p.plan} sigs={p.sigs} ctx={ctx} /> : null}
       {p.k === "partial" ? <Partial plan={p.plan} sigs={p.sigs} /> : null}
       {p.k === "timeout" ? <Timeout plan={p.plan} sigs={p.sigs} landed={p.landed} /> : null}

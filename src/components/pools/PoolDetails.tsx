@@ -9,7 +9,7 @@ import { TIP } from "@/lib/client/tips";
 import { hostOf, safeUrl } from "./credits";
 import { MoveMark } from "@/components/rates/RateLpRows";
 import {
-  KIND_LABEL, KIND_NOTE, MISSING, count, daysBetween, percent, signedPercent, stamp, usdExact, usdPrice, usdSize, vsHolding,
+  KIND_LABEL, KIND_NOTE, MISSING, count, daysBetween, feeWindowLine, percent, signedPercent, stamp, usdExact, usdPrice, usdSize, vsHolding,
 } from "./view";
 
 /** A figure, or "Not reported" in the quiet style when the source did not give one. */
@@ -105,6 +105,7 @@ export function PoolDetails({ pool, now, history }: { pool: LpPool; now?: number
         <Fact term="Pool design">
           {KIND_LABEL[pool.kind]}. {KIND_NOTE[pool.kind]}
         </Fact>
+        <Fact term={<Tip text={TIP.feeYield}>Fee yield</Tip>}>{feeWindowLine(pool)}</Fact>
         <Fact term="Fee per trade">
           <Fig text={percent(pool.poolFeePct, 2)} />
         </Fact>

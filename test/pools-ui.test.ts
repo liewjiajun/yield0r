@@ -12,7 +12,7 @@ import { PoolsLink } from '../src/components/pools/PoolsLink';
 import { poolCredits, safeUrl } from '../src/components/pools/credits';
 import { TIP } from '../src/lib/client/tips';
 import {
-  FEE_WINDOW, MISSING, NO_FILTER, applyFilter, dexOptions, feeYieldPct, matches, readResponse, signedPercent, sortPools, usdExact, usdSize, vsHolding,
+  FEE_WINDOW, MISSING, NO_FILTER, applyFilter, dexOptions, feeWindowLine, feeYieldPct, matches, readResponse, signedPercent, sortPools, usdExact, usdSize, vsHolding,
 } from '../src/components/pools/view';
 
 // Times are shown in the reader's clock, so this file fixes the zone to Singapore before any date is
@@ -82,6 +82,24 @@ describe('pool view helpers', () => {
     expect(feeYieldPct({ fee24hUsd: 100, tvlUsd: -5 })).toBeNull();
     expect(feeYieldPct({ fee24hUsd: Number.NaN, tvlUsd: 1000 })).toBeNull();
     expect(feeYieldPct({ fee24hUsd: 100, tvlUsd: Number.POSITIVE_INFINITY })).toBeNull();
+  });
+
+  it('uses the one rule of lpFeeYield: 24 hours first, 7 days only without a 24 hour figure', () => {
+    expect(feeYieldPct({ fee24hUsd: 100, fee7dUsd: 7_000, tvlUsd: 365_000 })).toBeCloseTo(10, 10);
+    expect(feeYieldPct({ fee24hUsd: null, fee7dUsd: 700, tvlUsd: 36_500 })).toBeCloseTo(100, 10);
+    expect(feeYieldPct({ fee24hUsd: null, fee7dUsd: null, tvlUsd: 36_500 })).toBeNull();
+    expect(feeYieldPct({ fee24hUsd: null, fee7dUsd: 700, tvlUsd: 0 })).toBeNull();
+    expect(FEE_WINDOW).toContain('last 24 hours');
+  });
+
+  it('names the window in Details, and adds the 7 day figure only under a 24 hour headline', () => {
+    expect(feeWindowLine({ fee24hUsd: 500, fee7dUsd: 700, tvlUsd: 36_500 })).toBe(
+      'Fee yield from the last 24 hours of fees over pool size, as a yearly rate. Over the last 7 days it was 100.00%.',
+    );
+    expect(feeWindowLine({ fee24hUsd: 500, fee7dUsd: null, tvlUsd: 36_500 })).toBe('Fee yield from the last 24 hours of fees over pool size, as a yearly rate.');
+    expect(feeWindowLine({ fee24hUsd: null, fee7dUsd: 700, tvlUsd: 36_500 })).toBe('Fee yield from the last 7 days of fees over pool size, as a yearly rate.');
+    expect(feeWindowLine({ fee24hUsd: null, fee7dUsd: null, tvlUsd: 36_500 })).toBe('Fee yield: not reported, because the source gave no fee figure or no pool size.');
+    expect(feeWindowLine({ fee24hUsd: 5, fee7dUsd: 0, tvlUsd: 1000 })).toContain('Over the last 7 days it was 0.00%.');
   });
 
   it('orders by fee yield by default, highest first, with unknown fee yield last', () => {

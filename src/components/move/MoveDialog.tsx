@@ -17,6 +17,10 @@ interface Props {
   pasted?: boolean;
   /** Back to "Where to?". Only a move picked there has it; a move from a suggestion does not. */
   onBack?: () => void;
+  /** Plan again for another amount. Left out, the dialog has no amount box, as before. */
+  onAmount?: (amount: string) => void;
+  /** What the amount field starts with, for /lab samples only. */
+  amountDraft?: string;
 }
 
 /** Why a practice run cannot be signed, in one sentence. */
@@ -27,7 +31,7 @@ function practiceWhy(pasted: boolean): string {
 }
 
 /** The move dialog: the plan, then one approval, then the progress. */
-export function MoveDialog({ ctx, phase, onApprove, onClose, inline, sample, pasted = true, onBack }: Props) {
+export function MoveDialog({ ctx, phase, onApprove, onClose, inline, sample, pasted = true, onBack, onAmount, amountDraft }: Props) {
   const p = phase;
   const busy = p.k === "planning" || p.k === "refresh" || p.k === "wallet" || p.k === "sending";
   const failedPlan = "plan" in p && p.plan !== null && !p.plan.ok;
@@ -44,7 +48,7 @@ export function MoveDialog({ ctx, phase, onApprove, onClose, inline, sample, pas
       ) : null}
       <MoveRates holding={ctx.holding} to={ctx.to} />
       <div className="dlg-body">
-        <MoveBody phase={p} ctx={ctx} />
+        <MoveBody phase={p} ctx={ctx} onAmount={onAmount} amountDraft={amountDraft} />
       </div>
       {canApprove && p.k === "plan" ? (
         <p className="ux-dlg-note">

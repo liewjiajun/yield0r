@@ -7,6 +7,7 @@ import { Tip } from "@/components/ui/Tip";
 import { pct } from "@/lib/client/format";
 import { TIP } from "@/lib/client/tips";
 import { safeUrl, hostOf } from "@/components/pools/credits";
+import { feeWindowLine } from "@/components/pools/view";
 import { Missing } from "./RateCell";
 import { Shell, SizeCell } from "./RateShell";
 import type { RateRow } from "./rows";
@@ -43,9 +44,7 @@ export function LpRows({ r, p }: { r: RateRow; p: LpPool }) {
     <>
       <p>You earn: {earnWord(r)}</p>
       <p>
-        {fy === null
-          ? "Fee yield: not reported, because the source gave no fee figure or no pool size."
-          : `Fee yield from the last ${fy.window === "7d" ? "7 days" : "24 hours"} of fees over pool size, as a yearly rate.`}{" "}
+        {feeWindowLine(p)}{" "}
         Not a guaranteed return. <MoveMark pool={p} />
         {incentives ? ` Incentives of ${pct(p.rewardAprPct as number)} a year are not in the rate.` : ""}
       </p>

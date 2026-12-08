@@ -89,8 +89,12 @@ describe('pool shares in a wallet', () => {
     expect(Number(h.lp!.a.amount)).toBeCloseTo(share * Number(x.mintAmountA), 6);
     expect(Number(h.lp!.b.amount)).toBeCloseTo(share * Number(x.mintAmountB), 4);
     expect(h.lp!.b.amount.split('.')[1]?.length ?? 0).toBeLessThanOrEqual(6);
-    const want = lpFeeYield({ fee7dUsd: x.week!.volumeFee!, fee24hUsd: null, tvlUsd: Number(x.tvl) })!.pct;
-    expect(h.lp!.feeAprPct).toBeCloseTo(want, 9);
+    // The last 24 hours, as Raydium shows it: its own day.apr equals day.volumeFee x 365 / tvl to two decimals.
+    const day = x.day as { volumeFee: number; apr: number };
+    const want = lpFeeYield({ fee7dUsd: x.week!.volumeFee!, fee24hUsd: day.volumeFee, tvlUsd: Number(x.tvl) })!;
+    expect(want.window).toBe('24h');
+    expect(h.lp!.feeAprPct).toBeCloseTo(want.pct, 9);
+    expect(h.lp!.feeAprPct).toBeCloseTo(day.apr, 2);
   });
 
   it('values the share from both coins, within 2% of Raydium lpPrice', async () => {

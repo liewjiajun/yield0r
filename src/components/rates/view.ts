@@ -68,7 +68,7 @@ export function categoryOf(r: RateRow): Category {
   return "other";
 }
 
-export { lpFeeYield } from "@/lib/lp-yield";
+export { lpFeeYield, lpFeeYield7d } from "@/lib/lp-yield";
 
 /** The rate a row ranks by, or null when it is not known. */
 export function rowRate(r: RateRow): number | null {

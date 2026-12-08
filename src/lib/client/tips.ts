@@ -16,7 +16,7 @@ export const TIP = {
   priceImpact: "How much your own trade moves the price. Lower is better.",
   networkFee: "Paid to the Solana network.",
   deposit: "Solana locks a little SOL to open a slot for a new coin in your wallet. You get it back if you close the slot.",
-  feeYield: "All trading fees the pool collected, as a yearly rate on its size. The exchange can keep a part, and none of it is guaranteed.",
+  feeYield: "All trading fees the pool collected in the last 24 hours, as a yearly rate on its size. It moves a lot from day to day, the exchange can keep a part, and none of it is guaranteed.",
   liquidity: "The total value of both coins in the pool.",
   incentives: "Extra rewards the exchange pays on top of fees. They can end at any time.",
 } as const;

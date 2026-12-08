@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import type { VersionedTransaction } from "@solana/web3.js";
 import type { Holding, Suggestion, Venue } from "@/lib/types";
-import { buildRequest, type Destination, type MoveContext, type MovePhase } from "./move";
+import { buildRequest, withAmount, type Destination, type MoveContext, type MovePhase } from "./move";
 import { postPlan, runMove } from "./run";
 
 type SignAll = (txs: VersionedTransaction[]) => Promise<VersionedTransaction[]>;
@@ -20,6 +20,23 @@ export function useMove(wallet: string | null, practice: boolean, venues: Venue[
   const [pickError, setPickError] = useState<string | null>(null);
   const ac = useRef<AbortController | null>(null);
 
+  /** Ask for a plan for this move, dropping any plan call still running. */
+  const plan = useCallback((c: MoveContext) => {
+    ac.current?.abort();
+    const a = new AbortController();
+    ac.current = a;
+    setCtx(c);
+    setPhase({ k: "planning" });
+    postPlan(c.request, a.signal)
+      .then((p) => {
+        if (!a.signal.aborted) setPhase({ k: "plan", plan: p });
+      })
+      .catch((e: Error) => {
+        if (e.name === "AbortError") return;
+        setPhase({ k: "failed", plan: null, sigs: [], error: `The plan could not be made. ${e.message}` });
+      });
+  }, []);
+
   const start = useCallback(
     (holding: Holding, to: Destination, suggestion?: Suggestion) => {
       if (!wallet) return;
@@ -33,22 +50,15 @@ export function useMove(wallet: string | null, practice: boolean, venues: Venue[
         return;
       }
       setPickError(null);
-      const c: MoveContext = { holding, to, suggestion, request, practice: practice || !signAll };
-      const a = new AbortController();
-      ac.current = a;
-      setCtx(c);
-      setPhase({ k: "planning" });
-      postPlan(request, a.signal)
-        .then((plan) => {
-          if (!a.signal.aborted) setPhase({ k: "plan", plan });
-        })
-        .catch((e: Error) => {
-          if (e.name === "AbortError") return;
-          setPhase({ k: "failed", plan: null, sigs: [], error: `The plan could not be made. ${e.message}` });
-        });
+      plan({ holding, to, suggestion, request, practice: practice || !signAll });
     },
-    [wallet, practice, venues, signAll],
+    [wallet, practice, venues, signAll, plan],
   );
+
+  /** The same move for another amount: a new plan with `{ ...request, amount }`, so approve sends that amount. */
+  const setAmount = useCallback((amount: string) => {
+    if (ctx) plan(withAmount(ctx, amount));
+  }, [ctx, plan]);
 
   /** From a suggestion: straight to the plan. */
   const open = useCallback((holding: Holding, suggestion: Suggestion, venue: Venue) => {
@@ -94,5 +104,5 @@ export function useMove(wallet: string | null, practice: boolean, venues: Venue[
     setPicking(null);
   }, []);
 
-  return { ctx, picking, pickError, phase, open, choose, pick, back, approve, close };
+  return { ctx, picking, pickError, phase, open, choose, pick, back, approve, close, setAmount };
 }

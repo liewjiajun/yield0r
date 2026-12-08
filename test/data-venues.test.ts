@@ -74,6 +74,10 @@ describe('venue builders', () => {
   });
 
   it('staking venue with history: measured rate, info dip, exit money without the fake pool', () => {
+    // The sample's fake pools were made on 1 and 2 Dec 2026 and this test gives them a listed coin, so only their
+    // age keeps them out. The clock is held at the day the sample was taken, or the test passes or fails by date.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(AT));
     const { sol, jito } = chartsAt7pct();
     prime('cg:chart30:wrapped-solana', { prices: sol, marketCapUsd: null }, 1e9);
     prime('cg:chart30:jito-staked-sol', { prices: jito, marketCapUsd: 9e8 }, 1e9);
@@ -87,9 +91,10 @@ describe('venue builders', () => {
     const dip = v.risk.find((f) => f.code === 'lst-dip')!;
     expect(dip.level).toBe('info');
     const exit = v.risk.find((f) => f.code === 'thin-exit')!;
-    expect(exit.text).not.toMatch(/\$2\.\dB/);
+    expect(exit.text).not.toMatch(/\$\d(\.\d)?B/);
     expect(v.risk.some((f) => f.code === 'not-checked')).toBe(false);
     for (const f of v.risk) expect(f.text).toMatch(sentence);
+    vi.useRealTimers();
   });
 
   it('Kamino staking coin: rate stacks staking and lending', () => {

@@ -119,6 +119,7 @@ export function App() {
           onApprove={move.approve}
           onClose={move.close}
           onBack={move.picking ? move.back : undefined}
+          onAmount={move.setAmount}
           pasted={!connected}
         />
       ) : move.picking ? (

@@ -105,6 +105,9 @@ export async function resolveAmount(conn: Connection, wallet: PublicKey, from: M
     return { ok: true, amountRaw: usable, amountWhole: toWhole(usable, from.decimals) };
   }
   const raw = toRaw(amount, from.decimals)!;
+  if (from.mint === WSOL && from.protocol === 'wallet' && raw > usable) {
+    return { ok: false, error: `Only ${pretty(toWhole(usable, 9))} SOL can move from this wallet: 0.02 SOL stays behind to pay fees.` };
+  }
   if (raw > held) {
     return { ok: false, error: `There is only ${pretty(toWhole(held, from.decimals))} ${from.symbol} in ${where}.` };
   }

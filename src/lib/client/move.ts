@@ -79,6 +79,11 @@ export function buildRequest(wallet: string, h: Holding, to: Destination | Venue
   return { ...base, to: { protocol: "wallet", mint: a.mint, decimals: a.decimals, symbol: h.lp.a.symbol }, exitBoth: true };
 }
 
+/** The same move for another amount, in whole coins or "max". */
+export function withAmount(ctx: MoveContext, amount: string): MoveContext {
+  return { ...ctx, request: { ...ctx.request, amount } };
+}
+
 /** The fresh minimum out is more than 0.1% below the one the user saw. */
 export function minDropped(shownMin: string, freshMin: string): boolean {
   const a = Number(shownMin);

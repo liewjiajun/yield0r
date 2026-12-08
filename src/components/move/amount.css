@@ -1,0 +1,54 @@
+/* The amount box above the plan: a label, the field with the coin symbol, and three small buttons.
+   Same rules as globals.css: palette tokens only, square corners, even pixels, no easing. */
+
+.amt {
+  display: grid;
+  gap: 8px;
+}
+
+.amt-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.amt-label {
+  font: 400 22px/28px var(--pixel);
+  color: var(--coal);
+}
+
+/* The field takes what the row leaves, never under 120px, and the symbol sits on its right. */
+.amt-input {
+  display: flex;
+  flex: 1 1 200px;
+  align-items: center;
+  gap: 8px;
+  min-width: 120px;
+}
+
+.amt-input .field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.amt-sym {
+  font-size: 16px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.amt-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.amt-btns .btn {
+  margin: 0;
+}
+
+.amt-err {
+  font-size: 16px;
+  line-height: 24px;
+}

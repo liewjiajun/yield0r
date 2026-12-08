@@ -83,7 +83,18 @@ export function Lab() {
             sample
           />
           {s.move ? (
-            <MoveDialog ctx={s.move.ctx} phase={s.move.phase} onApprove={noop} onClose={noop} onBack={s.move.ctx.suggestion ? undefined : noop} inline sample />
+            <MoveDialog
+              key={id}
+              ctx={s.move.ctx}
+              phase={s.move.phase}
+              onApprove={noop}
+              onClose={noop}
+              onBack={s.move.ctx.suggestion ? undefined : noop}
+              onAmount={noop}
+              amountDraft={s.amountDraft}
+              inline
+              sample
+            />
           ) : null}
           {!s.move && whereTo ? (
             <WhereTo holding={whereTo} venues={venues} pools={pools} onPick={noop} onClose={() => setChosen(null)} canSign inline sample />
