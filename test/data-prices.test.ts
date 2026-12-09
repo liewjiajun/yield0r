@@ -81,6 +81,41 @@ describe('getPricesUsd: CoinGecko, then Jupiter, then GeckoTerminal', () => {
     expect(p[DSOL.mint]).toMatchObject({ usd: 68.05, source: 'GeckoTerminal' });
   });
 
+  it('keeps Jupiter\'s last price for 15 minutes when Jupiter refuses a call, then lets GeckoTerminal answer', async () => {
+    // Jupiter's free API answers 429 when busy. One refused call must not swap a good price for a worse one.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const t0 = new Date('2026-12-10T05:00:00.000Z');
+    vi.setSystemTime(t0);
+    state.cgFails = true;
+    state.gt = { [DSOL.mint]: 68.05 };
+    const get = await load();
+    const first = await get([DSOL.mint]);
+    expect(first[DSOL.mint]).toMatchObject({ usd: jupSample[DSOL.mint].usdPrice, source: 'Jupiter', at: t0.toISOString() });
+
+    jupFails = true;
+    vi.setSystemTime(new Date(t0.getTime() + 14 * 60_000));
+    const kept = await get([DSOL.mint]);
+    // The same price, still Jupiter's, and stamped with the time Jupiter gave it, not the time it was reused.
+    expect(kept[DSOL.mint]).toEqual({ usd: jupSample[DSOL.mint].usdPrice, source: 'Jupiter', at: t0.toISOString() });
+    expect(state.gtCalls).toHaveLength(0);
+
+    vi.setSystemTime(new Date(t0.getTime() + 16 * 60_000));
+    const late = await get([DSOL.mint]);
+    expect(late[DSOL.mint]).toMatchObject({ usd: 68.05, source: 'GeckoTerminal' });
+    vi.useRealTimers();
+  });
+
+  it('a kept Jupiter price never covers a coin Jupiter did not price before', async () => {
+    state.cgFails = true;
+    jupBody = { [JITO.mint]: jupSample[JITO.mint] };
+    const get = await load();
+    await get([JITO.mint]);
+    jupFails = true;
+    state.gt = {};
+    const p = await get([DSOL.mint]);
+    expect(DSOL.mint in p).toBe(false);
+  });
+
   it('a zero or non number usdPrice is ignored', async () => {
     jupBody = { [DSOL.mint]: { usdPrice: 0 }, [JITO.mint]: { usdPrice: '76.2' }, [USDC.mint]: { usdPrice: null } };
     state.cgFails = true;

@@ -74,6 +74,12 @@ JitoSOL was 0.2% to 0.4% high by the same test. So the USD value and the swap co
 coins can be off by about 2% in a fast market. The amounts of coin in a plan come from the swap quote and
 are not affected. GeckoTerminal's price for dSOL was 10.7% off in a quiet hour, so Jupiter stays second.
 
+Jupiter's free API answers 429 when it is busy (10 Dec 2026: 16 of 25 calls 0.4 seconds apart were refused, and
+one live plan in twelve for dSOL fell through to GeckoTerminal's price). So the last price Jupiter gave for a
+coin is kept for 15 minutes (`JUP_KEEP_MS` in `prices.ts`) and stands in when a call is refused, stamped with
+the time Jupiter gave it. On a server that has just started and is refused on its first call, GeckoTerminal
+still answers.
+
 ### Staking window (`src/lib/server/lst.ts`)
 Charts are fetched for 60 days (CoinGecko returns hourly points up to 90 days) and cached under
 `cg:chart60:{id}`. The same fit over different windows, against what three issuers report themselves

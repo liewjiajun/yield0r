@@ -55,6 +55,45 @@ export const MAX_PRICE_AGE_MS = 6 * 3_600_000;
 const cache = new Map<string, { price: PriceUsd; exp: number }>();
 
 /**
+ * How long the last price Jupiter gave for a coin is kept for when Jupiter refuses a call. Jupiter's free API
+ * answers 429 when busy: on 10 Dec 2026, 16 of 25 calls 0.4 seconds apart were refused, and on the live site one
+ * plan in twelve for dSOL fell through to GeckoTerminal's price, which was 10% low. The limit is our choice.
+ */
+export const JUP_KEEP_MS = 15 * 60_000;
+const lastJup = new Map<string, { usd: number; at: string; t: number }>();
+
+type Priced = Record<string, { usd: number; at?: string }>;
+
+/** Jupiter's prices, remembered. When the call fails, the prices it gave in the last 15 minutes stand in, with their own time. */
+async function jupKept(mints: string[]): Promise<Priced> {
+  try {
+    const got = await jupPrices(mints);
+    const now = Date.now();
+    const at = new Date(now).toISOString();
+    const out: Priced = {};
+    for (const [m, usd] of Object.entries(got)) {
+      lastJup.set(m, { usd, at, t: now });
+      out[m] = { usd, at };
+    }
+    return out;
+  } catch {
+    const now = Date.now();
+    const out: Priced = {};
+    for (const m of mints) {
+      const k = lastJup.get(m);
+      if (k && now - k.t <= JUP_KEEP_MS) out[m] = { usd: k.usd, at: k.at };
+    }
+    return out;
+  }
+}
+
+async function gtPriced(mints: string[]): Promise<Priced> {
+  const out: Priced = {};
+  for (const [m, usd] of Object.entries(await gtTokenPrices(mints))) out[m] = { usd };
+  return out;
+}
+
+/**
  * USD price for each mint. A mint with no known price is simply missing from the result:
  * callers must treat a missing price as "unknown", never as zero.
  */
@@ -98,21 +137,21 @@ export async function getPricesUsd(mints: string[]): Promise<Record<string, Pric
   }
 
   // 2. Jupiter, then 3. GeckoTerminal, each for whatever is still missing.
-  const fill = async (source: PriceUsd['source'], fetchPrices: (mints: string[]) => Promise<Record<string, number>>) => {
+  const fill = async (source: PriceUsd['source'], fetchPrices: (mints: string[]) => Promise<Priced>) => {
     const rest = want.filter((m) => !out[m]);
     if (rest.length === 0) return;
     try {
       const prices = await fetchPrices(rest);
       const at = new Date().toISOString();
       for (const mint of rest) {
-        const usd = prices[mint];
-        if (typeof usd === 'number' && Number.isFinite(usd) && usd > 0) put(mint, usd, source, at);
+        const p = prices[mint];
+        if (p && typeof p.usd === 'number' && Number.isFinite(p.usd) && p.usd > 0) put(mint, p.usd, source, p.at ?? at);
       }
     } catch {
       // A failed source leaves its mints to the next one. With none left, the caller shows them as unknown.
     }
   };
-  await fill('Jupiter', jupPrices);
-  await fill('GeckoTerminal', gtTokenPrices);
+  await fill('Jupiter', jupKept);
+  await fill('GeckoTerminal', gtPriced);
   return out;
 }
