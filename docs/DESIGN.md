@@ -135,16 +135,36 @@ A first time visitor sees one line per thing. Fine print goes into a tooltip or 
 nothing true is deleted. A holding is one line (amount, where, value, rate). A suggestion is one line
 (where, rate, gain a year, a swap tag, the risk word) and its button. All rates shows Where, Category,
 Rate, Size and Details; what you earn and the 30 day average sit in Details. Top yields leaves out
-lending a staking coin that pays less than 0.1% more than holding it.
+lending a staking coin that pays less than 0.1% more than holding it, judged per list (Stables, SOL).
+
+## One job per screen
+
+The app is for people who want to see the best yields and move. Each screen does one job; detail moves behind
+Details or a tooltip, and nothing true is deleted.
+
+- Plan dialog: the title names the coin and the place once ("Move USDC to vSOL staking", "Move your SOL/USDC
+  pool share to USDC on Jupiter Lend", "Take both coins out of the SOL/USDC pool"). Its two rates live only in
+  the strip under it. A practice run is one line above the strip and nothing else. On a phone the action row
+  is sticky at the foot of the scrolling backdrop, on the dialog's own grey.
+- "Where to?": a pool share's "Take both coins out" first, then "Same kind of coin" (`staysInKind`), then
+  "Changes what you hold". Each group highest rate first, unknowns last; a group with no rows has no heading.
+  A row is logos, name, the rate at the right, "Pick"; under the name only the tag and the risk word.
+- A holding: its line, the best suggestion with one button ("Move it", or "Practice run" for a pasted
+  address), then one small "Other places" that opens "Where to?". Under $1 a year the gain is said as a rate
+  gap. The tiny holdings note joins the status line; only a real warning about the wallet gets a yellow box.
+- Top yields: two lists of three, Stables and SOL, side by side (stacked on a phone), with "Move here" on each
+  row and in the Details of every movable row in All rates. With a wallet it opens "Move what?" (the holdings
+  that can go there, same kind first) or, for exactly one, the plan itself. With no wallet it scrolls to the
+  wallet box, focuses it and says "Connect or paste a wallet first. Then pick where to move."
+- "How a move works" is one closed fold. All rates has a "Can move" filter: All, Yes, Compare only.
 
 ## Where to?
 
-Every wallet holding has one button, "Move somewhere else", under its suggestions. Suggestions stay as they
-are, and a move started from one looks exactly as it always has (a test pins its markup).
+Every wallet holding has one small button, "Other places", under its best suggestion. A move started from a
+suggestion opens the same plan screen as any other move.
 
 - The button opens a dialog, "Where to?": chips All, Lending, Liquid staking, Liquidity pool; a search box;
-  "N of M places"; then one line per place (logos, name, category word, rate, risk word, a tag) and "Pick".
-  Highest rate first, unknown rates last, never as zero. Eight lines, then "Show all N".
+  "N of M places"; then the groups above. Eight rows across the groups, then "Show all N".
 - The list is `destinationsFor` in `src/lib/client/places.ts`: actionable venues that are not compare only,
   have no Higher risk flag and are not where the holding already is, plus pools that carry `move`, other than
   the holding's own. A line under the list counts the Higher risk places left out.
@@ -157,7 +177,7 @@ are, and a move started from one looks exactly as it always has (a test pins its
 - A pool share in the wallet is one line: "SOL/USDC pool share on Raydium · $2,410 · 12.4 SOL and 1,205 USDC ·
   fee yield 24.46%".
 - A pool row that carries `move` says "You can move into this pool from Your wallet." in its Details, on
-  /pools and in All rates. Every other pool keeps "Compare only.".
+  /pools and in All rates, and has "Move here" there. Every other pool keeps "Compare only.".
 - Up to three transactions. A part that lands before the next fails says where the money waits, in the
   plan's own words. After 90 seconds with no answer the dialog says yield0r stopped waiting and the move may
   still land; it never says nothing moved then.
@@ -193,13 +213,14 @@ a 24 hour headline, adds "Over the last 7 days it was X%." Nothing else about th
 - No leetspeak beyond the name. No "elevate", "seamless", "unleash".
 - No long dashes. No hyphen used as punctuation. Sentence case. Short sentences.
 - A rate always says where it came from and when. A risk is always a sentence, never only a colour.
-- Buttons name the action: "Move it", "Approve in wallet", "Look at this wallet", "Cancel".
+- Buttons name the action: "Move it", "Move here", "Other places", "Pick", "Approve in wallet", "Look at this
+  wallet", "Cancel".
 
 ## Layout
 
-- Desktop: header (wordmark, one line of what it does, odometer), then **Top yields now**, **All
-  rates**, **Your wallet**, how a move works, the pools link, the under construction strip, and
-  the footer with the legal line, the maker credit and data credits.
+- Desktop: header (wordmark, one line of what it does, odometer), then **Your wallet**, the closed fold
+  "How a move works", **Top yields now**, **All rates**, the pools link, the under construction strip,
+  and the footer with the legal line, the maker credit and data credits.
 - Phone (390px wide): one column. Tables become two-line rows: name and rate on the first line,
   the rest under it. Nothing scrolls sideways except the marquee. Tap targets are 44px or taller.
 - Data credit sits directly under the data it covers: "Data by CoinGecko API", "Pool data by

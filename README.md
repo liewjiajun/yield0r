@@ -64,15 +64,17 @@ LIVE=1 npx vitest run test/live # against the real sources. Simulation only, not
 CoinGecko data does five jobs here. Without it there would be no measured staking rates, no
 coin risks and no dollar values.
 
-1. **Staking rates are measured, not copied.** For each liquid staking coin yield0r fetches 30
-   days of hourly prices for the coin and for SOL (`/coins/{id}/market_chart`), divides one by
-   the other, takes each day's median, and fits the yearly growth of that ratio. A staking coin
+1. **Staking rates are measured, not copied.** For each liquid staking coin yield0r fetches 60
+   days of hourly prices for the coin and for SOL (`/coins/{id}/market_chart?days=60`), divides one
+   by the other, takes each day's median, and fits the yearly growth of that ratio. A staking coin
    is worth a little more SOL every day, and that slope is the staking yield. A rate is shown
-   only when the fit is clean (r2 of 0.90 or more) and lands between 4% and 11% a year.
-   Otherwise the coin shows "Not measured" with the reason, and is never ranked or suggested.
-2. **Risk comes from the same history.** For a stablecoin: its lowest price in 30 days. For a
-   staking coin: its deepest fall against SOL in 30 days.
-3. **Prices** for every holding and every cost come from `/simple/price`. A price CoinGecko
+   only when the fit is clean (r2 of 0.90 or more), lands between 4% and 11% a year, and the
+   coin's newest price is no more than 48 hours older than SOL's. Otherwise the coin shows "Not
+   measured" with the reason, and is never ranked or suggested. CoinGecko is the only source of
+   staking rates.
+2. **Risk comes from the same history.** For a stablecoin: its lowest price in the newest 30 days.
+   For a staking coin: its deepest fall against SOL in the newest 30 days.
+3. **Prices** for every holding and every cost come from `/simple/price` first. A price CoinGecko
    last updated more than 6 hours ago is not used.
 4. **Which staking coins are listed** comes from CoinGecko too. Besides the coins found on
    Jupiter and Kamino, every coin in CoinGecko's "Liquid Staked SOL" category with a market cap of
@@ -104,8 +106,19 @@ with the key (a Pro key uses `https://pro-api.coingecko.com/api/v3/onchain` and 
 `x-cg-pro-api-key` header). Without a key the public GeckoTerminal API is used. The key stays on
 the server.
 
-Every USD price comes from CoinGecko `/simple/price` first. GeckoTerminal's token price fills a
-coin CoinGecko has no fresh price for. No other price source is used.
+CoinGecko remains the first source for every price and the only source of staking rates. When
+CoinGecko has no fresh price for a coin, Jupiter's price API (`lite-api.jup.ag/price/v3`, no key)
+fills it, and GeckoTerminal's token price fills whatever is still missing. A coin with no price
+anywhere shows as unknown, never as zero. Jupiter comes before GeckoTerminal because on 10 December
+2026 GeckoTerminal priced dSOL at $68.05 while Jupiter said $76.22 and a real swap gave $76.0, which
+made a 5 USDC move into dSOL look like it cost $0.56 when it costs about $0.01. That day CoinGecko's
+price for dSOL, dfdvSOL and bonkSOL was 51 days old, and dynoSOL, fwdSOL and sctmSOL have no
+CoinGecko id. The credits list "Prices for coins CoinGecko does not cover by Jupiter".
+
+Why 60 days and not 30: on 10 December 2026 the 60 day fit was within 0.12 points of what Jito,
+Marinade and SolBlaze report themselves, while the 30 day fit was 0.4 to 0.9 points low, and 60 days
+measured 10 of 19 staking coins against 5. The table is in `docs/SPEC.md`. The 48 hour rule is there
+because dSOL's history stopped 51 days before and still fitted well.
 
 Credits are text links, never redrawn logos, following CoinGecko's attribution guide. "Data by
 CoinGecko API" sits directly under Top yields, All rates, Your wallet (when holdings show) and the
@@ -167,10 +180,17 @@ Each is one sentence with its number and its source. The thresholds are yield0r'
 | Today's rate against its 30 day average | over 1.5 times and 1 point above | |
 | Money deposited | under $5M | under $1M |
 | Stablecoin lowest price in 30 days | under $0.995 | under $0.98 |
-| Staking coin deepest fall against SOL in 30 days | over 0.5% | over 2% |
-| Money in trading pools | under $1M | |
+| Staking coin deepest fall against SOL in 30 days | over 1% | over 2% |
+| Money in trading pools (not a staking coin) | under $1M | |
 
 A place with a danger flag is never suggested.
+
+For a staking coin the money in trading pools is always shown in Details but never raises a
+caution: on 10 December 2026 selling $250,000 of each of the 11 movable staking coins through
+Jupiter lost under 0.13%, because they leave through their stake pools and not the trading pools
+counted. The fall against SOL caution moved from 0.5% to 1% the same day: at 0.5% it flagged the
+five largest staking coins for falls of 0.51% to 0.69%, which is the noise of two prices sampled
+at different moments.
 
 ## Compare liquidity pools
 

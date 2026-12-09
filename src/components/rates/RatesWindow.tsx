@@ -12,6 +12,7 @@ import { Credit, OUR_WORK } from "@/components/page/Credit";
 import { COLS } from "./RateShell";
 import { clock } from "@/lib/client/format";
 import type { Load } from "@/lib/client/load";
+import type { Destination } from "@/lib/client/move";
 import { ALL_RATES, allRows, type RateFilter } from "./rows";
 import { filterRows, rateOptions } from "./view";
 import { familyOf } from "./family";
@@ -26,6 +27,8 @@ interface Props {
   pools?: Load<LpResponse>;
   onRetry?: () => void;
   sample?: boolean;
+  /** "Move here" in the Details of a row yield0r can move into. Left out, Details has no such button. */
+  onMoveHere?: (to: Destination) => void;
 }
 
 function Skeleton({ rows }: { rows: number }) {
@@ -46,7 +49,7 @@ function Skeleton({ rows }: { rows: number }) {
   );
 }
 
-export function RatesWindow({ load, pools, onRetry, sample = false }: Props) {
+export function RatesWindow({ load, pools, onRetry, sample = false, onMoveHere }: Props) {
   const status =
     load.state === "ok"
       ? `${sample ? "Sample rates. " : ""}Updated ${clock(load.data.at)}.`
@@ -69,7 +72,7 @@ export function RatesWindow({ load, pools, onRetry, sample = false }: Props) {
         </Well>
       ) : (
         <>
-          <AllRates data={load.data} pools={pools} />
+          <AllRates data={load.data} pools={pools} onMoveHere={onMoveHere} />
           <Notes notes={[...load.data.warnings, ...(pools?.state === "ok" ? pools.data.warnings : [])]} />
         </>
       )}
@@ -77,7 +80,7 @@ export function RatesWindow({ load, pools, onRetry, sample = false }: Props) {
   );
 }
 
-function AllRates({ data, pools }: { data: YieldsResponse; pools?: Load<LpResponse> }) {
+function AllRates({ data, pools, onMoveHere }: { data: YieldsResponse; pools?: Load<LpResponse>; onMoveHere?: (to: Destination) => void }) {
   const [filter, setFilter] = useState<RateFilter>(ALL_RATES);
   const [all, setAll] = useState(false);
   const lps = pools?.state === "ok" ? pools.data.pools : null;
@@ -106,7 +109,7 @@ function AllRates({ data, pools }: { data: YieldsResponse; pools?: Load<LpRespon
             <Button onClick={() => setFilter({ ...ALL_RATES, sort: filter.sort })}>Clear</Button>
           </Well>
         ) : (
-          <RatesTable rows={shown} caption="Every rate, highest first unless another order is chosen" tail={tail} />
+          <RatesTable rows={shown} caption="Every rate, highest first unless another order is chosen" tail={tail} onMoveHere={onMoveHere} />
         )}
         {found.length > FIRST_RATES ? (
           <div className="more">

@@ -12,6 +12,8 @@ import { Missing } from "./RateCell";
 import { Shell, SizeCell } from "./RateShell";
 import type { RateRow } from "./rows";
 import { earnWord, lpFeeYield } from "./view";
+import { MoveHere } from "./TopYields";
+import type { Destination } from "@/lib/client/move";
 
 /** "You can move into this pool from Your wallet." for a pool that carries `move`; "Compare only." for every other. */
 export function MoveMark({ pool }: { pool: LpPool }) {
@@ -24,7 +26,7 @@ export function MoveMark({ pool }: { pool: LpPool }) {
 }
 
 /** A pool row of All rates. A pool never reaches Top yields, suggestions or wallet totals; one that carries `move` appears in "Where to?". */
-export function LpRows({ r, p }: { r: RateRow; p: LpPool }) {
+export function LpRows({ r, p, onMoveHere }: { r: RateRow; p: LpPool; onMoveHere?: (to: Destination) => void }) {
   const fy = lpFeeYield(p);
   const src = safeUrl(p.sourceUrl);
   const fees = safeUrl(p.feeSourceUrl);
@@ -61,6 +63,11 @@ export function LpRows({ r, p }: { r: RateRow; p: LpPool }) {
           </a>
         ) : null}
       </p>
+      {onMoveHere && p.move ? (
+        <p>
+          <MoveHere to={{ kind: "pool", pool: p }} onMoveHere={onMoveHere} />
+        </p>
+      ) : null}
     </>
   );
   return (

@@ -1,0 +1,10 @@
+{
+ "note": "Log tail of the failing test run, wallet USDC 5 to BNSOL staking, 10 Dec 2026 (round11 audit).",
+ "logsTail": [
+  "Program 2rU1oCHtQ7WJUvy15tKtFvxdYNNSc3id7AzUcjeFSddo invoke [2]",
+  "Program log: Instruction: BuyLst",
+  "Program log: AnchorError thrown in programs/liquid-unstaker/src/instructions/buy_lst.rs:229. Error Code: SlippageExceeded. Error Number: 6029. Error Message: The slippage",
+  "Program 2rU1oCHtQ7WJUvy15tKtFvxdYNNSc3id7AzUcjeFSddo failed: custom program error: 0x178d",
+  "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 failed: custom program error: 0x178d"
+ ]
+}

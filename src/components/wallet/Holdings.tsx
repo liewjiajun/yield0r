@@ -12,7 +12,7 @@ interface Props {
   portfolio: Portfolio;
   venues: Venue[];
   onMove: (h: Holding, s: Suggestion, v: Venue) => void;
-  /** Opens "Where to?" for this holding. Left out, the button does not show. */
+  /** Opens "Where to?" for this holding: the small Other places button. Left out, the button does not show. */
   onChoose?: (h: Holding) => void;
   busy: boolean;
   canSign: boolean;
@@ -47,7 +47,7 @@ export function PoolShareLine({ h }: { h: Holding }) {
   );
 }
 
-/** One line per holding: what it is and where, its value, and what it earns. Better places sit under it. */
+/** One line per holding: what it is and where, its value, and what it earns. Under it the best place with one button, then Other places. */
 export function Holdings({ portfolio, venues, onMove, onChoose, busy, canSign }: Props) {
   const byId = new Map(venues.map((v) => [v.id, v]));
   return (
@@ -75,8 +75,8 @@ export function Holdings({ portfolio, venues, onMove, onChoose, busy, canSign }:
             {onChoose ? (
               <div className="hold-other">
                 <Button small onClick={() => onChoose(h)} disabled={busy}>
-                  Move somewhere else
-                  <span className="sr"> ({h.lp ? `${h.lp.a.symbol}/${h.lp.b.symbol} pool share` : h.token.symbol})</span>
+                  Other places
+                  <span className="sr"> for {h.lp ? `your ${h.lp.a.symbol}/${h.lp.b.symbol} pool share` : h.token.symbol}</span>
                 </Button>
               </div>
             ) : null}

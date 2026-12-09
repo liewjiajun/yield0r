@@ -1,14 +1,14 @@
 // Risk flags (SPEC "Risk flags"). Each rule is a small pure function so it can be tested at its
 // thresholds. Every flag is one plain sentence with its number, and says where the number came from.
 // The thresholds are yield0r's own choice and the README says so.
-import { lowest, usd } from '../math';
+import { usd } from '../math';
 import type { Rate, RiskFlag, RiskLevel } from '../types';
 import { peekTokenInfo, peekTokenPools, type PoolRow } from './geckoterminal';
-import { peekChart } from './lst';
+import { lowestRecent, peekChart } from './lst';
 import { regToken, WSOL, type RegToken } from './prices';
 
 export const SRC = {
-  chart: 'CoinGecko price history, 30 days',
+  chart: 'CoinGecko price history, 30 days',   // the dip and lowest price use the newest 30 of the 60 days fetched
   pools: 'GeckoTerminal trading pools',
   info: 'GeckoTerminal token info',
   llama: 'DefiLlama',
@@ -58,20 +58,26 @@ export function smallPoolFlag(tvlUsd: number | null, source: string): RiskFlag |
  * `lowest` undefined means the history has not loaded yet; null means it had no prices.
  */
 export function pegFlag(symbol: string, lowest: number | null | undefined): RiskFlag {
-  if (lowest === undefined) return notChecked(`The 30 day price history of ${symbol} has not loaded yet, so its lowest price is not checked.`, SRC.chart);
+  if (lowest === undefined) return notChecked(`The price history of ${symbol} has not loaded yet, so its lowest price over 30 days is not checked.`, SRC.chart);
   if (lowest === null) return notChecked(`CoinGecko returned no prices for ${symbol}, so its lowest price over 30 days is not checked.`, SRC.chart);
   const level: RiskLevel = lowest < 0.98 ? 'danger' : lowest < 0.995 ? 'caution' : 'info';
   return flag('peg-low', level, `The lowest price of ${symbol} in the last 30 days was $${lowest.toFixed(4)}.`, lowest, SRC.chart);
 }
 
-/** A staking coin's deepest fall against SOL in 30 days: always shown. Over 0.5% caution, over 2% danger. */
+/**
+ * A staking coin's deepest fall against SOL in 30 days: always shown. Over 1% caution, over 2% danger.
+ * The caution line was 0.5% until 10 Dec 2026, when it flagged the five largest staking coins for falls of
+ * 0.51% to 0.69%: the noise of two prices sampled at different moments. Only INF (1.41%) was over 1%.
+ */
+export const LST_DIP_CAUTION_PCT = 1;
+
 export function lstDipFlag(symbol: string, dipPct: number | null | undefined, points?: number): RiskFlag {
-  if (dipPct === undefined) return notChecked(`The 30 day price history of ${symbol} has not loaded yet, so its falls against SOL are not checked.`, SRC.chart);
+  if (dipPct === undefined) return notChecked(`The price history of ${symbol} has not loaded yet, so its falls against SOL over 30 days are not checked.`, SRC.chart);
   if (dipPct === null) {
     const n = points ?? 0;
     return notChecked(`CoinGecko returned ${n} hourly ${n === 1 ? 'price' : 'prices'} for ${symbol} over 30 days, too few to check its falls against SOL.`, SRC.chart, n);
   }
-  const level: RiskLevel = dipPct > 2 ? 'danger' : dipPct > 0.5 ? 'caution' : 'info';
+  const level: RiskLevel = dipPct > 2 ? 'danger' : dipPct > LST_DIP_CAUTION_PCT ? 'caution' : 'info';
   return flag('lst-dip', level, `The deepest fall of ${symbol} against SOL in the last 30 days was ${pct(dipPct)}.`, dipPct, SRC.chart);
 }
 
@@ -98,14 +104,19 @@ export function realPoolsUsd(pools: PoolRow[], isRegistered: (mint: string) => b
 /** Below this much USD in the pools yield0r counts, selling is thin: the `thin-exit` caution. */
 export const THIN_EXIT_USD = 1_000_000;
 
-/** Exit money: always shown for staking coins, caution under $1M for any coin. */
+/**
+ * Exit money: always shown for a staking coin, and only ever `info` for one, because a staking coin leaves
+ * through its stake pool and not through the trading pools counted here. On 10 Dec 2026 selling $250,000
+ * of each of the 11 movable staking coins through Jupiter lost under 0.13%, while this count flagged 5.
+ * Any other coin: caution under $1M.
+ */
 export function thinExitFlag(symbol: string, exitUsd: number | null | undefined, isStaking: boolean): RiskFlag | null {
   if (exitUsd === undefined || exitUsd === null) {
     if (!isStaking) return null;
     return notChecked(`The trading pools for ${symbol} have not been checked yet, so how easily it sells is unknown.`, SRC.pools);
   }
   if (exitUsd < THIN_EXIT_USD) {
-    return flag('thin-exit', 'caution',
+    return flag('thin-exit', isStaking ? 'info' : 'caution',
       `Only ${money(exitUsd)} sits in the trading pools yield0r counts for ${symbol} (over a week old, paired with a coin on this list, among the first 20 GeckoTerminal lists), so selling a large amount there could move the price.`,
       exitUsd, SRC.pools);
   }
@@ -160,7 +171,7 @@ export function coinFlags(t: RegToken, missing: string[]): RiskFlag[] {
   const flags: RiskFlag[] = [];
   if (t.family === 'USD') {
     const chart = t.coingeckoId ? peekChart(t.coingeckoId) : undefined;
-    if (chart) flags.push(pegFlag(t.symbol, lowest(chart.prices)));
+    if (chart) flags.push(pegFlag(t.symbol, lowestRecent(chart.prices)));
     else if (t.coingeckoId) missing.push(`the lowest price of ${t.symbol} over 30 days`);
     else flags.push(notChecked(`${t.symbol} has no CoinGecko id, so its lowest price over 30 days cannot be checked.`, SRC.chart));
   }

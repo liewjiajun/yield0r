@@ -18,6 +18,7 @@ import { PlainError } from './http';
 import { accountOpens, draft, dropNoopOpens, split, type Draft } from './pack';
 import { checkRequest, resolveAmount } from './resolve';
 import { notRun, simulateTx, type SimResult } from './simulate';
+import { SwapRetries } from './swapRetry';
 import { toWhole } from './units';
 
 export function failedPlan(error: string, extra: Partial<MovePlan> = {}): MovePlan {
@@ -33,36 +34,66 @@ const strip = (s: SimResult): MoveSimulation => ({
 });
 
 /**
- * Smaller swap routes to try, in order, when the move does not fit in two transactions.
- * Jupiter warns that values below about 50 can worsen pricing, so we step down gently and stop at 40.
+ * Smaller swap routes to try, in order, when the move does not fit in three transactions.
+ * Jupiter warns that values below about 50 can worsen pricing, so we step down gently and only as far as needed.
+ * 32 and 24 were added on 10 Dec 2026, when a pool share could not reach EURC on Jupiter Lend or USDG on Kamino
+ * Lend at 40. Quotes that day for SOL and USDC into EURC, USDG and PYUSD, for $0.50 and for $5,000, came within
+ * 0.1% of the unlimited quote at 32 and at 24, which is the spread between two quotes a second apart.
  */
-const ROUTE_SIZES: (number | undefined)[] = [undefined, 50, 40];
+export const ROUTE_SIZES: (number | undefined)[] = [undefined, 50, 40, 32, 24];
+
+/** Jupiter has no way to swap these two coins at the moment. It comes and goes, so the sentence says to try again. */
+export const NO_ROUTE_TEXT = 'Jupiter has no swap route for this move right now. Try again in a minute, or pick another place.';
+const noRoute = (e: unknown) => e instanceof Error && /swap\/v1\/quote/.test(e.message) && /No routes found|NO_ROUTES_FOUND|COULD_NOT_FIND_ANY_ROUTE/i.test(e.message);
 
 /** True when a test run stopped because the unit limit was too low, not because the move is wrong. */
 const outOfUnits = (s: SimResult) => s.logsTail.some((l) => /exceeded CUs meter|computational budget exceeded/i.test(l));
 
+/** What happened on the way to a plan: how many attempts were made and which exchanges were left out. For reports and tests. */
+export interface PlanTrace { plan: MovePlan; attempts: number; excluded: string[] }
+
 export async function buildPlan(req: MoveRequest, conn: Connection = getConnection()): Promise<MovePlan> {
+  return (await buildPlanTraced(req, conn)).plan;
+}
+
+export async function buildPlanTraced(req: MoveRequest, conn: Connection = getConnection()): Promise<PlanTrace> {
+  const retries = new SwapRetries(Date.now());
+  const trace = (plan: MovePlan): PlanTrace => ({ plan, attempts: retries.attempts, excluded: [...retries.excluded] });
   try {
     const c = checkRequest(req);
-    if (!c.ok) return failedPlan(c.error);
+    if (!c.ok) return trace(failedPlan(c.error));
     const amt = await resolveAmount(conn, c.wallet, c.from, req.amount);
-    if (!amt.ok) return failedPlan(amt.error);
+    if (!amt.ok) return trace(failedPlan(amt.error));
     const poolLeg = c.from.protocol === 'raydium-lp' ? c.from : c.to.protocol === 'raydium-lp' ? c.to : null;
     const pool = poolLeg ? await loadPool(conn, poolLeg.pool!, poolLeg.mint) : undefined;
-    if (pool && poolLeg!.decimals !== pool.lp.decimals) return failedPlan('The pool share coin in the move has the wrong number of decimals.');
+    if (pool && poolLeg!.decimals !== pool.lp.decimals) return trace(failedPlan('The pool share coin in the move has the wrong number of decimals.'));
     const job: Job = { conn, wallet: c.wallet, from: c.from, to: c.to, slippageBps: c.slippageBps, amountRaw: amt.amountRaw, pool, exitBoth: req.exitBoth === true };
     let plan = await attempt(job, amt.amountWhole);
     // Kamino ties its account setup to a recent slot. If that slot is unusable, fresh instructions fix it.
     if (!plan.ok && plan.simulation.some((s) => s.logsTail.some((l) => l.includes('is not a recent slot')))) {
       plan = await attempt(job, amt.amountWhole);
     }
-    return plan;
+    // A swap that failed for a reason a fresh quote can fix is tried again, leaving out the exchange that failed.
+    for (;;) {
+      const first = plan.simulation[0];
+      if (plan.ok || !plan.swap || !first?.ran || first.ok) break;
+      if (!(await retries.next(first.logsTail))) break;
+      job.excludeDexes = [...retries.excluded];
+      try {
+        plan = await attempt(job, amt.amountWhole);
+      } catch (e) {
+        // The failed plan already in hand says more than an error from preparing the next one.
+        console.warn('[move plan] swap retry failed:', e instanceof Error ? e.message : String(e));
+        break;
+      }
+    }
+    return trace(plan);
   } catch (e) {
-    const known = kaminoErrorText(e) ?? (e instanceof PlainError ? e.message : null);
-    if (known) return failedPlan(known);
+    const known = kaminoErrorText(e) ?? (e instanceof PlainError ? e.message : noRoute(e) ? NO_ROUTE_TEXT : null);
+    if (known) return trace(failedPlan(known));
     const msg = e instanceof Error ? e.message : String(e);
     console.warn('[move plan] failed:', msg);
-    return failedPlan(`The move could not be prepared: ${msg.slice(0, 200)}`);
+    return trace(failedPlan(`The move could not be prepared: ${msg.slice(0, 200)}`));
   }
 }
 

@@ -20,6 +20,12 @@ const usdOf = (c: CoinAmt[], prices: Record<string, { usd: number }>): number | 
   return t;
 };
 
+/** The destination as the plan words it: "PYUSD on Kamino Lend", "USDC in your wallet". */
+export function destName(to: BuildInput['to']): string {
+  const where = PROTOCOL_NAME[to.protocol];
+  return where === 'your wallet' ? `${to.symbol} in your wallet` : `${to.symbol} on ${where}`;
+}
+
 export async function buildOut(inp: BuildInput): Promise<Built> {
   const { from, to, wallet, amountRaw, slippageBps } = inp;
   const pool = inp.pool!;
@@ -94,6 +100,7 @@ export async function buildOut(inp: BuildInput): Promise<Built> {
   return {
     groups, labels, after, nativeAfter, warnings, inWhole,
     outExpectedRaw: expected, outMinRaw: least, swap: swapSummary(swaps),
+    tooLarge: `Moving this pool share to ${destName(to)} takes more steps than one approval can hold. Take both coins out first, then move each.`,
     pool: {
       lp, leftover: kept, inUsd,
       outUsd: usdOf([amt(dest, entered.group ? least : expected)], prices),

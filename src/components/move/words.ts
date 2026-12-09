@@ -1,24 +1,9 @@
-// The move dialog's words that depend on where the money goes: the title, the destination's name and
-// rate, the "You get about" value and the caution lines. Pure, so tests can pin every sentence.
+// The move dialog's words that depend on where the money goes: the title, the destination's name, the "You get about" value and the caution lines. Pure, so tests can pin every sentence.
 import type { Holding, MovePlan, MoveRequest } from "@/lib/types";
 import { coins, pct } from "@/lib/client/format";
 import type { Destination, MoveContext } from "@/lib/client/move";
 import { lpFeeYield } from "@/components/rates/view";
 import { poolName, venueCoin } from "@/lib/client/places";
-
-/** The title of a move started from a suggestion. Unchanged since before "Where to?" existed. */
-function suggestionTitle(ctx: MoveContext, verb: string): string {
-  if (ctx.to.kind !== "venue") return verb;
-  const v = ctx.to.venue;
-  const end = v.protocol === "lst" ? v.receipt : v.deposit;
-  const coin = end && end.symbol !== ctx.holding.token.symbol ? `${ctx.holding.token.symbol} to ${end.symbol}` : ctx.holding.token.symbol;
-  const where = v.protocol === "lst" ? `${v.protocolName} staking` : v.protocolName;
-  const earning = !ctx.holding.rateUnknown && ctx.holding.currentApy > 0;
-  const staked = ctx.holding.protocol === "lst" ? "staked " : "";
-  return earning && end
-    ? `${verb} your ${staked}${ctx.holding.token.symbol} (${pct(ctx.holding.currentApy)}) to ${end.symbol} (${pct(v.rate.apy)})${v.protocol === "lst" ? "" : ` on ${v.protocolName}`}`
-    : `${verb} ${coin} ${v.protocol === "lst" ? "with" : "into"} ${where}`;
-}
 
 /** The pool's fee yield as a yearly percent, or null when it cannot be worked out. */
 export const poolYield = (d: Destination): number | null => (d.kind === "pool" ? (lpFeeYield(d.pool)?.pct ?? null) : null);
@@ -40,26 +25,21 @@ export function destName(h: Holding, d: Destination): string {
   return venueCoin(v).mint === h.token.mint || h.lp ? v.protocolName : v.name;
 }
 
-/** The destination's rate in brackets: "(6.12%)", "(fee yield 24.46%)", "(fee yield not reported)". Empty for the wallet. */
-export function destRate(d: Destination): string {
-  if (d.kind === "both") return "";
-  if (d.kind === "pool") {
-    const y = poolYield(d);
-    return ` (fee yield ${y === null ? "not reported" : pct(y)})`;
-  }
-  return d.venue.rateUnknown ? " (rate not measured)" : ` (${pct(d.venue.rate.apy)})`;
-}
+/** The holding as the title names it: "USDC", or "your SOL/USDC pool share". */
+const titleHeld = (h: Holding) => (h.lp ? `your ${h.lp.a.symbol}/${h.lp.b.symbol} pool share` : h.token.symbol);
 
-/** The dialog title. A move from a suggestion keeps its old title word for word. */
+/** The place as the title names it: "vSOL staking", "Jupiter Lend" for the same coin, "USDC on Jupiter Lend" from a pool share. */
+const titlePlace = (h: Holding, d: Destination) => (d.kind === "venue" && h.lp ? d.venue.name : destName(h, d));
+
+/**
+ * The dialog title, the same for every way into a move: "Move USDC to vSOL staking". No rates (the strip under
+ * it has them) and no practice words (one line under it says that).
+ */
 export function moveTitle(ctx: MoveContext, sample = false): string {
-  const verb = ctx.practice ? "Practice run: move" : "Move";
   const end = sample ? " (sample)" : "";
-  if (ctx.suggestion) return `${suggestionTitle(ctx, verb)}${end}`;
   const h = ctx.holding;
-  if (ctx.to.kind === "both" && h.lp) {
-    return `${verb} ${heldWords(h)} to your wallet as ${h.lp.a.symbol} and ${h.lp.b.symbol}${end}`;
-  }
-  return `${verb} ${heldWords(h)} to ${destName(h, ctx.to)}${destRate(ctx.to)}${end}`;
+  if (ctx.to.kind === "both" && h.lp) return `Take both coins out of the ${h.lp.a.symbol}/${h.lp.b.symbol} pool${end}`;
+  return `Move ${titleHeld(h)} to ${titlePlace(h, ctx.to)}${end}`;
 }
 
 /**

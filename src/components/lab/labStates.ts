@@ -1,7 +1,7 @@
 // Every state /lab can show, built from the typed sample data.
 import type { Portfolio, YieldsResponse } from "@/lib/types";
 import type { Load } from "@/lib/client/load";
-import type { MoveContext, MovePhase } from "@/lib/client/move";
+import type { Destination, MoveContext, MovePhase } from "@/lib/client/move";
 import { MOCK_VENUES, MOCK_WALLET, MOCK_YIELDS, MOCK_YIELDS_DOWN } from "@/lib/client/mock";
 import {
   MOCK_PLAN_FAILED, MOCK_PLAN_ONE, MOCK_PLAN_RESTAKE, MOCK_PLAN_TWO, MOCK_PORTFOLIO, MOCK_PORTFOLIO_BEST, MOCK_PORTFOLIO_EMPTY,
@@ -12,6 +12,7 @@ import type { LpPool } from "@/lib/lp-types";
 import type { Holding } from "@/lib/types";
 import { POOL_STATES } from "./poolStates";
 import { AMOUNT_STATES } from "./amountStates";
+import { SIMPLE_STATES } from "./simpleStates";
 
 export interface LabState {
   id: string;
@@ -25,6 +26,10 @@ export interface LabState {
   pools?: LpPool[];
   /** What the amount field holds when it is not the planned amount. */
   amountDraft?: string;
+  /** "Move what?" open for this place. */
+  moveWhat?: Destination;
+  /** The line "Move here" leaves in the wallet box when no wallet is loaded. */
+  hint?: string;
 }
 
 const ok = <T,>(data: T): Load<T> => ({ state: "ok", data });
@@ -82,4 +87,5 @@ export const LAB_STATES: LabState[] = [
   { id: "restake-done", label: "Restake: done", ...reFull, move: { phase: { k: "done", plan: MOCK_PLAN_RESTAKE, sigs: [reSig] }, ctx: restake } },
   ...POOL_STATES,
   ...AMOUNT_STATES,
+  ...SIMPLE_STATES,
 ];

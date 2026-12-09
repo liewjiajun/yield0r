@@ -11,7 +11,7 @@ import { RatesTable } from '../src/components/rates/RatesTable';
 import { RatesWindow } from '../src/components/rates/RatesWindow';
 import { StillBuilding } from '../src/components/page/StillBuilding';
 import { HowItWorks } from '../src/components/page/HowItWorks';
-import { riskWord, topYields, worstLevel } from '../src/components/rates/view';
+import { riskWord, topByFamily, topYields, worstLevel } from '../src/components/rates/view';
 import { venueRow } from '../src/components/rates/rows';
 
 const AT = '2026-12-04T06:00:00.000Z';
@@ -34,6 +34,32 @@ describe('top yields overview', () => {
     ];
     expect(topYields(rows).map((v) => v.id)).toEqual(['b', 'c', 'd', 'e', 'a']);
     expect(topYields([venue('x', 0, { rateUnknown: true })])).toEqual([]);
+  });
+
+  it('splits into Stables and SOL, three each, by the same rules, judged per family over many lists', () => {
+    let seed = 3;
+    const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+    for (let k = 0; k < 200; k++) {
+      const rows = Array.from({ length: 2 + Math.floor(r() * 12) }, (_, i) =>
+        venue(`v${i}`, Math.round(r() * 1200) / 100, { family: r() < 0.5 ? 'USD' : r() < 0.8 ? 'SOL' : 'OTHER', rateUnknown: r() < 0.2 ? true : undefined, actionable: r() < 0.85 }),
+      );
+      const all = topYields(rows, rows.length);
+      for (const f of ['USD', 'SOL'] as const) {
+        const got = topByFamily(rows, f);
+        expect(got).toEqual(all.filter((v) => v.family === f).slice(0, 3));
+        expect(got.every((v) => v.actionable && v.rateUnknown !== true)).toBe(true);
+      }
+    }
+    const html = text(renderToStaticMarkup(createElement(TopYields, { load: ok(data([venue('b', 9.5)])) })));
+    expect(html).toContain('Stables USDC Jupiter Lend 9.50%');
+    expect(html).toContain('SOL No measured rate right now.');
+  });
+
+  it('gives each row Move here only when a handler is passed, and it hands back that place', () => {
+    const v = venue('b', 9.5);
+    expect(text(renderToStaticMarkup(createElement(TopYields, { load: ok(data([v])) })))).not.toContain('Move here');
+    const t = text(renderToStaticMarkup(createElement(TopYields, { load: ok(data([v])), onMoveHere: () => undefined })));
+    expect(t).toContain('USDC Jupiter Lend 9.50% Move here to b venue');
   });
 
   it('names one quiet risk word only for caution or danger', () => {
@@ -105,7 +131,11 @@ describe('rates table', () => {
 describe('quieter sections', () => {
   it('keeps the how it works detail and the not yet list, folded', () => {
     const how = renderToStaticMarkup(createElement(HowItWorks));
-    expect(how).toContain('<details class="fold how-note">');
+    // One closed fold named "How a move works" holds the three steps and "More on moves".
+    expect(how).toContain('<details class="fold how-fold"><summary><span class="fold-label">How a move works</span>');
+    expect(how).not.toContain('<details class="fold how-fold" open');
+    expect(how.indexOf('3. Put it in')).toBeGreaterThan(how.indexOf('<details'));
+    expect(how.indexOf('More on moves')).toBeLessThan(how.indexOf('</details>'));
     expect(text(how)).toContain('A plan that fails the test is never offered for signing.');
     const build = renderToStaticMarkup(createElement(StillBuilding));
     expect(build).toContain('<details class="fold">');

@@ -7,7 +7,7 @@ export const TIP = {
   notMeasured: "yield0r could not measure this rate from CoinGecko price history, so it shows no number instead of a guess.",
   notReported: "The source did not give this figure.",
   compareOnly: "yield0r shows this rate but cannot move your coins here yet.",
-  canMove: "Press Move somewhere else on a holding in Your wallet and pick this pool. yield0r builds the plan; you approve it in your wallet.",
+  canMove: "Press Move here in Details, or Other places on a holding in Your wallet. yield0r builds the plan; you approve it in your wallet.",
   bestRate: "The highest rate yield0r can move you into right now, leaving out places with a higher risk flag.",
   practice: "A pasted address is read only. You see the full plan with real numbers, but nothing can be signed.",
   getAbout: "The amount expected at current prices. The exact amount is set when the move lands.",

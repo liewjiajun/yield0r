@@ -28,10 +28,10 @@ right, and is the risk handled?**
 
 | Job | Data | Endpoint |
 |---|---|---|
-| Value every holding in USD | spot prices. A CoinGecko price last updated over 6 hours ago is not used | `simple/price?ids=` (CoinGecko), fallback GeckoTerminal `simple/networks/solana/token_price/{mints}` |
-| **Measure** staking yield instead of trusting an advertised one | 30 days of hourly prices for the staking coin and for SOL; divide them, take each day's median, fit the growth. Used only when r2 is 0.90 or more and the result is between 4% and 11% a year | `coins/{id}/market_chart?vs_currency=usd&days=30` |
-| Stablecoin risk | lowest price in 30 days | same chart endpoint |
-| Staking coin risk | deepest fall of the coin against SOL in 30 days | same series |
+| Value every holding in USD | spot prices. A CoinGecko price last updated over 6 hours ago is not used. Order: CoinGecko, then Jupiter, then GeckoTerminal (see "Price order" below) | `simple/price?ids=` (CoinGecko), fallback Jupiter `price/v3?ids={mints}`, then GeckoTerminal `simple/networks/solana/token_price/{mints}` |
+| **Measure** staking yield instead of trusting an advertised one | 60 days of hourly prices for the staking coin and for SOL; divide them, take each day's median, fit the growth over all 60 days. Used only when r2 is 0.90 or more, the result is between 4% and 11% a year, and the coin's newest price is no more than 48 hours older than SOL's (see "Staking window" below) | `coins/{id}/market_chart?vs_currency=usd&days=60` |
+| Stablecoin risk | lowest price in the newest 30 days of that chart | same chart endpoint |
+| Staking coin risk | deepest fall of the coin against SOL in the newest 30 days | same series |
 | Exit risk | USD sitting in the coin's real trading pools | GeckoTerminal `networks/solana/tokens/{mint}/pools` |
 | Issuer risk | whether the issuer can freeze the coin, how concentrated holders are | GeckoTerminal `networks/solana/tokens/{mint}/info` |
 | Cost of a move in USD | value in minus value out at market price | spot prices |
@@ -48,6 +48,52 @@ with `x-cg-demo-api-key`. The key never reaches the browser.
 Credit: "Data by CoinGecko API" (link `https://www.coingecko.com/en/api`) as text directly under
 Top yields, All rates, Your wallet (when holdings show) and each pools table, in every load state.
 Pool tables add "Pool data by GeckoTerminal". The footer always lists the CoinGecko credit first.
+The credits list from `/api/yields` is, in order: CoinGecko, GeckoTerminal, "Prices for coins CoinGecko
+does not cover by Jupiter" (link `https://jup.ag`), DefiLlama, Jupiter Lend, Kamino Lend.
+
+### Price order (`getPricesUsd` in `src/lib/server/prices.ts`)
+1. CoinGecko `simple/price`, when the coin has a CoinGecko id and its price was updated in the last 6 hours.
+2. Jupiter `GET https://lite-api.jup.ag/price/v3?ids={mint},{mint}` for whatever is still missing. No key,
+   at most 40 mints a call, 5 second timeout, no retry. A price counts only when `usdPrice` is a finite
+   number above zero. A mint Jupiter does not know is missing from its answer.
+3. GeckoTerminal `simple/networks/solana/token_price/{mints}` for whatever is still missing.
+
+A source that fails passes its mints to the next. A mint with no price anywhere is missing from the
+result and shows as unknown, never as zero. `PriceUsd.source` names the source used.
+
+Why Jupiter comes before GeckoTerminal (observed 10 Dec 2026): CoinGecko had a fresh price for 28 of
+the 34 registry coins. Its price for dSOL, dfdvSOL and bonkSOL was 51 days old, and dynoSOL, fwdSOL and
+sctmSOL have no CoinGecko id. GeckoTerminal's simple price gave dSOL $68.05 (its dSOL pools showed $68
+to $169, stale pools); Jupiter said $76.22 and a real swap gave 0.065761 dSOL for 5 USDC ($76.0). With
+GeckoTerminal's price a 5 USDC move into dSOL showed a total cost of $0.56; with Jupiter's it shows $0.01.
+
+Known limit, measured 10 Dec 2026 at 04:35 SGT while SOL was falling: Jupiter's price for a coin that
+trades rarely can lag. Against the middle of a real $500 buy and sell quote it was 2.2% high for dSOL,
+1.7% for bonkSOL, 2.1% for fwdSOL, 1.0% for dfdvSOL and 0.5% for sctmSOL, when CoinGecko's fresh price for
+JitoSOL was 0.2% to 0.4% high by the same test. So the USD value and the swap cost shown for those six
+coins can be off by about 2% in a fast market. The amounts of coin in a plan come from the swap quote and
+are not affected. GeckoTerminal's price for dSOL was 10.7% off in a quiet hour, so Jupiter stays second.
+
+### Staking window (`src/lib/server/lst.ts`)
+Charts are fetched for 60 days (CoinGecko returns hourly points up to 90 days) and cached under
+`cg:chart60:{id}`. The same fit over different windows, against what three issuers report themselves
+(read 10 Dec 2026, APY in percent):
+
+| Coin | Issuer | 30 days | 45 | 60 | 75 | 90 |
+|---|---|---|---|---|---|---|
+| JitoSOL (kobe.mainnet.jito.network stake_pool_stats, mean daily APY) | 4.83 to 4.88 | 4.43 | 4.83 | 4.95 | 4.91 | 4.74 |
+| mSOL (api.marinade.finance/msol/apy/Nd) | 5.04 to 5.17 | 4.50, not trusted | 5.42 | 5.12 | 5.63 | 5.65 |
+| bSOL (stake.solblaze.org/api/v1/apy, base) | 4.94 | 4.06 | 4.81 | 4.83 | 4.96 | 5.03 |
+
+Trusted and current: 5 of 19 staking coins at 30 days, 9 at 45, 10 at 60, 12 at 75, 13 at 90. The 60 day
+fit is within 0.12 points of all three issuers; the 30 day fit is 0.4 to 0.9 points low.
+
+48 hour rule: the coin's newest price must be no more than 48 hours older than SOL's newest price.
+Otherwise the rate is not trusted and the reason reads "CoinGecko's price history for it stops N days
+ago". Without it dSOL, whose history stopped 51 days before, still fits well and would pass.
+
+The deepest fall against SOL and a stablecoin's lowest price use only the newest 30 days of the chart,
+so their sentences ("in the last 30 days") stay true.
 
 ## How exchanges show a pool's rate (read on 9 Dec 2026)
 
@@ -76,6 +122,7 @@ project stablecoin symbol tvlUsd underlyingTokens`. Fixture: `llama-solana-slim.
 - `simple/price?ids=a,b,c&vs_currencies=usd&include_24hr_change=true`: many ids per call. Works.
 - `simple/token_price/solana?contract_addresses=`: **one address per call** without a key.
 - `coins/{id}/market_chart?vs_currency=usd&days=30`: 721 hourly points. With `&interval=daily`: 31.
+  yield0r now asks for `days=60`; hourly points are returned up to 90 days.
 - `coins/solana/contract/{mint}/market_chart`: works for JitoSOL, 404 for receipt coins (jlUSDC).
 - `/onchain/...`: 401 without a key.
 - Public rate limit is low and shared by IP. Space calls 2.5 s apart and cache.
@@ -110,6 +157,9 @@ project stablecoin symbol tvlUsd underlyingTokens`. Fixture: `llama-solana-slim.
 - `POST swap/v1/swap-instructions {userPublicKey, quoteResponse}`: `computeBudgetInstructions
   setupInstructions swapInstruction cleanupInstruction otherInstructions addressLookupTableAddresses`.
 - `GET tokens/v2/tag?query=lst`: 162 staking coins with `id symbol decimals liquidity holderCount isVerified`.
+- `GET price/v3?ids={mint},{mint}` (checked 10 Dec 2026, no key): one object keyed by mint, each with
+  `usdPrice liquidity blockId decimals priceChange24h`; an unknown mint is missing. 40 mints in one call
+  all answered. Fixture: `data-jup-price-v3.json`.
 
 **Kamino** `https://api.kamino.finance`
 - `GET v2/kamino-market`: markets. Primary is `7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF`.
@@ -195,12 +245,23 @@ How moves into and out of a pool are built: `docs/POOL-MOVES.md`.
 | `rate-above-mean` | today's rate is over 1.5 times the 30 day mean and at least 1 point above it | caution |
 | `small-pool` | under $5M deposited; under $1M | caution; danger |
 | `peg-low` | stablecoin's lowest price in 30 days: always shown; under $0.995; under $0.98 | info; caution; danger |
-| `lst-dip` | deepest fall against SOL in 30 days: always shown; over 0.5%; over 2% | info; caution; danger |
-| `thin-exit` | USD in the pools yield0r counts for the coin (over a week old, both coins in the registry, among the first 20 GeckoTerminal lists): always shown for staking coins; under $1M | info; caution |
+| `lst-dip` | deepest fall against SOL in 30 days: always shown; over 1%; over 2% | info; caution; danger |
+| `thin-exit` | USD in the pools yield0r counts for the coin (over a week old, both coins in the registry, among the first 20 GeckoTerminal lists): always shown for staking coins, at any amount; any other coin under $1M | info; caution |
 | `can-freeze` | the issuer holds a freeze key | info |
 | `not-checked` | a check could not run because its data was missing | info |
 
 Thresholds are ours and are stated in the README as such.
+
+Why two lines moved on 10 Dec 2026, when 17 of 31 movable rows said "Caution":
+- `lst-dip` caution went from over 0.5% to over 1%. At 0.5% it flagged JitoSOL (0.59%), JupSOL (0.51%),
+  bbSOL (0.58%), hSOL (0.68%) and BNSOL (0.69%): the noise of two prices sampled at different moments.
+  Only INF (1.41%) was over 1%. Danger over 2% is unchanged.
+- `thin-exit` is only ever `info` for a staking coin; the sentence and number stay in Details. Selling
+  $250,000 of each of the 11 movable staking coins for SOL through Jupiter lost under 0.13% against
+  selling $100 (vSOL 0.127%, hSOL 0.088%, JupSOL 0.065%, the rest less), while this count flagged 5 of
+  them: they leave through their stake pools, not through the trading pools counted. For any other coin
+  the caution under $1M is unchanged, and so is the $1M gate for staking coins that come only from
+  CoinGecko's category (`stakingActionable`).
 
 ## API (all under `src/app/api`, all `GET`/`POST` JSON, shapes in `src/lib/types.ts`)
 

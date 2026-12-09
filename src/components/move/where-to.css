@@ -41,12 +41,18 @@
   margin-top: 12px;
 }
 
+/* A small heading over each group of places */
+.wt-group {
+  margin-top: 16px;
+  font: 400 22px/28px var(--pixel);
+}
+
+/* One short row: logos, the name with its tag and risk under it, the rate at the right, Pick */
 .wt-line {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
+  gap: 8px 12px;
   padding: 8px 12px;
   background: var(--paper);
   color: var(--navy);
@@ -55,14 +61,10 @@
 }
 
 .wt-text {
-  flex: 1 1 320px;
   min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
+  display: grid;
   font-size: 18px;
-  line-height: 28px;
+  line-height: 24px;
 }
 
 .wt-text strong {
@@ -70,12 +72,31 @@
   overflow-wrap: anywhere;
 }
 
-.wt-cat {
-  font-size: 16px;
-  color: var(--coal);
+.wt-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
 }
 
-.wt-text .num.rate {
+.wt-rate {
+  font-size: 18px;
+  line-height: 24px;
+  text-align: right;
+}
+
+/* A pool's rate: the number, then the words "fee yield" small under it */
+.wt-fee {
+  display: grid;
+  justify-items: end;
+  font-size: 16px;
+}
+
+.wt-fee .num {
+  font-size: 18px;
+}
+
+.wt-line .num.rate {
   color: var(--green);
 }
 
@@ -111,9 +132,8 @@
 }
 
 @media (max-width: 720px) {
-  .wt-line .btn,
-  .hold-other .btn {
-    width: 100%;
-    white-space: normal;
+  .wt-line {
+    gap: 8px;
+    padding: 8px;
   }
 }

@@ -8,7 +8,7 @@ const STEPS: { sprite: SpriteName; head: string; text: string }[] = [
   { sprite: "step-in", head: "3. Put it in", text: "Your wallet signs once." },
 ];
 
-/** The longer words for each step, folded away. */
+/** The longer words for each step, inside the same fold. */
 const MORE = [
   "If your coin sits in Jupiter Lend or Kamino Lend, it is withdrawn first. Coins idle in your wallet skip this.",
   "When the better place takes a different coin of the same kind, Jupiter swaps it. You see the least you will get before you sign.",
@@ -17,32 +17,33 @@ const MORE = [
   "yield0r adds no fee of its own.",
 ];
 
+/** One closed fold: the three steps and the longer words sit inside it, so the yields come sooner. */
 export function HowItWorks() {
   return (
-    <section className="how" aria-labelledby="how-h">
-      <h2 className="section-h" id="how-h">
-        How a move works
-      </h2>
-      <ol className="how-steps">
-        {STEPS.map((s) => (
-          <li key={s.head} className="how-step">
-            <Sprite name={s.sprite} scale={4} label="" />
-            <div>
-              <h3 className="how-h">{s.head}</h3>
-              <p>{s.text}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <details className="fold how-note">
+    <section className="how" aria-label="How a move works">
+      <details className="fold how-fold">
         <summary>
-          <span className="fold-label">More on moves</span>
+          <span className="fold-label">How a move works</span>
         </summary>
-        <ul className="dots">
-          {MORE.map((x) => (
-            <li key={x}>{x}</li>
+        <ol className="how-steps">
+          {STEPS.map((s) => (
+            <li key={s.head} className="how-step">
+              <Sprite name={s.sprite} scale={4} label="" />
+              <div>
+                <h3 className="how-h">{s.head}</h3>
+                <p>{s.text}</p>
+              </div>
+            </li>
           ))}
-        </ul>
+        </ol>
+        <div className="how-note">
+          <h3 className="how-h">More on moves</h3>
+          <ul className="dots">
+            {MORE.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </div>
       </details>
     </section>
   );

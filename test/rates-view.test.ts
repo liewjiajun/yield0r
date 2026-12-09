@@ -10,7 +10,7 @@ import type { Load } from '../src/lib/client/load';
 import { MOCK_VENUES, T } from '../src/lib/client/mock';
 import { ALL_RATES, allRows, lpRow, venueRow, type RateRow } from '../src/components/rates/rows';
 import {
-  categoryOf, clearRateFilter, earnWord, filterRows, isRateFiltered, lpFeeYield, lpFeeYield7d, rateOptions, rowRate, sortRows, topYields,
+  categoryOf, clearRateFilter, earnWord, filterRows, isRateFiltered, lpFeeYield, lpFeeYield7d, rateOptions, rowMovable, rowRate, sortRows, topYields,
 } from '../src/components/rates/view';
 import { familyOf } from '../src/components/rates/family';
 import { RatesWindow } from '../src/components/rates/RatesWindow';
@@ -175,6 +175,13 @@ describe('one list, highest first, unknown last', () => {
     expect(f({ q: 'orca' })).toHaveLength(3);
     expect(f({ cat: 'lp', asset: 'JitoSOL', q: 'orca', sort: 'size' })[0]).toBe('lp:sample-none');
     expect(f({ cat: 'staking', fam: 'USD' })).toEqual([]);
+    // Can move: Yes keeps rows yield0r can move into, Compare only keeps the rest; together they are every row.
+    const yes = f({ move: 'yes' }), no = f({ move: 'no' });
+    expect(yes.length + no.length).toBe(rows.length);
+    expect(yes.filter((id) => no.includes(id))).toEqual([]);
+    for (const r of rows) expect(yes.includes(r.id)).toBe(rowMovable(r));
+    expect(isRateFiltered({ ...ALL_RATES, move: 'no' })).toBe(true);
+    expect(clearRateFilter({ ...ALL_RATES, move: 'yes' })).toEqual(ALL_RATES);
     const busy = { ...ALL_RATES, cat: 'lp' as const, q: 'x', sort: 'size' as const };
     expect(isRateFiltered(busy)).toBe(true);
     expect(clearRateFilter(busy)).toEqual({ ...ALL_RATES, sort: 'size' });
@@ -228,7 +235,7 @@ describe('All rates window', () => {
     expect(row).toContain('Not measured');
     expect(row).not.toContain('0.00%');
     expect(text(html)).toContain(STAKING_NOTE);
-    expect(STAKING_NOTE).toBe('Staking rewards measured from 30 days of CoinGecko prices.');
+    expect(STAKING_NOTE).toBe('Staking rewards measured from 60 days of CoinGecko prices.');
   });
 });
 

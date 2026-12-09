@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Tip } from "@/components/ui/Tip";
 import { ago, shortAddress } from "@/lib/client/format";
 import { TIP } from "@/lib/client/tips";
-import { otherCoins, walletStatus, walletSummary } from "./view";
+import { isSmallNote, otherCoins, smallNote, walletStatus, walletSummary } from "./view";
 import type { Load } from "@/lib/client/load";
 import { Holdings } from "./Holdings";
 
@@ -22,7 +22,7 @@ interface Props {
   venues: Venue[];
   picker: ReactNode;
   onMove: (h: Holding, s: Suggestion, v: Venue) => void;
-  /** Opens "Where to?" for a holding: the "Move somewhere else" button on each line. */
+  /** Opens "Where to?" for a holding: the "Other places" button on each line. */
   onChoose?: (h: Holding) => void;
   onForget: () => void;
   onRetry: () => void;
@@ -30,7 +30,9 @@ interface Props {
   sample?: boolean;
   /** Whether a move can be signed here. Defaults to a connected wallet; a pasted address only gets practice runs. */
   canSign?: boolean;
-  /** Notes already shown under All rates. The wallet list leaves these out instead of repeating them. */
+  /** One line from "Move here" when there is no wallet to move from yet. */
+  hint?: string | null;
+  /** Notes already shown under All rates. The wallet list leaves these out instead of repeating them; they stay there. */
   shared?: string[];
 }
 
@@ -56,14 +58,24 @@ export function WalletWindow(p: Props) {
   if (!p.address || !p.load) {
     return (
       <Window title={title} titleId="wallet-h" className="wallet-win">
+        {p.hint ? (
+          <p className="wallet-hint" role="status">
+            {p.hint}
+          </p>
+        ) : null}
         {p.picker}
       </Window>
     );
   }
   const who = p.mode === "watch" ? "Watching" : "Connected to";
-  const status = p.load.state === "ok" ? walletStatus(p.load.data, ago(p.load.data.at), p.sample) : null;
+  const status = p.load.state === "ok" ? walletStatus(p.load.data, ago(p.load.data.at), p.sample, smallNote(p.load.data.warnings)) : null;
   return (
     <Window title={title} titleId="wallet-h" className="wallet-win" status={status} credit={p.load.state === "ok" && p.load.data.holdings.length > 0 ? <Credit /> : null}>
+      {p.hint ? (
+        <p className="wallet-hint" role="status">
+          {p.hint}
+        </p>
+      ) : null}
       <div className="wallet-head">
         <p>
           {who} <span className="num">{shortAddress(p.address)}</span>
@@ -88,7 +100,7 @@ function WalletBody(p: Props & { load: Load<Portfolio> }) {
     return (
       <Well role="status" className="state">
         <Sprite name="coin" scale={4} label="" />
-        <span>Reading this wallet. The first look can take a minute.</span>
+        <span>Reading this wallet.</span>
       </Well>
     );
   }
@@ -103,8 +115,7 @@ function WalletBody(p: Props & { load: Load<Portfolio> }) {
   }
   const pf = load.data;
   const shared = new Set(p.shared ?? []);
-  const own = pf.warnings.filter((w) => !shared.has(w));
-  const repeated = pf.warnings.length - own.length;
+  const own = pf.warnings.filter((w) => !shared.has(w) && !isSmallNote(w));
   const other = otherCoins(pf);
   if (pf.holdings.length === 0) {
     return (
@@ -130,10 +141,7 @@ function WalletBody(p: Props & { load: Load<Portfolio> }) {
               <li key={w}>{w}</li>
             ))}
           </ul>
-          {repeated > 0 ? <p>The notes on the data sources are under All rates.</p> : null}
         </Well>
-      ) : repeated > 0 ? (
-        <p className="muted">The notes on the data sources are under All rates.</p>
       ) : null}
       {other ? <p className="muted">{other}</p> : null}
     </>

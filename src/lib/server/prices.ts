@@ -1,14 +1,17 @@
 // Contract: the exported signature of getPricesUsd is fixed. The data lane owns the inside.
-// CoinGecko `simple/price` is the first source (ids from the registry). GeckoTerminal fills the gaps.
+// CoinGecko `simple/price` is the first source (ids from the registry). Jupiter's price API fills the gaps,
+// then GeckoTerminal fills what is still missing. Jupiter comes before GeckoTerminal because on 10 Dec 2026
+// GeckoTerminal priced dSOL at $68.05 while Jupiter said $76.22 and a real swap gave $76.0.
 // Registry lookups live here too, because pricing is their first user.
 import registry from '../registry.json';
 import type { Family, TokenInfo } from '../types';
 import { cgSimplePrices } from './coingecko';
 import { gtTokenPrices } from './geckoterminal';
+import { jupPrices } from './jupiterPrice';
 
 export interface PriceUsd {
   usd: number;
-  source: 'CoinGecko' | 'GeckoTerminal';
+  source: 'CoinGecko' | 'Jupiter' | 'GeckoTerminal';
   at: string;                    // ISO time fetched
 }
 
@@ -45,7 +48,7 @@ export function priceId(t: RegToken): string | null {
 const TTL_MS = 60_000;
 
 /**
- * A CoinGecko price older than this is not used, and GeckoTerminal is asked instead. On 3 Dec 2026
+ * A CoinGecko price older than this is not used, and Jupiter then GeckoTerminal are asked instead. On 3 Dec 2026
  * CoinGecko's prices for two staking coins (dSOL, dfdvSOL) were 44 days old. The limit is our choice.
  */
 export const MAX_PRICE_AGE_MS = 6 * 3_600_000;
@@ -90,20 +93,26 @@ export async function getPricesUsd(mints: string[]): Promise<Record<string, Pric
         if (fresh && typeof usd === 'number' && Number.isFinite(usd) && usd > 0) put(mint, usd, 'CoinGecko', at);
       }
     } catch {
-      // CoinGecko did not answer: GeckoTerminal below covers every mint.
+      // CoinGecko did not answer: Jupiter and GeckoTerminal below cover every mint.
     }
   }
 
-  // 2. GeckoTerminal for whatever is still missing.
-  const rest = want.filter((m) => !out[m]);
-  if (rest.length > 0) {
+  // 2. Jupiter, then 3. GeckoTerminal, each for whatever is still missing.
+  const fill = async (source: PriceUsd['source'], fetchPrices: (mints: string[]) => Promise<Record<string, number>>) => {
+    const rest = want.filter((m) => !out[m]);
+    if (rest.length === 0) return;
     try {
-      const prices = await gtTokenPrices(rest);
+      const prices = await fetchPrices(rest);
       const at = new Date().toISOString();
-      for (const [mint, usd] of Object.entries(prices)) if (rest.includes(mint)) put(mint, usd, 'GeckoTerminal', at);
+      for (const mint of rest) {
+        const usd = prices[mint];
+        if (typeof usd === 'number' && Number.isFinite(usd) && usd > 0) put(mint, usd, source, at);
+      }
     } catch {
-      // A failed source leaves its mints out of the result. The caller shows them as unknown.
+      // A failed source leaves its mints to the next one. With none left, the caller shows them as unknown.
     }
-  }
+  };
+  await fill('Jupiter', jupPrices);
+  await fill('GeckoTerminal', gtTokenPrices);
   return out;
 }

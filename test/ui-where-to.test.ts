@@ -57,10 +57,17 @@ describe('destinationsFor', () => {
     expect(destinationsFor(jito, MOCK_VENUES, []).places.map((p) => p.id)).not.toContain(`lst:${T.JitoSOL.mint}`);
   });
 
-  it('gives a pool share "Take both coins out" first and leaves out its own pool', () => {
+  it('gives a pool share "Take both coins out" first and offers it no pool, its own or another', () => {
     const lp = destinationsFor(MOCK_LP_HOLDING, MOCK_VENUES, MOCK_POOLS).places;
     expect(lp[0]).toMatchObject({ id: 'both', name: 'Take both coins out', tag: null, rate: null });
     expect(lp.map((p) => p.id)).not.toContain(`lp:${MOCK_POOL.address}`);
+    // One pool straight into another is not built, so such a row could only end in a refusal.
+    const other = { ...MOCK_POOL, address: `${MOCK_POOL.address.slice(0, -1)}9` };
+    const withOther = destinationsFor(MOCK_LP_HOLDING, MOCK_VENUES, [...MOCK_POOLS, other]).places;
+    expect(withOther.filter((p) => p.cat === 'lp')).toEqual([]);
+    expect(withOther.length).toBeGreaterThan(1);
+    // Any other holding still sees that pool.
+    expect(destinationsFor(usdcIdle, MOCK_VENUES, [...MOCK_POOLS, other]).places.map((p) => p.id)).toContain(`lp:${other.address}`);
     expect(destinationsFor(usdcIdle, MOCK_VENUES, MOCK_POOLS).places.map((p) => p.id)).not.toContain('both');
   });
 

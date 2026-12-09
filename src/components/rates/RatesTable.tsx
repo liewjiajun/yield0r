@@ -16,11 +16,13 @@ import { MeanCell, Missing, RateCell } from "./RateCell";
 import type { RateRow } from "./rows";
 import { earnWord } from "./view";
 import { LpRows } from "./RateLpRows";
+import { MoveHere } from "./TopYields";
+import type { Destination } from "@/lib/client/move";
 import "@/components/app/ux.css";
 
-export const STAKING_NOTE = "Staking rewards measured from 30 days of CoinGecko prices.";
+export const STAKING_NOTE = "Staking rewards measured from 60 days of CoinGecko prices.";
 
-function VenueRows({ r, v }: { r: RateRow; v: Venue }) {
+function VenueRows({ r, v, onMoveHere }: { r: RateRow; v: Venue; onMoveHere?: (to: Destination) => void }) {
   const unknown = v.rateUnknown === true;
   const name = (
     <a href={v.url} target="_blank" rel="noopener noreferrer">
@@ -44,6 +46,11 @@ function VenueRows({ r, v }: { r: RateRow; v: Venue }) {
       </p>
       {v.protocol === "lst" ? <p>{STAKING_NOTE}</p> : null}
       <RiskList flags={v.risk} />
+      {onMoveHere && v.actionable && v.protocol !== "watch" ? (
+        <p>
+          <MoveHere to={{ kind: "venue", venue: v }} onMoveHere={onMoveHere} />
+        </p>
+      ) : null}
     </>
   );
   return (
@@ -59,7 +66,7 @@ function VenueRows({ r, v }: { r: RateRow; v: Venue }) {
 }
 
 /** All rates in one table. On a phone each row becomes stacked lines through CSS alone. */
-export function RatesTable({ rows, caption, tail }: { rows: RateRow[]; caption: string; tail?: ReactNode }) {
+export function RatesTable({ rows, caption, tail, onMoveHere }: { rows: RateRow[]; caption: string; tail?: ReactNode; onMoveHere?: (to: Destination) => void }) {
   return (
     <table className="rates">
       <caption className="sr">{caption}</caption>
@@ -80,7 +87,7 @@ export function RatesTable({ rows, caption, tail }: { rows: RateRow[]; caption: 
           </th>
         </tr>
       </thead>
-      {rows.map((r) => (r.kind === "lp" ? <LpRows key={r.id} r={r} p={r.p} /> : <VenueRows key={r.id} r={r} v={r.v} />))}
+      {rows.map((r) => (r.kind === "lp" ? <LpRows key={r.id} r={r} p={r.p} onMoveHere={onMoveHere} /> : <VenueRows key={r.id} r={r} v={r.v} onMoveHere={onMoveHere} />))}
       {tail}
     </table>
   );

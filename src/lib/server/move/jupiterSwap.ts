@@ -19,11 +19,18 @@ export interface Quote {
   [k: string]: unknown;
 }
 
-export async function getQuote(inputMint: string, outputMint: string, amountRaw: bigint, slippageBps: number, maxAccounts?: number): Promise<Quote> {
+/**
+ * `excludeDexes` takes Jupiter's exchange labels, joined by commas. A label Jupiter does not know is ignored
+ * without an error (seen 10 Dec 2026).
+ */
+export async function getQuote(
+  inputMint: string, outputMint: string, amountRaw: bigint, slippageBps: number, maxAccounts?: number, excludeDexes: string[] = [],
+): Promise<Quote> {
   const q = new URLSearchParams({
     inputMint, outputMint, amount: amountRaw.toString(), slippageBps: String(slippageBps),
   });
   if (maxAccounts) q.set('maxAccounts', String(maxAccounts));
+  if (excludeDexes.length > 0) q.set('excludeDexes', excludeDexes.join(','));
   return callJson<Quote>(`${JUP_BASE}/swap/v1/quote?${q}`);
 }
 

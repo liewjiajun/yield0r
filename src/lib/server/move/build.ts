@@ -24,6 +24,7 @@ export interface BuildInput {
   maxAccounts?: number;          // asks Jupiter for a smaller route when the move does not fit
   pool?: Pool;                   // set when one end of the move is a Raydium pool, already admitted
   exitBoth?: boolean;            // out of a pool: both coins stay in the wallet
+  excludeDexes?: string[];       // Jupiter exchange labels to leave out, after a swap failed on one of them
 }
 
 export interface Built {
@@ -127,7 +128,7 @@ export async function buildGroups(inp: BuildInput): Promise<Built> {
   let swap: Built['swap'] = null;
   if (from.mint !== to.mint) {
     if (from.mint === WSOL) form = toNative(groups, form, wallet);
-    const quote = await getQuote(from.mint, to.mint, amountRaw, slippageBps, inp.maxAccounts);
+    const quote = await getQuote(from.mint, to.mint, amountRaw, slippageBps, inp.maxAccounts, inp.excludeDexes);
     const s = await getSwapIxs(quote, wallet.toBase58());
     outExpectedRaw = BigInt(quote.outAmount);
     outMinRaw = BigInt(quote.otherAmountThreshold);

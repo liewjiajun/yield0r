@@ -5,6 +5,7 @@ import { cacheMeta, lastValue, withDeadline } from './cache';
 import { CG_ATTRIBUTION } from './coingecko';
 import { GT_ATTRIBUTION, peekTokenInfo, peekTokenPools } from './geckoterminal';
 import { fetchJupVaults, JUP_LEND_URL, type JupVault, type JupVaults } from './jupiterLend';
+import { JUP_PRICE_ATTRIBUTION } from './jupiterPrice';
 import { fetchKaminoMarketName, fetchKaminoReserves, KAMINO_MAIN, kaminoUrl, listedReserves, type KaminoReserve, type KaminoReserves } from './kamino';
 import { fetchLlama, LLAMA_ATTRIBUTION, llamaJupiter, llamaKamino, llamaPoolUrl, llamaStaking, projectName, watchRows, type LlamaData, type LlamaRow } from './llama';
 import { getChart, MEASURED_SOURCE, peekChart, peekStake, r2Floor, SOL_CG_ID, type StakeResult } from './lst';
@@ -14,6 +15,7 @@ import { coinFlags, exitUsdOf, lstDipFlag, missingFlag, notChecked, rateAboveMea
 export const ATTRIBUTION: Attribution[] = [
   CG_ATTRIBUTION,
   GT_ATTRIBUTION,
+  JUP_PRICE_ATTRIBUTION,
   LLAMA_ATTRIBUTION,
   { label: 'Rates from Jupiter Lend', url: JUP_LEND_URL },
   { label: 'Rates from Kamino Lend', url: 'https://kamino.com' },
@@ -61,12 +63,12 @@ function stakeFlags(symbol: string, m: StakeResult | undefined): RiskFlag[] {
   if (!m) {
     return [
       lstDipFlag(symbol, undefined),
-      notChecked(`The staking rate of ${symbol} is still being measured from 30 days of CoinGecko prices (about 720 hourly points) and appears on a later refresh.`, MEASURED_SOURCE),
+      notChecked(`The staking rate of ${symbol} is still being measured from 60 days of CoinGecko prices (about 1,440 hourly points) and appears on a later refresh.`, MEASURED_SOURCE),
     ];
   }
-  const out = [lstDipFlag(symbol, m.dipPct, m.points)];
+  const out = [lstDipFlag(symbol, m.dipPct, m.dipPoints)];
   if (!m.trusted) {
-    out.push(notChecked(`The measured staking rate of ${symbol} is not used because ${m.problem}.`, MEASURED_SOURCE, m.growth ? r2Floor(m.growth.r2) : null));
+    out.push(notChecked(`The measured staking rate of ${symbol} is not used because ${m.problem}.`, MEASURED_SOURCE, m.staleDays ?? (m.growth ? r2Floor(m.growth.r2) : null)));
   }
   return out;
 }
@@ -228,7 +230,7 @@ export async function buildYields(budgetMs = YIELDS_BUDGET_MS): Promise<YieldsRe
     if (l) listedPools.add(l.pool);
     const m = peekStake(t.coingeckoId!);
     if (!m) pending++;
-    else if (!m.growth) empty++;
+    else if (!m.growth || m.staleDays !== null) empty++;
     else if (!m.trusted) noisy++;
     venues.push(stakingVenue(t, l, peekTokenInfo(t.mint)?.website ?? null));
   }

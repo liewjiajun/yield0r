@@ -17,6 +17,25 @@ export function topYields(venues: Venue[], n = TOP_COUNT): Venue[] {
     .slice(0, n);
 }
 
+/** How many rows each list of Top yields shows. */
+export const TOP_PER_FAMILY = 3;
+
+/** The two short lists of Top yields: Stables (family USD) and SOL (family SOL). */
+export const TOP_FAMILIES: { family: Family; label: string }[] = [
+  { family: "USD", label: "Stables" },
+  { family: "SOL", label: "SOL" },
+];
+
+/**
+ * One list of Top yields: the same rules as `topYields` (movable, measured, not a near copy of a staking
+ * row), for one family only. A near copy is judged against every row, not only this family's.
+ */
+export function topByFamily(venues: Venue[], family: Family, n = TOP_PER_FAMILY): Venue[] {
+  return topYields(venues, venues.length)
+    .filter((v) => v.family === family)
+    .slice(0, n);
+}
+
 /** Lending a staking coin must beat just holding it by this much (in percent a year) to make Top yields. */
 export const LEND_OVER_HOLD = 0.1;
 
@@ -137,6 +156,11 @@ export function sortRows(rows: RateRow[], sort: RateSort): RateRow[] {
   );
 }
 
+/** True when yield0r can move coins into this row: a movable venue, or a pool that carries `move`. */
+export function rowMovable(r: RateRow): boolean {
+  return r.kind === "lp" ? Boolean(r.p.move) : r.v.actionable && r.v.protocol !== "watch";
+}
+
 export function filterRows(rows: RateRow[], f: RateFilter, familyOf: (mint: string) => Family | undefined): RateRow[] {
   const kept = rows.filter(
     (r) =>
@@ -144,13 +168,14 @@ export function filterRows(rows: RateRow[], f: RateFilter, familyOf: (mint: stri
       (!f.fam || rowFamily(r, familyOf) === f.fam) &&
       (!f.asset || rowSymbols(r).includes(f.asset)) &&
       (!f.venue || rowVenue(r) === f.venue) &&
+      (!f.move || rowMovable(r) === (f.move === "yes")) &&
       rowMatches(r, f.q),
   );
   return sortRows(kept, f.sort);
 }
 
 export function isRateFiltered(f: RateFilter): boolean {
-  return f.q.trim() !== "" || f.cat !== "" || f.fam !== "" || f.asset !== "" || f.venue !== "";
+  return f.q.trim() !== "" || f.cat !== "" || f.fam !== "" || f.asset !== "" || f.venue !== "" || f.move !== "";
 }
 
 export function clearRateFilter(f: RateFilter): RateFilter {

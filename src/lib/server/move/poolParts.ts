@@ -44,7 +44,7 @@ export function atLeast(coins: CoinAmt[]): string {
 
 /** Quote one Jupiter swap and build its group. */
 export async function jupSwap(inp: BuildInput, from: CoinRef, to: CoinRef, amountRaw: bigint): Promise<Swapped> {
-  const quote = await getQuote(from.mint, to.mint, amountRaw, inp.slippageBps, inp.maxAccounts);
+  const quote = await getQuote(from.mint, to.mint, amountRaw, inp.slippageBps, inp.maxAccounts, inp.excludeDexes);
   return swapFromQuote(inp, quote, from, to);
 }
 

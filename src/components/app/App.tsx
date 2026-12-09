@@ -13,12 +13,15 @@ import { WalletWindow } from "@/components/wallet/WalletWindow";
 import { WalletPicker } from "@/components/wallet/WalletPicker";
 import { MoveDialog } from "@/components/move/MoveDialog";
 import { WhereTo } from "@/components/move/WhereTo";
+import { MoveWhat } from "@/components/move/MoveWhat";
 import { HowItWorks } from "@/components/page/HowItWorks";
 import { StillBuilding } from "@/components/page/StillBuilding";
 import { Footer } from "@/components/page/Footer";
 import { bestRate, yearlyEarning } from "@/components/page/odometer";
 import { usePortfolio, useYields } from "@/lib/client/useYields";
 import { useMove } from "@/lib/client/useMove";
+import type { Destination } from "@/lib/client/move";
+import { focusWallet, NO_WALLET_HINT } from "@/components/wallet/view";
 import { phaseText } from "@/components/move/MoveBody";
 
 /** The real page. Everything here is live; nothing is sample data. */
@@ -32,6 +35,8 @@ export function App() {
   const [watched, setWatched] = useState<string | null>(null);
   const [connectErr, setConnectErr] = useState<string | null>(null);
   const [connecting, setConnecting] = useState<string | null>(null);
+  /** The one line "Move here" leaves in the wallet box when there is no wallet to move from. */
+  const [hint, setHint] = useState<string | null>(null);
 
   const connected = w.connected && w.publicKey ? w.publicKey.toBase58() : null;
   const address = connected ?? watched;
@@ -73,7 +78,22 @@ export function App() {
   const forget = useCallback(() => {
     if (connected) w.disconnect().catch(() => undefined);
     setWatched(null);
+    setHint(null);
   }, [connected, w]);
+
+  const holdings = portfolio?.state === "ok" ? portfolio.data.holdings : null;
+  const moveHere = useCallback(
+    (to: Destination) => {
+      if (holdings) {
+        setHint(null);
+        move.aim(to, holdings);
+        return;
+      }
+      setHint(portfolio?.state === "loading" ? "This wallet is still being read. Then pick where to move." : NO_WALLET_HINT);
+      focusWallet();
+    },
+    [holdings, portfolio?.state, move],
+  );
 
   const odo = portfolio?.state === "ok" ? yearlyEarning(portfolio.data) : bestRate(yields);
   const credits = yields.state === "ok" ? yields.data.attribution : [];
@@ -98,13 +118,14 @@ export function App() {
           onChoose={move.choose}
           onForget={forget}
           onRetry={reload}
-          busy={move.ctx !== null || move.picking !== null}
+          busy={move.ctx !== null || move.picking !== null || move.target !== null}
+          hint={holdings ? null : hint}
           canSign={connected !== null && w.signAllTransactions !== undefined}
           shared={yields.state === "ok" ? yields.data.warnings : []}
         />
         <HowItWorks />
-        <TopYields load={yields} onRetry={retry} />
-        <RatesWindow load={yields} pools={pools} onRetry={retry} />
+        <TopYields load={yields} onRetry={retry} onMoveHere={moveHere} />
+        <RatesWindow load={yields} pools={pools} onRetry={retry} onMoveHere={moveHere} />
         <PoolsLink />
         <StillBuilding />
       </main>
@@ -118,10 +139,12 @@ export function App() {
           phase={move.phase}
           onApprove={move.approve}
           onClose={move.close}
-          onBack={move.picking ? move.back : undefined}
+          onBack={move.canBack ? move.back : undefined}
           onAmount={move.setAmount}
           pasted={!connected}
         />
+      ) : move.target ? (
+        <MoveWhat to={move.target.to} holdings={holdings ?? []} error={move.pickError} onPick={move.pickHolding} onClose={move.close} />
       ) : move.picking ? (
         <WhereTo
           holding={move.picking}
@@ -131,7 +154,6 @@ export function App() {
           error={move.pickError}
           onPick={(p) => move.pick(p.to)}
           onClose={move.close}
-          canSign={connected !== null && w.signAllTransactions !== undefined}
         />
       ) : null}
     </div>

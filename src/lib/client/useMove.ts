@@ -4,17 +4,25 @@ import { useCallback, useRef, useState } from "react";
 import type { VersionedTransaction } from "@solana/web3.js";
 import type { Holding, Suggestion, Venue } from "@/lib/types";
 import { buildRequest, withAmount, type Destination, type MoveContext, type MovePhase } from "./move";
+import { moversFor } from "./places";
 import { postPlan, runMove } from "./run";
 
 type SignAll = (txs: VersionedTransaction[]) => Promise<VersionedTransaction[]>;
 
+/** A place chosen with "Move here", before the holding is known. `list` is false when one holding went straight to the plan. */
+export interface Target {
+  to: Destination;
+  list: boolean;
+}
+
 /**
- * The move dialog's state machine: pick a place (only from "Move somewhere else"), plan, approve, send,
- * finish. A move from a suggestion skips the pick and looks as it always has.
+ * The move dialog's state machine: pick a place ("Other places") or a holding ("Move here"), plan, approve,
+ * send, finish. A move from a suggestion skips both and goes straight to the plan.
  */
 export function useMove(wallet: string | null, practice: boolean, venues: Venue[], signAll: SignAll | undefined, onLanded: () => void) {
   const [ctx, setCtx] = useState<MoveContext | null>(null);
   const [picking, setPicking] = useState<Holding | null>(null);
+  const [target, setTarget] = useState<Target | null>(null);
   const [phase, setPhase] = useState<MovePhase>({ k: "planning" });
   /** A place that cannot take this holding, in one sentence, shown on "Where to?". */
   const [pickError, setPickError] = useState<string | null>(null);
@@ -63,6 +71,7 @@ export function useMove(wallet: string | null, practice: boolean, venues: Venue[
   /** From a suggestion: straight to the plan. */
   const open = useCallback((holding: Holding, suggestion: Suggestion, venue: Venue) => {
     setPicking(null);
+    setTarget(null);
     start(holding, { kind: "venue", venue }, suggestion);
   }, [start]);
 
@@ -71,8 +80,25 @@ export function useMove(wallet: string | null, practice: boolean, venues: Venue[
     ac.current?.abort();
     setCtx(null);
     setPickError(null);
+    setTarget(null);
     setPicking(holding);
   }, []);
+
+  /** From "Move here": the holdings that can go there. With exactly one, straight to its plan. */
+  const aim = useCallback((to: Destination, holdings: Holding[]) => {
+    ac.current?.abort();
+    setCtx(null);
+    setPicking(null);
+    setPickError(null);
+    const movers = moversFor(holdings, to);
+    setTarget({ to, list: movers.length !== 1 });
+    if (movers.length === 1) start(movers[0].h, to);
+  }, [start]);
+
+  /** A holding was picked on "Move what?": plan its move to the chosen place. */
+  const pickHolding = useCallback((h: Holding) => {
+    if (target) start(h, target.to);
+  }, [target, start]);
 
   /** A place was picked: plan the move there, keeping the holding so Back returns to the list. */
   const pick = useCallback((to: Destination) => {
@@ -102,7 +128,11 @@ export function useMove(wallet: string | null, practice: boolean, venues: Venue[
     ac.current?.abort();
     setCtx(null);
     setPicking(null);
+    setTarget(null);
   }, []);
 
-  return { ctx, picking, pickError, phase, open, choose, pick, back, approve, close, setAmount };
+  /** Back goes to the list the plan came from: "Where to?" or "Move what?". None when there was no list. */
+  const canBack = picking !== null || (target?.list ?? false);
+
+  return { ctx, picking, target, pickError, phase, open, choose, aim, pickHolding, pick, back, canBack, approve, close, setAmount };
 }

@@ -136,3 +136,16 @@ describe('buildPlan into and out of a Raydium pool', () => {
     expect(eb.error).toBe('Taking both coins out as they are only applies to a move out of a pool.');
   });
 });
+
+describe('a move out of a pool that does not fit', () => {
+  it('gives a next step: take both coins out first, then move each', async () => {
+    // A swap instruction too big for any transaction, so no packing of the move fits.
+    const big = { ...jupSwap, swapInstruction: { ...jupSwap.swapInstruction, data: Buffer.alloc(1300, 1).toString('base64') } };
+    const base = fetch;
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => (new URL(String(u)).pathname.endsWith('/swap/v1/swap-instructions') ? json(big) : base(u))));
+    const p = await buildPlan({ wallet, from: poolLeg, to: leg('wallet', 'SOL'), amount: '0.005' }, fakeConn());
+    expect(p.ok).toBe(false);
+    expect(p.error).toBe('Moving this pool share to SOL in your wallet takes more steps than one approval can hold. Take both coins out first, then move each.');
+    expect(simulated).toHaveLength(0);
+  });
+});

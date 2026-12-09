@@ -23,9 +23,27 @@ export function otherCoins(p: Pick<Portfolio, "otherTokens" | "otherUsd">): stri
   return `${coins[0].toUpperCase()}${coins.slice(1)} here ${n === 1 ? "is" : "are"} not tracked yet.`;
 }
 
-/** The window status line: when it was read, and the tracked total. */
-export function walletStatus(p: Pick<Portfolio, "totalUsd">, read: string, sample = false): string {
+/** The server's note that tiny holdings were left out: "1 holding worth under $1 is not shown." */
+export const isSmallNote = (w: string) => /^\d+ holdings? worth under \$1 (is|are) not shown\.$/.test(w);
+
+/** That note, if the wallet has one. It belongs in the status line, not in a yellow box. */
+export const smallNote = (warnings: string[]): string | null => warnings.find(isSmallNote) ?? null;
+
+/** The window status line: when it was read, the tracked total, and the tiny holdings left out. */
+export function walletStatus(p: Pick<Portfolio, "totalUsd">, read: string, sample = false, small: string | null = null): string {
   const total = finite(p.totalUsd) ? ` Worth ${usdWhole(p.totalUsd)} in coins yield0r tracks.` : "";
-  return `${sample ? "Sample wallet. " : ""}Read ${read}.${total}`;
+  return `${sample ? "Sample wallet. " : ""}Read ${read}.${total}${small ? ` ${small}` : ""}`;
 }
 
+
+/** What "Move here" says in the wallet box when no wallet is loaded. */
+export const NO_WALLET_HINT = "Connect or paste a wallet first. Then pick where to move.";
+
+/** Scrolls to the wallet box and puts the focus in it: the address field when there is one, else its first button. */
+export function focusWallet(): void {
+  const box = document.getElementById("wallet-h")?.closest(".wallet-win");
+  if (!box) return;
+  box.scrollIntoView({ block: "start" });
+  const el = box.querySelector<HTMLElement>("input, button");
+  el?.focus({ preventScroll: true });
+}

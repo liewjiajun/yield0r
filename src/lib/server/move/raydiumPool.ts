@@ -80,13 +80,28 @@ export function chainReserves(data: Uint8Array, vaultA: bigint, vaultB: bigint):
   return { reserveA, reserveB, lpSupply };
 }
 
-/** How far the figures read from Solana may sit from Raydium's API before the pool is refused, in percent. */
+/** How far the pool's size and share count read from Solana may sit from Raydium's API before the pool is refused, in percent. */
 export const MAX_RESERVE_GAP_PCT = 0.5;
+/** How far one coin's reserve alone may sit from Raydium's. Wide, because trades move it: 5% is a 10% price move. */
+export const MAX_SIDE_GAP_PCT = 5;
 
-/** True when each figure read from Solana is within 0.5% of Raydium's own. A wider gap means one of them is wrong. */
+/**
+ * True when what Solana holds is the same pool Raydium's API describes. A wider gap means one of them is wrong.
+ * Raydium's figures are up to a minute old, and every trade since then moved one reserve up and the other down.
+ * So the check is on what trades do not change: the share count, and the pool's size as the root of
+ * reserve A times reserve B, each within 0.5%. Each reserve alone only has to be within 5%.
+ * Why: on 10 Dec 2026 SOL moved 1.4% in four minutes, each reserve sat about 0.7% from Raydium's figure, and the
+ * old rule (each reserve within 0.5%) refused every move through the SOL/USDC pool for about three minutes.
+ * Measured the same hour over 14 readings: one reserve up to 0.13% off, the root of the product 0.0003% off.
+ */
 export function reservesAgree(chain: Reserves, api: Reserves): boolean {
-  const near = (x: bigint, y: bigint) => y > BigInt(0) && Math.abs(Number(x) / Number(y) - 1) * 100 <= MAX_RESERVE_GAP_PCT;
-  return near(chain.reserveA, api.reserveA) && near(chain.reserveB, api.reserveB) && near(chain.lpSupply, api.lpSupply);
+  if (api.reserveA <= BigInt(0) || api.reserveB <= BigInt(0) || api.lpSupply <= BigInt(0)) return false;
+  const gap = (x: number, y: number) => Math.abs(x / y - 1) * 100;
+  const size = (r: Reserves) => Math.sqrt(Number(r.reserveA)) * Math.sqrt(Number(r.reserveB));
+  return gap(Number(chain.lpSupply), Number(api.lpSupply)) <= MAX_RESERVE_GAP_PCT
+    && gap(size(chain), size(api)) <= MAX_RESERVE_GAP_PCT
+    && gap(Number(chain.reserveA), Number(api.reserveA)) <= MAX_SIDE_GAP_PCT
+    && gap(Number(chain.reserveB), Number(api.reserveB)) <= MAX_SIDE_GAP_PCT;
 }
 
 /** Null when the pool may be used, else the reason in a plain sentence. Pure, so it can be tested on the samples. */

@@ -5,7 +5,7 @@ import { parsePools, parseTokenInfo } from '../src/lib/server/geckoterminal';
 import { parseEarnTokens, type JupEarnToken } from '../src/lib/server/jupiterLend';
 import { listedReserves, parseReserves } from '../src/lib/server/kamino';
 import { llamaJupiter, llamaStaking, parseLlama, sameMarket, watchRows, type LlamaRow } from '../src/lib/server/llama';
-import { regToken } from '../src/lib/server/prices';
+import { REGISTRY, regToken } from '../src/lib/server/prices';
 import { jupiterVenue, kaminoVenue, stack, stakingVenue, watchVenue } from '../src/lib/server/venues';
 import type { SeriesPoint } from '../src/lib/math';
 
@@ -17,11 +17,11 @@ const JITO = 'J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn';
 const { rows } = parseLlama(fx('llama-solana-slim.json'), AT);
 const sentence = /^[A-Z$0-9].*\d.*\.$/;
 
-/** A JitoSOL chart that is SOL's chart times a ratio growing at 7% a year. */
+/** 60 days of JitoSOL that is SOL's chart times a ratio growing at 7% a year. */
 function chartsAt7pct(): { sol: SeriesPoint[]; jito: SeriesPoint[] } {
   const sol: SeriesPoint[] = [], jito: SeriesPoint[] = [];
-  const t0 = Date.UTC(2026, 10, 3);
-  for (let i = 0; i <= 720; i++) {
+  const t0 = Date.parse(AT) - 60 * 86_400_000;
+  for (let i = 0; i <= 1440; i++) {
     const t = t0 + i * 3_600_000, p = 140 + 10 * Math.sin(i / 20);
     sol.push({ t, v: p });
     jito.push({ t, v: p * 1.3 * Math.pow(1.07, (i * 3_600_000) / (365 * 86_400_000)) });
@@ -79,13 +79,13 @@ describe('venue builders', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(AT));
     const { sol, jito } = chartsAt7pct();
-    prime('cg:chart30:wrapped-solana', { prices: sol, marketCapUsd: null }, 1e9);
-    prime('cg:chart30:jito-staked-sol', { prices: jito, marketCapUsd: 9e8 }, 1e9);
+    prime('cg:chart60:wrapped-solana', { prices: sol, marketCapUsd: null }, 1e9);
+    prime('cg:chart60:jito-staked-sol', { prices: jito, marketCapUsd: 9e8 }, 1e9);
     prime(`gt:pools:${JITO}`, parsePools(fx('gt-token-pools-sol.json')).map((p) => ({ ...p, baseMint: JITO })), 1e9);
     prime(`gt:info:${JITO}`, { ...parseTokenInfo(JITO, fx('gt-token-info-jitosol.json')), website: 'https://www.jito.network' }, 1e9);
     const v = stakingVenue(regToken(JITO)!, undefined, 'https://www.jito.network');
     expect(v.rate.method).toBe('measured');
-    expect(v.rate.source).toBe('CoinGecko price history, 30 days');
+    expect(v.rate.source).toBe('CoinGecko price history, 60 days');
     expect(v.rate.apy).toBeCloseTo(7, 1);
     expect(v.tvlUsd).toBe(9e8);
     const dip = v.risk.find((f) => f.code === 'lst-dip')!;
@@ -97,13 +97,29 @@ describe('venue builders', () => {
     vi.useRealTimers();
   });
 
+  it('staking venue whose CoinGecko history stops 51 days ago: not measured, and the flag says so', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(AT));
+    const dsol = regToken(REGISTRY.tokens.find((t) => t.symbol === 'dSOL')!.mint)!;
+    const { sol, jito } = chartsAt7pct();
+    prime(`cg:chart60:${dsol.coingeckoId}`, { prices: jito.filter((p) => p.t <= Date.parse(AT) - 51 * 86_400_000), marketCapUsd: null }, 1e9);
+    const v = stakingVenue(dsol, undefined, null);
+    expect(sol.length).toBe(1441);
+    expect(v.rateUnknown).toBe(true);
+    expect(v.measured!.apy).toBeGreaterThan(0);
+    const why = v.risk.find((f) => f.code === 'not-checked' && /staking rate/.test(f.text))!;
+    expect(why.text).toBe("The measured staking rate of dSOL is not used because CoinGecko's price history for it stops 51 days ago.");
+    expect(why.value).toBe(51);
+    vi.useRealTimers();
+  });
+
   it('Kamino staking coin: rate stacks staking and lending', () => {
     const listed = listedReserves(parseReserves('7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF', fx('kamino-main-reserves.json'), AT));
     const r = listed.find((x) => x.mint === JITO)!;
     const v = kaminoVenue(r, undefined)!;
     expect(v.measured!.apy).toBeCloseTo(7, 1);
     expect(v.rate.apy).toBeCloseTo(stack(v.measured!.apy, r.rate.apy), 9);
-    expect(v.rate.source).toMatch(/^Staking yield from CoinGecko price history, 30 days, plus Kamino/);
+    expect(v.rate.source).toMatch(/^Staking yield from CoinGecko price history, 60 days, plus Kamino/);
   });
 
   it('lists a pool once when DefiLlama carries it under two names', () => {

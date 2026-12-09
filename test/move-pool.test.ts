@@ -106,6 +106,7 @@ describe('reserves read from Solana', () => {
     expect(r.reserveB).toBe(pool.reserveB);
     expect(r.lpSupply).toBe(data.readBigUInt64LE(720));
     // The share count in the saved pool state is Raydium's lpAmount of the same day, within 0.5%.
+    expect(Math.abs(Number(r.lpSupply) / Number(pool.lpSupply) - 1) * 100).toBeLessThan(0.5);
     expect(reservesAgree(r, pool)).toBe(true);
   });
 
@@ -115,12 +116,38 @@ describe('reserves read from Solana', () => {
     expect(chainReserves(data, pool.reserveA, BigInt(0))).toBeNull();
   });
 
-  it('refuses figures more than 0.5% from Raydium\'s on any of the three', () => {
-    const r = { reserveA: pool.reserveA, reserveB: pool.reserveB, lpSupply: pool.lpSupply };
+  const r = { reserveA: pool.reserveA, reserveB: pool.reserveB, lpSupply: pool.lpSupply };
+  const times = (x: bigint, perMille: number) => (x * BigInt(perMille)) / BigInt(1000);
+
+  it('accepts a pool that only traded since Raydium last looked: one reserve up, the other down', () => {
     expect(reservesAgree(r, pool)).toBe(true);
-    expect(reservesAgree({ ...r, reserveA: (r.reserveA * BigInt(1004)) / BigInt(1000) }, pool)).toBe(true);
-    expect(reservesAgree({ ...r, reserveA: (r.reserveA * BigInt(1006)) / BigInt(1000) }, pool)).toBe(false);
-    expect(reservesAgree({ ...r, reserveB: (r.reserveB * BigInt(994)) / BigInt(1000) }, pool)).toBe(false);
-    expect(reservesAgree({ ...r, lpSupply: (r.lpSupply * BigInt(1006)) / BigInt(1000) }, pool)).toBe(false);
+    // 10 Dec 2026: SOL moved 1.4% in four minutes, so each reserve sat about 0.7% from Raydium's figure.
+    expect(reservesAgree({ ...r, reserveA: times(r.reserveA, 1007), reserveB: times(r.reserveB, 993) }, pool)).toBe(true);
+    expect(reservesAgree({ ...r, reserveA: times(r.reserveA, 980), reserveB: times(r.reserveB, 1020) }, pool)).toBe(true);
+    // From 4.5% down to 4.5% up on reserve A. The other side then moves at most 4.7% the other way, inside the 5% limit.
+    for (let k = 955; k <= 1045; k += 6) {
+      // A trade keeps reserve A times reserve B the same, whatever the price does.
+      const b = (r.reserveA * r.reserveB) / times(r.reserveA, k);
+      expect(reservesAgree({ ...r, reserveA: times(r.reserveA, k), reserveB: b }, pool), String(k)).toBe(true);
+    }
+  });
+
+  it('refuses a pool whose size or share count is more than 0.5% from Raydium\'s', () => {
+    expect(reservesAgree({ ...r, lpSupply: times(r.lpSupply, 1004) }, pool)).toBe(true);
+    expect(reservesAgree({ ...r, lpSupply: times(r.lpSupply, 1006) }, pool)).toBe(false);
+    expect(reservesAgree({ ...r, lpSupply: times(r.lpSupply, 994) }, pool)).toBe(false);
+    // Both reserves 0.6% up is a bigger pool, not a trade.
+    expect(reservesAgree({ ...r, reserveA: times(r.reserveA, 1006), reserveB: times(r.reserveB, 1006) }, pool)).toBe(false);
+    expect(reservesAgree({ ...r, reserveA: times(r.reserveA, 994), reserveB: times(r.reserveB, 994) }, pool)).toBe(false);
+    // One reserve alone 1.3% up moves the size by 0.65%.
+    expect(reservesAgree({ ...r, reserveA: times(r.reserveA, 1013) }, pool)).toBe(false);
+    expect(reservesAgree({ ...r, reserveB: times(r.reserveB, 987) }, pool)).toBe(false);
+  });
+
+  it('refuses one reserve more than 5% from Raydium\'s even when the size still matches, and never divides by nothing', () => {
+    const a = times(r.reserveA, 1060);
+    expect(reservesAgree({ ...r, reserveA: a, reserveB: (r.reserveA * r.reserveB) / a }, pool)).toBe(false);
+    expect(reservesAgree(r, { ...pool, reserveA: BigInt(0) })).toBe(false);
+    expect(reservesAgree(r, { ...pool, lpSupply: BigInt(0) })).toBe(false);
   });
 });

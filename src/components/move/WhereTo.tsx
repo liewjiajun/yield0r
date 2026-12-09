@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import type { Holding, Venue } from "@/lib/types";
 import type { LpPool } from "@/lib/lp-types";
 import { Button } from "@/components/ui/Button";
@@ -8,8 +8,9 @@ import { CoinLogo } from "@/components/ui/Logo";
 import { RiskWord } from "@/components/ui/RiskWord";
 import { Tip } from "@/components/ui/Tip";
 import { pct } from "@/lib/client/format";
-import { CATEGORY_TIP, TIP } from "@/lib/client/tips";
-import { dangerLine, destinationsFor, placeMatches, type Place, type PlaceCategory } from "@/lib/client/places";
+import { TIP } from "@/lib/client/tips";
+import { riskWord } from "@/components/rates/view";
+import { dangerLine, destinationsFor, firstPlaces, groupPlaces, groupSize, placeMatches, type Place, type PlaceCategory } from "@/lib/client/places";
 import { Dialog } from "./Dialog";
 import { heldWords } from "./words";
 import "./where-to.css";
@@ -31,7 +32,6 @@ interface Props {
   pools: LpPool[];
   onPick: (p: Place) => void;
   onClose: () => void;
-  canSign: boolean;
   inline?: boolean;
   sample?: boolean;
   /** Set while the pool list is still loading or failed, in one plain sentence. */
@@ -44,57 +44,82 @@ function Rate({ p }: { p: Place }) {
   if (p.rateKind === "none") return null;
   if (p.rate === null) {
     return (
-      <span className="muted">
+      <span className="wt-rate muted">
         {p.rateKind === "fee" ? <Tip text={TIP.notReported}>Not reported</Tip> : <Tip text={TIP.notMeasured}>Not measured</Tip>}
       </span>
     );
   }
   if (p.rateKind === "fee") {
     return (
-      <span>
-        <Tip text={TIP.feeYield}>fee yield</Tip> <span className="num rate">{pct(p.rate)}</span>
+      <span className="wt-rate wt-fee">
+        <span className="num rate">{pct(p.rate)}</span>
+        <Tip text={TIP.feeYield}>fee yield</Tip>
       </span>
     );
   }
-  return <span className="num rate">{pct(p.rate)}</span>;
+  return <span className="wt-rate num rate">{pct(p.rate)}</span>;
 }
 
-/** One line per place: logo, name, category word, rate, risk word, tag, and Pick. */
-function Line({ p, onPick, label }: { p: Place; onPick: (p: Place) => void; label: string }) {
+/** One short row: logos, name, the rate at the right and Pick. Under the name, only the tag and the risk word. */
+export function PlaceRow({ logos, name, sub, rate, onPick, label = "Pick" }: { logos: { mint: string; symbol: string }[]; name: string; sub?: ReactNode; rate: ReactNode; onPick: () => void; label?: string }) {
   return (
     <li className="wt-line">
-      <p className="wt-text">
-        <span className="pool-logos" aria-hidden="true">
-          {p.logos.map((l) => (
-            <CoinLogo key={l.mint} mint={l.mint} symbol={l.symbol} size={24} />
-          ))}
-        </span>
-        <strong>{p.name}</strong>
-        <span className="wt-cat">{p.cat === "wallet" ? "no swap" : <Tip text={CATEGORY_TIP[p.cat]}>{CAT_WORD[p.cat]}</Tip>}</span>
-        <Rate p={p} />
-        {p.tag ? <span className="tag wt-tag">{p.tag}</span> : null}
-        <RiskWord flags={p.risk} className="wt-risk" />
-      </p>
-      <Button small onClick={() => onPick(p)}>
+      <span className="pool-logos" aria-hidden="true">
+        {logos.map((l) => (
+          <CoinLogo key={l.mint} mint={l.mint} symbol={l.symbol} size={24} />
+        ))}
+      </span>
+      <span className="wt-text">
+        <strong>{name}</strong>
+        {sub ? <span className="wt-sub">{sub}</span> : null}
+      </span>
+      {rate}
+      <Button small onClick={onPick}>
         {label}
-        <span className="sr"> {p.name}</span>
+        <span className="sr"> {name}</span>
       </Button>
     </li>
   );
 }
 
-/** The first step of a move from a holding: every place it can go, with chips, a search and a count. */
-export function WhereTo({ holding, venues, pools, onPick, onClose, canSign, inline, sample, poolsNote, error }: Props) {
+function Line({ p, onPick }: { p: Place; onPick: (p: Place) => void }) {
+  const risk = riskWord(p.risk);
+  const sub = p.tag || risk ? (
+    <>
+      {p.tag ? <span className="tag wt-tag">{p.tag}</span> : null}
+      <RiskWord flags={p.risk} className="wt-risk" />
+    </>
+  ) : null;
+  return <PlaceRow logos={p.logos} name={p.name} sub={sub} rate={<Rate p={p} />} onPick={() => onPick(p)} />;
+}
+
+/** One group with its small heading. A group with no rows shows nothing at all, not even the heading. */
+function Group({ head, list, onPick }: { head?: string; list: Place[]; onPick: (p: Place) => void }) {
+  if (list.length === 0) return null;
+  return (
+    <>
+      {head ? <h3 className="wt-group">{head}</h3> : null}
+      <ul className="wt-list">
+        {list.map((p) => (
+          <Line key={p.id} p={p} onPick={onPick} />
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** The first step of a move from a holding: every place it can go, same kind of coin first, with chips, a search and a count. */
+export function WhereTo({ holding, venues, pools, onPick, onClose, inline, sample, poolsNote, error }: Props) {
   const id = useId();
   const [cat, setCat] = useState<PlaceCategory | "">("");
   const [q, setQ] = useState("");
   const [all, setAll] = useState(false);
   const { places, dangerOut } = useMemo(() => destinationsFor(holding, venues, pools), [holding, venues, pools]);
   const found = places.filter((p) => (!cat || p.cat === cat || p.cat === "wallet") && placeMatches(p, q, CAT_WORD[p.cat]));
-  const shown = all ? found : found.slice(0, FIRST_PLACES);
+  const groups = groupPlaces(holding, found);
+  const shown = all ? groups : firstPlaces(groups, FIRST_PLACES);
   const danger = dangerLine(dangerOut);
   const title = `Where to? Move ${heldWords(holding)}${sample ? " (sample)" : ""}`;
-  const pick = canSign ? "Pick" : "Practice run";
   return (
     <Dialog title={title} onClose={onClose} inline={inline}>
       <div className="wt-chips" role="group" aria-label="Kind of place">
@@ -123,13 +148,13 @@ export function WhereTo({ holding, venues, pools, onPick, onClose, canSign, inli
       {found.length === 0 ? (
         <p className="wt-none">{places.length === 0 ? `yield0r has no place it can move ${holding.token.symbol} to yet.` : "No place matches. Try All or clear the search."}</p>
       ) : (
-        <ul className="wt-list">
-          {shown.map((p) => (
-            <Line key={p.id} p={p} onPick={onPick} label={pick} />
-          ))}
-        </ul>
+        <>
+          <Group list={shown.lead} onPick={onPick} />
+          <Group head="Same kind of coin" list={shown.same} onPick={onPick} />
+          <Group head="Changes what you hold" list={shown.change} onPick={onPick} />
+        </>
       )}
-      {found.length > shown.length ? (
+      {found.length > groupSize(shown) ? (
         <div className="ux-more">
           <Button small onClick={() => setAll(true)}>
             Show all {found.length}

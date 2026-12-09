@@ -24,16 +24,22 @@ export const SORT_LABEL: Record<RateSort, string> = {
   size: "Size",
 };
 
+/** "Can move": yes, the rows yield0r can move coins into; no, the compare only rows; "" for all. */
+export type MoveFilter = "" | "yes" | "no";
+
+export const MOVE_LABEL: Record<Exclude<MoveFilter, "">, string> = { yes: "Yes", no: "Compare only" };
+
 export interface RateFilter {
   q: string;
   cat: Category | "";
   fam: Family | "";
   asset: string;
   venue: string;
+  move: MoveFilter;
   sort: RateSort;
 }
 
-export const ALL_RATES: RateFilter = { q: "", cat: "", fam: "", asset: "", venue: "", sort: "rate" };
+export const ALL_RATES: RateFilter = { q: "", cat: "", fam: "", asset: "", venue: "", move: "", sort: "rate" };
 
 export const venueRow = (v: Venue): RateRow => ({ kind: "venue", id: v.id, v });
 export const lpRow = (p: LpPool): RateRow => ({ kind: "lp", id: `lp:${p.address}`, p });

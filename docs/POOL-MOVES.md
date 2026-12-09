@@ -113,3 +113,35 @@ Beyond the six cases of `test/live/move-pool.live.test.ts`, through `POST /api/m
 
 Only the first transaction of a plan can be simulated: the later ones need the first to have landed.
 
+
+## Swap retries, 10 Dec 2026
+
+Of 201 routes tried on mainnet by simulation on 10 Dec 2026, 194 passed. Three failures went away on a second try, so `buildPlan` now makes that try itself. The logic is in `swapRetry.ts`; `plan.ts` calls it.
+
+**When.** After an attempt whose first transaction ran and failed, when the move has a swap. The log tail decides:
+- Jupiter's own slippage error (`0x1771` or `SlippageToleranceExceeded`): try once more with a fresh quote, nothing left out.
+- A program Jupiter called failed (a `Program <id> failed` line for an id other than Jupiter's swap program, before Jupiter's own failed line): look the id up in Jupiter's program id to label list and quote again with that label in `excludeDexes`. An id not in the list gives one more try with nothing left out.
+- Anything else is not retried here: the wallet short of SOL or of the coin, a unit limit, a refusal, and Kamino's "not a recent slot", which has its own retry.
+
+**Limits.** At most 3 attempts in all, and none started once 25 seconds have passed since the request began (the route's limit is 60). Labels add up across attempts. A try with nothing new left out happens once at most. When every attempt fails, the plan returned is the last one. The user is not told about retries.
+
+**Jupiter facts, observed 10 Dec 2026.**
+- `GET https://lite-api.jup.ag/swap/v1/quote?...&excludeDexes=<label>,<label>` takes labels separated by commas. Two at once work. A label Jupiter does not know is ignored without an error. `getQuote` leaves the parameter out when the list is empty. `BuildInput.excludeDexes` carries the list to every quote: `build.ts`, and `jupSwap` in `poolParts.ts` for moves into and out of a pool.
+- `GET https://lite-api.jup.ag/swap/v1/program-id-to-label` returns one object, program id to label, 106 entries. It is fetched only when a retry needs it and kept in memory for 24 hours. If it cannot be had, the retry still happens with nothing left out.
+- Each `routePlan[i].swapInfo` of a quote has `label` and `ammKey`.
+- The BNSOL failure: wallet USDC 5 to BNSOL staking failed 4 of 4 tries. Jupiter's route ended in "VaultLiquidUnstake" (program 2rU1oCHtQ7WJUvy15tKtFvxdYNNSc3id7AzUcjeFSddo), which failed its own slippage check (Anchor error 6029, `0x178d`) on the small swap. With `excludeDexes=VaultLiquidUnstake` the quote went through Sanctum and gave 0.06% less.
+- Two other routes (wallet USDC to vSOL on Kamino Lend, wallet SOL to USDC on Kamino Lend) failed once with Jupiter's `0x1771` and passed 3 of 3 with a fresh quote.
+
+Samples: `test/fixtures/jup-program-id-to-label.json`, `jup-quote-usdc-bnsol.json`, `jup-quote-usdc-bnsol-excluded.json`, and the failing log tail in `jup-log-usdc-bnsol-fail.json`. Tests: `test/move-retry.test.ts`, `test/move-plan-retry.test.ts`. Live: `test/live/move-routes.live.test.ts`.
+
+**Plainer sentences** (`plainError` in `simulate.ts`):
+- `insufficient lamports A, need B` reads "The wallet is about X SOL short. The place you are moving to locks a small deposit to open its accounts, and you get it back when they close." X is B less A in SOL, rounded up to 4 places.
+- An Anchor error message about slippage from a program other than Jupiter's: "A swap on this route failed its own price check. Try a different amount." This is seen only when the retries did not help.
+
+**Too large, out of a pool.** `poolOut.ts` now sets `tooLarge`: "Moving this pool share to X takes more steps than one approval can hold. Take both coins out first, then move each." X is the destination as the plan words it, such as "PYUSD on Kamino Lend".
+
+## Review changes, 10 Dec 2026
+
+**The cross check against Raydium's figures no longer fails when the price moves.** The first rule asked for each reserve read from Solana to be within 0.5% of Raydium's API figure. Raydium's figures are up to a minute old, and a trade moves one reserve up and the other down. On 10 Dec 2026 SOL moved 1.4% in four minutes (GeckoTerminal minute candles for the SOL/USDC pool), each reserve sat about 0.7% from Raydium's figure, and 21 of 21 moves out of the pool were refused over about three minutes with "Raydium's figures for this pool do not match what Solana holds right now". `reservesAgree` in `raydiumPool.ts` now checks what trades do not change: the share count, and the pool's size as the root of reserve A times reserve B, each within 0.5%. Each reserve alone only has to be within 5%. Over 14 readings the same hour, one reserve was up to 0.13% from Raydium's figure and the root of the product 0.0003%. Amounts are still worked out from Solana alone.
+
+**A pool share is not offered another pool.** One pool straight into another is not built, so "Where to?" no longer lists pools for a pool share. The server still refuses such a request with its sentence.

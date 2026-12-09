@@ -1,5 +1,26 @@
-/* Top yields now: the first window on the home page. One line per rate, the rate big, one action under it.
-   Same rules as globals.css: palette tokens only, square corners, even pixels, no easing. */
+/* Top yields now: two short lists side by side, Stables and SOL, stacked on a phone. One line per rate,
+   the rate big, "Move here" at the end. Same rules as globals.css: palette tokens only, square corners,
+   even pixels, no easing. */
+
+.best-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+}
+
+.best-col {
+  min-width: 0;
+}
+
+.best-h {
+  margin-bottom: 8px;
+  font: 400 22px/28px var(--pixel);
+}
+
+.best-none {
+  font-size: 16px;
+  line-height: 24px;
+}
 
 .best-list {
   display: grid;
@@ -7,13 +28,12 @@
 }
 
 .best-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
+  gap: 8px 12px;
   min-height: 64px;
-  padding: 16px;
+  padding: 8px 12px;
 }
 
 .best-row:nth-child(even) {
@@ -21,13 +41,9 @@
 }
 
 .best-where {
-  flex: 1 1 0;
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
+  display: grid;
   min-width: 0;
-  font-size: 18px;
+  font-size: 16px;
   line-height: 24px;
 }
 
@@ -47,13 +63,12 @@
 }
 
 .best-rate {
-  flex: none;
   font-size: 22px;
   line-height: 28px;
 }
 
-.best-act {
-  margin-top: 24px;
+.best-row .btn {
+  margin: 0;
 }
 
 .best-row .skel-block {
@@ -61,25 +76,77 @@
 }
 
 .best-row .skel-wide {
-  width: 240px;
+  width: 160px;
   max-width: 64%;
+}
+
+.skel .best-row {
+  display: flex;
+  justify-content: space-between;
 }
 
 html[data-theme="light"] .best-list {
   background: var(--white);
 }
 
+@media (max-width: 960px) {
+  .best-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Phone: two lines per row. The coin beside its rate, the place and risk word beside "Move here". */
 @media (max-width: 720px) {
   .best-row {
-    flex-wrap: nowrap;
-    padding: 16px 8px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "logo coin rate"
+      "logo venue act";
+    gap: 4px 8px;
+    padding: 8px;
+  }
+
+  .best-row > :first-child {
+    grid-area: logo;
   }
 
   .best-where {
-    gap: 8px;
+    display: contents;
   }
 
-  .best-act .btn {
-    width: 100%;
+  .best-coin {
+    grid-area: coin;
+    min-width: 0;
+  }
+
+  .best-venue {
+    grid-area: venue;
+    min-width: 0;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .best-rate {
+    grid-area: rate;
+    justify-self: end;
+  }
+
+  .best-row .btn {
+    grid-area: act;
+    justify-self: end;
+  }
+}
+
+/* A very narrow phone: "Move here" takes its own line, so the place never runs under it. */
+@media (max-width: 352px) {
+  .best-row {
+    grid-template-areas:
+      "logo coin rate"
+      "logo venue venue"
+      "act act act";
+  }
+
+  .best-row .btn {
+    justify-self: stretch;
   }
 }

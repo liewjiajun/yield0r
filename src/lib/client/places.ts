@@ -84,8 +84,9 @@ function byRate(a: Place, b: Place): number {
 
 /**
  * Every place this holding can go, highest rate first, unknown rates last. Venues must be actionable, not
- * compare only, free of a Higher risk flag and not where the holding already is. Pools must carry `move` and
- * not be the holding's own pool. A pool share gets "Take both coins out" as its first line.
+ * compare only, free of a Higher risk flag and not where the holding already is. Pools must carry `move`.
+ * A pool share is offered no pool at all: a move from one pool straight into another is not built, so the
+ * row could only end in a refusal. It gets "Take both coins out" as its first line.
  */
 export function destinationsFor(h: Holding, venues: Venue[], pools: LpPool[]): Places {
   let dangerOut = 0;
@@ -99,7 +100,7 @@ export function destinationsFor(h: Holding, venues: Venue[], pools: LpPool[]): P
     kept.push(venuePlace(h, v));
   }
   for (const p of pools) {
-    if (!p.move || p.address === h.lp?.pool) continue;
+    if (!p.move || h.lp) continue;
     kept.push(poolPlace(p));
   }
   kept.sort(byRate);
@@ -168,4 +169,74 @@ export function exposureLine(h: Holding, to: Destination): string | null {
 /** True when the move stays in one kind of coin and no pool is involved: only then is payback shown. */
 export function staysInKind(h: Holding, to: Destination): boolean {
   return to.kind === "venue" && !h.lp && exposureLine(h, to) === null;
+}
+
+/** "Where to?" in groups: a pool share's "Take both coins out" first, then same kind of coin, then the rest. */
+export interface PlaceGroups {
+  lead: Place[];
+  same: Place[];
+  change: Place[];
+}
+
+/**
+ * Splits places into their groups, each highest rate first with unknown rates last. Same kind means the move
+ * does not change what you hold (`staysInKind`); pools and every other move change it.
+ */
+export function groupPlaces(h: Holding, list: Place[]): PlaceGroups {
+  const g: PlaceGroups = { lead: [], same: [], change: [] };
+  for (const p of list) {
+    if (p.to.kind === "both") g.lead.push(p);
+    else if (staysInKind(h, p.to)) g.same.push(p);
+    else g.change.push(p);
+  }
+  g.same.sort(byRate);
+  g.change.sort(byRate);
+  return g;
+}
+
+/** The first `n` places across the groups, in order: lead, same, change. A group may end up empty. */
+export function firstPlaces(g: PlaceGroups, n: number): PlaceGroups {
+  const lead = g.lead.slice(0, n);
+  const same = g.same.slice(0, Math.max(0, n - lead.length));
+  const change = g.change.slice(0, Math.max(0, n - lead.length - same.length));
+  return { lead, same, change };
+}
+
+export const groupSize = (g: PlaceGroups) => g.lead.length + g.same.length + g.change.length;
+
+/** The name of a place a "Move here" button points at: "vSOL staking", "SOL/USDC pool on Raydium". */
+export const targetName = (to: Destination): string =>
+  to.kind === "venue" ? to.venue.name : to.kind === "pool" ? poolName(to.pool) : "your wallet";
+
+/** One holding that can go to a chosen place, and whether the move keeps the same kind of coin. */
+export interface Mover {
+  h: Holding;
+  same: boolean;
+}
+
+/** Larger value first; an unknown value after every known one; then by symbol. */
+function byValue(a: Mover, b: Mover): number {
+  const x = finite(a.h.usd) ? a.h.usd : null;
+  const y = finite(b.h.usd) ? b.h.usd : null;
+  if (x !== null && y !== null && x !== y) return y - x;
+  if ((x === null) !== (y === null)) return x === null ? 1 : -1;
+  return a.h.token.symbol.localeCompare(b.h.token.symbol, "en-GB") || a.h.id.localeCompare(b.h.id);
+}
+
+/**
+ * "Move what?": the holdings that can go to one chosen place, same kind of coin first, then by value. Left out:
+ * the holding already in that place, a pool share when the place is a pool, and anything when the place cannot
+ * take coins (compare only, a pool without `move`, taking both coins out).
+ */
+export function moversFor(holdings: Holding[], to: Destination): Mover[] {
+  if (to.kind === "both") return [];
+  if (to.kind === "venue" && (!to.venue.actionable || to.venue.protocol === "watch")) return [];
+  if (to.kind === "pool" && !to.pool.move) return [];
+  const kept: Mover[] = [];
+  for (const h of holdings) {
+    if (to.kind === "venue" && sitsIn(h, to.venue)) continue;
+    if (to.kind === "pool" && h.lp) continue;
+    kept.push({ h, same: staysInKind(h, to) });
+  }
+  return kept.sort((a, b) => Number(b.same) - Number(a.same) || byValue(a, b));
 }

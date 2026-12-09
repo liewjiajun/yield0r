@@ -82,6 +82,25 @@ describe('wallet window', () => {
     expect(t).toContain('Worth $4,812 in coins yield0r tracks.');
     expect(text(render(MOCK_PORTFOLIO_BEST))).toContain('Already in the best places.');
   });
+  it('gives each holding one main button and one small Other places, and no Show N more', () => {
+    const html = renderToStaticMarkup(createElement(WalletWindow, {
+      address: MOCK_PORTFOLIO.address, mode: 'wallet', load: { state: 'ok', data: MOCK_PORTFOLIO }, venues: MOCK_VENUES, picker: null,
+      onMove: () => undefined, onChoose: () => undefined, onForget: () => undefined, onRetry: () => undefined, busy: false,
+    }));
+    expect(html.match(/>Move it</g)?.length).toBe(3);
+    expect(text(html).match(/Other places/g)?.length).toBe(3);
+    expect(text(html)).not.toMatch(/Show \d+ more/);
+  });
+  it('says the rate gap, not about $0, and puts the tiny holdings note in the status line', () => {
+    const small = { ...MOCK_PORTFOLIO, suggestions: MOCK_PORTFOLIO.suggestions.map((x) => ({ ...x, extraPerYearUsd: 0.3 })), warnings: ['1 holding worth under $1 is not shown.', 'A real warning.'] };
+    const t = text(render(small));
+    expect(t).toContain('Jupiter Lend pays 6.12%, 6.12% more Caution Move it');
+    expect(t).not.toContain('$0 more');
+    expect(t).toContain('Worth $4,812 in coins yield0r tracks. 1 holding worth under $1 is not shown.');
+    expect(t).toContain('Notes on this wallet: A real warning.');
+    expect(t.match(/worth under \$1/g)?.length).toBe(1);
+    expect(t).not.toContain('The notes on the data sources are under All rates.');
+  });
   it('marks a pasted address as a practice run with its tooltip', () => {
     const html = render(MOCK_PORTFOLIO, 'watch');
     expect(html).toContain('>Practice run</button>');

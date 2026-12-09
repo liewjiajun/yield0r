@@ -23,11 +23,11 @@ interface Props {
   amountDraft?: string;
 }
 
-/** Why a practice run cannot be signed, in one sentence. */
-function practiceWhy(pasted: boolean): string {
+/** The one practice line: what it is, why, and how to make the move for real. */
+export function practiceLine(pasted: boolean): string {
   return pasted
-    ? "This address was pasted, so nothing can be signed."
-    : "The connected wallet cannot sign several transactions in one approval, which yield0r needs, so nothing can be signed.";
+    ? "Practice run. A pasted address cannot sign. Connect the wallet to make this move."
+    : "Practice run. This wallet cannot sign several transactions in one approval, which yield0r needs.";
 }
 
 /** The move dialog: the plan, then one approval, then the progress. */
@@ -41,11 +41,7 @@ export function MoveDialog({ ctx, phase, onApprove, onClose, inline, sample, pas
   const finished = p.k === "done" || p.k === "partial" || p.k === "failed" || p.k === "timeout";
   return (
     <Dialog title={title} onClose={busy ? undefined : onClose} inline={inline}>
-      {ctx.practice ? (
-        <p className="practice">
-          Practice run. {practiceWhy(pasted)} The numbers are real and the plan was tested on Solana.
-        </p>
-      ) : null}
+      {ctx.practice ? <p className="practice">{practiceLine(pasted)}</p> : null}
       <MoveRates holding={ctx.holding} to={ctx.to} />
       <div className="dlg-body">
         <MoveBody phase={p} ctx={ctx} onAmount={onAmount} amountDraft={amountDraft} />
@@ -53,12 +49,6 @@ export function MoveDialog({ ctx, phase, onApprove, onClose, inline, sample, pas
       {canApprove && p.k === "plan" ? (
         <p className="ux-dlg-note">
           Nothing moves until you approve in your wallet.
-        </p>
-      ) : null}
-      {ctx.practice && readable ? (
-        <p className="ux-dlg-note ux-practice">
-          This is where the practice run ends. To make this move, connect the wallet that holds these coins and open the
-          plan again.
         </p>
       ) : null}
       <div className="dlg-actions">

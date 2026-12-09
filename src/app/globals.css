@@ -940,6 +940,13 @@ html[data-theme="light"] .theme-to-light {
   margin-bottom: 16px;
 }
 
+/* The one line "Move here" leaves when there is no wallet to move from yet */
+.wallet-hint {
+  margin-bottom: 16px;
+  padding-left: 12px;
+  border-left: 8px solid var(--royal);
+}
+
 .wallet-head .tag {
   color: var(--blood);
 }
@@ -1044,6 +1051,7 @@ html[data-theme="light"] .theme-to-light {
   display: grid;
   gap: 12px;
   align-content: start;
+  min-width: 0;
 }
 
 .wallet-list {
@@ -1059,6 +1067,8 @@ html[data-theme="light"] .theme-to-light {
 
 .wallet-name {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font: 400 22px/28px var(--pixel);
 }
 
@@ -1122,6 +1132,34 @@ html[data-theme="light"] .theme-to-light {
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 16px;
+}
+
+/* A long label ("Approve the new amount") wraps inside its button instead of pushing a 320 wide screen sideways. */
+.dlg-actions .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+
+/* On a phone the buttons stay in view while the plan scrolls under them, on the dialog's own grey. */
+.backdrop .dlg-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 8px 0;
+  margin-bottom: -8px;
+  background: var(--grey);
+  border-top: 2px solid var(--shade);
+}
+
+/* A sticky row stops at the scroll area's padding, which would leave a strip of the plan showing under the
+   buttons. So the space under a dialog is its own margin, and the buttons reach the foot of the screen. */
+.backdrop {
+  padding-bottom: 0;
+}
+
+.backdrop > * {
+  margin-bottom: 32px;
 }
 
 .plan {
@@ -1242,10 +1280,17 @@ html[data-theme="light"] .theme-to-light {
   gap: 16px;
 }
 
+.how-fold > summary {
+  width: fit-content;
+  padding: 0 8px;
+  background: var(--navy);
+}
+
 .how-steps {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
+  margin-top: 16px;
 }
 
 .how-step {
@@ -1278,6 +1323,7 @@ html[data-theme="light"] .theme-to-light {
 
 .how-note {
   max-width: 720px;
+  margin-top: 16px;
 }
 
 /* Under construction */

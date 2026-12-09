@@ -224,7 +224,14 @@ html[data-theme="light"] .how {
   gap: 0;
 }
 
+html[data-theme="light"] .how-fold > summary {
+  width: auto;
+  padding: 0 16px;
+  background: transparent;
+}
+
 html[data-theme="light"] .how-steps {
+  margin-top: 0;
   padding: 16px;
 }
 
@@ -232,6 +239,7 @@ html[data-theme="light"] .how-note {
   width: auto;
   max-width: none;
   margin: 0 16px 16px;
+  color: var(--navy);
   padding: 0;
   background: transparent;
 }

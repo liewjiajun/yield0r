@@ -9,6 +9,9 @@ import { WalletWindow } from "@/components/wallet/WalletWindow";
 import { WalletPicker } from "@/components/wallet/WalletPicker";
 import { MoveDialog } from "@/components/move/MoveDialog";
 import { WhereTo } from "@/components/move/WhereTo";
+import { MoveWhat } from "@/components/move/MoveWhat";
+import type { Destination } from "@/lib/client/move";
+import { NO_WALLET_HINT } from "@/components/wallet/view";
 import type { Holding } from "@/lib/types";
 import { HowItWorks } from "@/components/page/HowItWorks";
 import { StillBuilding } from "@/components/page/StillBuilding";
@@ -21,8 +24,10 @@ import { bestRate, yearlyEarning } from "@/components/page/odometer";
 export function Lab() {
   const [id, setId] = useState(LAB_STATES[6].id);
   const [ready, setReady] = useState(false);
-  // "Move somewhere else" on any sample holding opens its "Where to?" in place.
+  // "Other places" on any sample holding opens its "Where to?" in place.
   const [chosen, setChosen] = useState<{ state: string; h: Holding } | null>(null);
+  // "Move here" on any sample row opens "Move what?" in place, or the wallet line when there is no wallet.
+  const [aimed, setAimed] = useState<{ state: string; to: Destination } | null>(null);
   // Times are shown in the visitor's clock, so the sample page draws only in the browser.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setReady(true), []);
@@ -32,6 +37,10 @@ export function Lab() {
   const noop = () => undefined;
   const whereTo = chosen && chosen.state === id ? chosen.h : s.whereTo;
   const pools = s.pools ?? [];
+  const holdings = s.wallet?.state === "ok" ? s.wallet.data.holdings : null;
+  const moveWhat = aimed && aimed.state === id && holdings ? aimed.to : s.moveWhat;
+  const hint = s.hint ?? (aimed && aimed.state === id && !holdings ? NO_WALLET_HINT : null);
+  const moveHere = (to: Destination) => setAimed({ state: id, to });
   if (!ready) return <p className="lab-wait">Loading the lab...</p>;
 
   return (
@@ -60,8 +69,8 @@ export function Lab() {
           }
         />
         <main id="main" className="main">
-          <TopYields load={s.yields} />
-          <RatesWindow load={s.yields} pools={s.pools ? { state: "ok", data: { at: "2026-12-03T03:00:00Z", pools, warnings: [] } } : undefined} sample />
+          <TopYields load={s.yields} onMoveHere={moveHere} />
+          <RatesWindow load={s.yields} pools={s.pools ? { state: "ok", data: { at: "2026-12-03T03:00:00Z", pools, warnings: [] } } : undefined} sample onMoveHere={moveHere} />
           <WalletWindow
             address={s.wallet ? MOCK_WALLET : null}
             mode="wallet"
@@ -80,6 +89,7 @@ export function Lab() {
             onForget={noop}
             onRetry={noop}
             busy={false}
+            hint={hint}
             sample
           />
           {s.move ? (
@@ -96,8 +106,11 @@ export function Lab() {
               sample
             />
           ) : null}
-          {!s.move && whereTo ? (
-            <WhereTo holding={whereTo} venues={venues} pools={pools} onPick={noop} onClose={() => setChosen(null)} canSign inline sample />
+          {!s.move && moveWhat ? (
+            <MoveWhat to={moveWhat} holdings={holdings ?? []} onPick={noop} onClose={() => setAimed(null)} inline sample />
+          ) : null}
+          {!s.move && !moveWhat && whereTo ? (
+            <WhereTo holding={whereTo} venues={venues} pools={pools} onPick={noop} onClose={() => setChosen(null)} inline sample />
           ) : null}
           <HowItWorks />
           <StillBuilding />

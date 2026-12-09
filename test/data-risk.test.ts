@@ -73,9 +73,14 @@ describe('peg-low', () => {
 });
 
 describe('lst-dip', () => {
-  it('always shown, caution over 0.5%, danger over 2%', () => {
+  it('always shown, caution over 1%, danger over 2%', () => {
     expect(lstDipFlag('JitoSOL', 0.5).level).toBe('info');
-    expect(lstDipFlag('JitoSOL', 0.51).level).toBe('caution');
+    expect(lstDipFlag('JitoSOL', 0.69).level).toBe('info');
+    expect(lstDipFlag('JitoSOL', 0.9).level).toBe('info');
+    expect(lstDipFlag('JitoSOL', 1).level).toBe('info');
+    expect(lstDipFlag('JitoSOL', 1.01).level).toBe('caution');
+    expect(lstDipFlag('JitoSOL', 1.1).level).toBe('caution');
+    expect(lstDipFlag('JitoSOL', 2.1).level).toBe('danger');
     expect(lstDipFlag('JitoSOL', 2).level).toBe('caution');
     expect(lstDipFlag('JitoSOL', 2.01).level).toBe('danger');
     sentence(lstDipFlag('JitoSOL', 0.16));
@@ -110,12 +115,20 @@ describe('thin-exit and the fake pool trap', () => {
     expect(realPoolsUsd([{ ...base, createdAt: null }], isReg, now).usd).toBe(0);
   });
 
-  it('always shown for staking coins, caution under $1M', () => {
+  it('always shown for staking coins and only ever info for them; caution under $1M for other coins', () => {
     expect(thinExitFlag('JitoSOL', 31_700_000, true)!.level).toBe('info');
     expect(thinExitFlag('JitoSOL', 31_700_000, true)!.text).toContain('$31.7M');
     expect(thinExitFlag('USDC', 31_700_000, false)).toBeNull();
     expect(thinExitFlag('USDC', 999_999, false)!.level).toBe('caution');
     expect(thinExitFlag('JitoSOL', 1_000_000, true)!.level).toBe('info');
+    const thinStake = thinExitFlag('vSOL', 13_000, true)!;
+    expect(thinStake.level).toBe('info');
+    expect(thinStake.code).toBe('thin-exit');
+    expect(thinStake.value).toBe(13_000);
+    expect(thinStake.text).toContain('$13,000');
+    sentence(thinStake);
+    expect(thinExitFlag('USDS', 13_000, false)!.level).toBe('caution');
+    expect(thinExitFlag('USDS', null, false)).toBeNull();
     expect(thinExitFlag('JitoSOL', undefined, true)!.code).toBe('not-checked');
     sentence(thinExitFlag('JitoSOL', 31_700_000, true));
   });
