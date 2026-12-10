@@ -6,24 +6,22 @@ import { MOCK_VENUES, MOCK_WALLET, T } from '../src/lib/client/mock';
 import { MOCK_PORTFOLIO } from '../src/lib/client/mock-wallet';
 import { MOCK_LP_HOLDING, MOCK_POOL, MOCK_POOL_COMPARE, MOCK_POOLS } from '../src/lib/client/mock-lp';
 import { buildRequest } from '../src/lib/client/move';
-import { dangerLine, destinationsFor, exposureLine, placeMatches, staysInKind } from '../src/lib/client/places';
+import { destinationsFor, exposureLine, placeMatches, staysInKind } from '../src/lib/client/places';
 
 const byId = new Map(MOCK_VENUES.map((v) => [v.id, v]));
 const [usdcIdle, solIdle, kaminoUsdc] = MOCK_PORTFOLIO.holdings;
 const venue = (id: string, apy: number, over: Partial<Venue> = {}): Venue => ({ ...MOCK_VENUES[0], id, name: `${id} venue`, rate: { ...MOCK_VENUES[0].rate, apy }, risk: [], ...over });
 
 describe('destinationsFor', () => {
-  const { places, dangerOut } = destinationsFor(kaminoUsdc, MOCK_VENUES, MOCK_POOLS);
+  const { places } = destinationsFor(kaminoUsdc, MOCK_VENUES, MOCK_POOLS);
   const ids = places.map((p) => p.id);
 
-  it('leaves out compare only, Higher risk and where the holding already is, and counts the Higher risk ones', () => {
+  it('leaves out compare only, a place with a danger flag and where the holding already is', () => {
     expect(ids).not.toContain('kamino-lend:sample-usdc-reserve');
     expect(ids).not.toContain('watch:sample-pool');
+    // USDS on Jupiter Lend carries a danger flag: still left out, with no line saying so.
+    expect(MOCK_VENUES.find((v) => v.id === `jupiter-lend:${T.USDS.mint}`)!.risk.some((f) => f.level === 'danger')).toBe(true);
     expect(ids).not.toContain(`jupiter-lend:${T.USDS.mint}`);
-    expect(dangerOut).toBe(1);
-    expect(dangerLine(1)).toBe('1 place with a Higher risk flag is left out.');
-    expect(dangerLine(3)).toBe('3 places with a Higher risk flag are left out.');
-    expect(dangerLine(0)).toBeNull();
   });
 
   it('keeps every lending venue, staking coin and movable pool of any kind, highest rate first', () => {

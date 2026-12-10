@@ -100,7 +100,7 @@ export async function buildOut(inp: BuildInput): Promise<Built> {
   return {
     groups, labels, after, nativeAfter, warnings, inWhole,
     outExpectedRaw: expected, outMinRaw: least, swap: swapSummary(swaps),
-    tooLarge: `Moving this pool share to ${destName(to)} takes more steps than one approval can hold. Take both coins out first, then move each.`,
+    tooLarge: `Maxxing this pool share to ${destName(to)} takes more steps than one approval can hold. Take both coins out first, then maxx each.`,
     pool: {
       lp, leftover: kept, inUsd,
       outUsd: usdOf([amt(dest, entered.group ? least : expected)], prices),

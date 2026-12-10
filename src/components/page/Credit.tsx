@@ -4,7 +4,7 @@ import type { Attribution } from "@/lib/types";
 // guide). Text only: their logos are never redrawn. These lines render in every load state.
 export const CG_API_CREDIT: Attribution = { label: "Data by CoinGecko API", url: "https://www.coingecko.com/en/api" };
 export const GT_POOL_CREDIT: Attribution = { label: "Pool data by GeckoTerminal", url: "https://www.geckoterminal.com" };
-export const OUR_WORK = "Rates shown as measured, risk levels and suggestions are yield0r's own.";
+export const OUR_WORK = "Rates shown are from data. yield0r is not responsible for losses. Do your own research.";
 
 const link = (c: Attribution, text = c.label) => (
   <a href={c.url} target="_blank" rel="noopener noreferrer">

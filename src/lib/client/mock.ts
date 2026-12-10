@@ -50,14 +50,14 @@ export const MOCK_VENUES: Venue[] = [
   },
   {
     id: `lst:${T.JitoSOL.mint}`, protocol: "lst", protocolName: "Jito", name: "JitoSOL staking",
-    deposit: T.SOL, receipt: T.JitoSOL, family: "SOL", rate: rate(7.21, 7.21, 7.05, "Measured from CoinGecko price history, 30 days", "measured"),
-    measured: rate(7.21, 7.21, 7.05, "Measured from CoinGecko price history, 30 days", "measured"), apyChange1d: null, tvlUsd: 2_100_000_000,
+    deposit: T.SOL, receipt: T.JitoSOL, family: "SOL", rate: rate(7.21, 7.21, 7.05, "CoinGecko price history, 60 days", "measured"),
+    measured: rate(7.21, 7.21, 7.05, "CoinGecko price history, 60 days", "measured"), apyChange1d: null, tvlUsd: 2_100_000_000,
     actionable: true, url: "https://www.jito.network",
     risk: [flag("lst-dip", "info", "JitoSOL's deepest fall against SOL in 30 days was 0.08%.", "CoinGecko price history, 30 days", 0.08), flag("thin-exit", "info", "$48.2M sits in JitoSOL's trading pools.", "GeckoTerminal pools", 48_200_000)],
   },
   {
     id: `lst:${T.mSOL.mint}`, protocol: "lst", protocolName: "Marinade", name: "mSOL staking",
-    deposit: T.SOL, receipt: T.mSOL, family: "SOL", rate: rate(6.88, 6.88, 6.9, "Measured from CoinGecko price history, 30 days", "measured"),
+    deposit: T.SOL, receipt: T.mSOL, family: "SOL", rate: rate(6.88, 6.88, 6.9, "CoinGecko price history, 60 days", "measured"),
     measured: null, apyChange1d: null, tvlUsd: 640_000_000, actionable: true, url: "https://marinade.finance",
     risk: [flag("not-checked", "info", "The dip check did not run because price history was missing.", "CoinGecko", null)],
   },

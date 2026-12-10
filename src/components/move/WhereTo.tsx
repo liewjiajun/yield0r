@@ -5,12 +5,10 @@ import type { Holding, Venue } from "@/lib/types";
 import type { LpPool } from "@/lib/lp-types";
 import { Button } from "@/components/ui/Button";
 import { CoinLogo } from "@/components/ui/Logo";
-import { RiskWord } from "@/components/ui/RiskWord";
 import { Tip } from "@/components/ui/Tip";
 import { pct } from "@/lib/client/format";
 import { TIP } from "@/lib/client/tips";
-import { riskWord } from "@/components/rates/view";
-import { dangerLine, destinationsFor, firstPlaces, groupPlaces, groupSize, placeMatches, type Place, type PlaceCategory } from "@/lib/client/places";
+import { destinationsFor, firstPlaces, groupPlaces, groupSize, placeMatches, type Place, type PlaceCategory } from "@/lib/client/places";
 import { Dialog } from "./Dialog";
 import { heldWords } from "./words";
 import "./where-to.css";
@@ -60,7 +58,7 @@ function Rate({ p }: { p: Place }) {
   return <span className="wt-rate num rate">{pct(p.rate)}</span>;
 }
 
-/** One short row: logos, name, the rate at the right and Pick. Under the name, only the tag and the risk word. */
+/** One short row: logos, name, the rate at the right and Pick. Under the name, only the tag. */
 export function PlaceRow({ logos, name, sub, rate, onPick, label = "Pick" }: { logos: { mint: string; symbol: string }[]; name: string; sub?: ReactNode; rate: ReactNode; onPick: () => void; label?: string }) {
   return (
     <li className="wt-line">
@@ -83,13 +81,7 @@ export function PlaceRow({ logos, name, sub, rate, onPick, label = "Pick" }: { l
 }
 
 function Line({ p, onPick }: { p: Place; onPick: (p: Place) => void }) {
-  const risk = riskWord(p.risk);
-  const sub = p.tag || risk ? (
-    <>
-      {p.tag ? <span className="tag wt-tag">{p.tag}</span> : null}
-      <RiskWord flags={p.risk} className="wt-risk" />
-    </>
-  ) : null;
+  const sub = p.tag ? <span className="tag wt-tag">{p.tag}</span> : null;
   return <PlaceRow logos={p.logos} name={p.name} sub={sub} rate={<Rate p={p} />} onPick={() => onPick(p)} />;
 }
 
@@ -114,12 +106,11 @@ export function WhereTo({ holding, venues, pools, onPick, onClose, inline, sampl
   const [cat, setCat] = useState<PlaceCategory | "">("");
   const [q, setQ] = useState("");
   const [all, setAll] = useState(false);
-  const { places, dangerOut } = useMemo(() => destinationsFor(holding, venues, pools), [holding, venues, pools]);
+  const { places } = useMemo(() => destinationsFor(holding, venues, pools), [holding, venues, pools]);
   const found = places.filter((p) => (!cat || p.cat === cat || p.cat === "wallet") && placeMatches(p, q, CAT_WORD[p.cat]));
   const groups = groupPlaces(holding, found);
   const shown = all ? groups : firstPlaces(groups, FIRST_PLACES);
-  const danger = dangerLine(dangerOut);
-  const title = `Where to? Move ${heldWords(holding)}${sample ? " (sample)" : ""}`;
+  const title = `Where to? Maxx ${heldWords(holding)}${sample ? " (sample)" : ""}`;
   return (
     <Dialog title={title} onClose={onClose} inline={inline}>
       <div className="wt-chips" role="group" aria-label="Kind of place">
@@ -146,7 +137,7 @@ export function WhereTo({ holding, venues, pools, onPick, onClose, inline, sampl
         </p>
       </div>
       {found.length === 0 ? (
-        <p className="wt-none">{places.length === 0 ? `yield0r has no place it can move ${holding.token.symbol} to yet.` : "No place matches. Try All or clear the search."}</p>
+        <p className="wt-none">{places.length === 0 ? `yield0r has no place to maxx ${holding.token.symbol} into yet.` : "No place matches. Try All or clear the search."}</p>
       ) : (
         <>
           <Group list={shown.lead} onPick={onPick} />
@@ -166,7 +157,6 @@ export function WhereTo({ holding, venues, pools, onPick, onClose, inline, sampl
           {error}
         </p>
       ) : null}
-      {danger ? <p className="wt-note">{danger}</p> : null}
       {poolsNote ? <p className="wt-note">{poolsNote}</p> : null}
       <div className="dlg-actions">
         <Button onClick={onClose}>Cancel</Button>

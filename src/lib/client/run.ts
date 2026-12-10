@@ -103,7 +103,7 @@ export async function runMove(
     }
     if (status.status !== "confirmed") {
       const why = status.error ?? "Solana did not accept it.";
-      if (i === 0) set({ k: "failed", plan, sigs, error: `The move did not land. ${why} Nothing moved.` });
+      if (i === 0) set({ k: "failed", plan, sigs, error: `The maxx did not land. ${why} Nothing moved.` });
       else set({ k: "partial", plan, sigs: sigs.slice(0, i), error: why });
       return;
     }

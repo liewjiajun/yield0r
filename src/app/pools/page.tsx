@@ -1,12 +1,6 @@
-import type { Metadata } from "next";
-import { PoolsPage } from "@/components/pools/PoolsPage";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "yield0r: compare Solana liquidity pools",
-  description: "Compare liquidity, volume, fees and incentives in Solana liquidity pools, each with its source and time. Compare only.",
-};
-
-// The shell is static. Pools are fetched in the browser once the page loads.
+// The pools page is gone: every pool is listed in All rates on the home page. Old links land there.
 export default function Pools() {
-  return <PoolsPage />;
+  redirect("/");
 }

@@ -43,7 +43,7 @@ const strip = (s: SimResult): MoveSimulation => ({
 export const ROUTE_SIZES: (number | undefined)[] = [undefined, 50, 40, 32, 24];
 
 /** Jupiter has no way to swap these two coins at the moment. It comes and goes, so the sentence says to try again. */
-export const NO_ROUTE_TEXT = 'Jupiter has no swap route for this move right now. Try again in a minute, or pick another place.';
+export const NO_ROUTE_TEXT = 'Jupiter has no swap route for this maxx right now. Try again in a minute, or pick another place.';
 const noRoute = (e: unknown) => e instanceof Error && /swap\/v1\/quote/.test(e.message) && /No routes found|NO_ROUTES_FOUND|COULD_NOT_FIND_ANY_ROUTE/i.test(e.message);
 
 /** True when a test run stopped because the unit limit was too low, not because the move is wrong. */
@@ -66,7 +66,7 @@ export async function buildPlanTraced(req: MoveRequest, conn: Connection = getCo
     if (!amt.ok) return trace(failedPlan(amt.error));
     const poolLeg = c.from.protocol === 'raydium-lp' ? c.from : c.to.protocol === 'raydium-lp' ? c.to : null;
     const pool = poolLeg ? await loadPool(conn, poolLeg.pool!, poolLeg.mint) : undefined;
-    if (pool && poolLeg!.decimals !== pool.lp.decimals) return trace(failedPlan('The pool share coin in the move has the wrong number of decimals.'));
+    if (pool && poolLeg!.decimals !== pool.lp.decimals) return trace(failedPlan('The pool share coin in the maxx has the wrong number of decimals.'));
     const job: Job = { conn, wallet: c.wallet, from: c.from, to: c.to, slippageBps: c.slippageBps, amountRaw: amt.amountRaw, pool, exitBoth: req.exitBoth === true };
     let plan = await attempt(job, amt.amountWhole);
     // Kamino ties its account setup to a recent slot. If that slot is unusable, fresh instructions fix it.
@@ -93,7 +93,7 @@ export async function buildPlanTraced(req: MoveRequest, conn: Connection = getCo
     if (known) return trace(failedPlan(known));
     const msg = e instanceof Error ? e.message : String(e);
     console.warn('[move plan] failed:', msg);
-    return trace(failedPlan(`The move could not be prepared: ${msg.slice(0, 200)}`));
+    return trace(failedPlan(`The maxx could not be prepared: ${msg.slice(0, 200)}`));
   }
 }
 
@@ -121,7 +121,7 @@ async function pack(job: Job): Promise<Packed | string> {
     built.groups = dropNoopOpens(built.groups, await existingAccounts(conn, accountOpens(built.groups)));
     const all = built.groups.flatMap((g) => g.ixs);
     const g = guardInstructions(all, wallet, 'plan');
-    if (!g.ok) return `yield0r refused this move for safety: ${g.reason}`;
+    if (!g.ok) return `yield0r refused this maxx for safety: ${g.reason}`;
     const loaded = await loadLookupTables(conn, built.groups.flatMap((x) => x.lookupTables));
     const tables = new Map(loaded.map((t) => [t.key.toBase58(), t]));
     const price = await choosePrice(conn, all);
@@ -170,7 +170,7 @@ async function attempt(job: Job, amountWhole: string): Promise<MovePlan> {
   const finals = packed.drafts.map((d, i) => draft(wallet, d.groups, tables, blockhash, limits[i], price));
   for (const d of finals) {
     const g = guardTransaction(d.tx, wallet, 'plan', d.tables);
-    if (!g.ok) return failedPlan(`yield0r refused this move for safety: ${g.reason}`);
+    if (!g.ok) return failedPlan(`yield0r refused this maxx for safety: ${g.reason}`);
   }
 
   const fees = limits.map((l) => txFeeLamports(l, price));

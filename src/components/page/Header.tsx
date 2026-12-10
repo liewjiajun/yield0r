@@ -15,7 +15,7 @@ export function Header({ odometer, tools }: { odometer: ReactNode; tools?: React
         <h1 className="top-name">
           <Sprite name="wordmark" scale={4} label="yield0r" />
         </h1>
-        <p className="top-line">Find where your Solana coins earn more. Move them with one approval.</p>
+        <p className="top-line">Find where your Solana coins earn more. Maxx them with one approval.</p>
       </div>
       <div className="top-theme">
         <ThemeSwitch />

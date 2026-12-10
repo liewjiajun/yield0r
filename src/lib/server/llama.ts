@@ -72,12 +72,50 @@ export function llamaKamino(rows: LlamaRow[], marketName: string | null, mint: s
   return hits.sort((a, b) => Math.abs((a.apyBase ?? a.apy ?? 0) - apy) - Math.abs((b.apyBase ?? b.apy ?? 0) - apy))[0];
 }
 
-const LENDING = new Set(['jupiter-lend', 'kamino-lend', 'save', 'project-0', 'loopscale-lending', 'marginfi-lending', 'drift-protocol']);
+/**
+ * DefiLlama's project for each staking coin, by our symbol. A row is used only when both its project
+ * and its symbol match, never by symbol alone. Observed 10 Dec 2026: every one of these rows has
+ * wrapped SOL alone underneath. DefiLlama had no row for gtSOL, MXSOL, stSOL or BGSOL that day.
+ */
+export const LLAMA_STAKING_PROJECTS: Record<string, string> = {
+  BNSOL: 'binance-staked-sol',
+  bSOL: 'blazestake',
+  dfdvSOL: 'dfdv-staked-sol',
+  dSOL: 'drift-staked-sol',
+  hSOL: 'helius-staked-sol',
+  INF: 'sanctum-infinity',
+  JitoSOL: 'jito-liquid-staking',
+  JupSOL: 'jupiter-staked-sol',
+  mSOL: 'marinade-liquid-staking',
+  vSOL: 'the-vault-liquid-staking',
+  PSOL: 'phantom-sol',
+  JSOL: 'jpool',
+  bbSOL: 'bybit-staked-sol',
+  hyloSOL: 'hylo-lsts',
+  bonkSOL: 'bonk-staked-sol',
+};
 
-/** The DefiLlama staking row for a staking coin: SOL underneath, same symbol, not a lending market. */
+/** The DefiLlama staking row for a staking coin: its own project, same symbol, SOL alone underneath. */
 export function llamaStaking(rows: LlamaRow[], symbol: string, wsol: string): LlamaRow | undefined {
+  const project = LLAMA_STAKING_PROJECTS[symbol];
+  if (!project) return undefined;
   const s = symbol.toUpperCase();
-  return rows.find((r) => !LENDING.has(r.project) && r.symbol.toUpperCase() === s && r.underlyingTokens.length === 1 && r.underlyingTokens[0] === wsol);
+  return rows.find((r) => r.project === project && r.symbol.toUpperCase() === s && r.underlyingTokens.length === 1 && r.underlyingTokens[0] === wsol);
+}
+
+/** A staking row's 30 day average is shown only from a pool of at least $1M. */
+export const MIN_STAKING_TVL = 1_000_000;
+export const LLAMA_STAKING_SOURCE = 'DefiLlama, 30 day average';
+
+/**
+ * The staking rate to show from a DefiLlama row when CoinGecko cannot give one: the 30 day average
+ * (`apy` jumps from epoch to epoch). Null unless it is a finite number inside the same band our own
+ * measurement must meet, and the row holds at least $1M. Null is never shown as 0.
+ */
+export function llamaStakingRate(r: LlamaRow | undefined, minApy: number, maxApy: number): number | null {
+  if (!r || r.tvlUsd < MIN_STAKING_TVL) return null;
+  const m = r.apyMean30d;
+  return typeof m === 'number' && Number.isFinite(m) && m >= minApy && m <= maxApy ? m : null;
 }
 
 export const MIN_WATCH_TVL = 10_000_000;

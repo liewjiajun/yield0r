@@ -65,7 +65,7 @@ export async function buildInto(inp: BuildInput): Promise<Built> {
       s = await jupSwap(inp, src, coin(pool, o), swapIn);
       f = fitOneSide(pool, o, s.minRaw, amountRaw - swapIn, slippageBps);
     }
-    if (!f) throw new PlainError(`The swap into ${coin(pool, o).symbol} would not leave enough ${from.symbol} to add at the pool's ratio, so the move was not built.`);
+    if (!f) throw new PlainError(`The swap into ${coin(pool, o).symbol} would not leave enough ${from.symbol} to add at the pool's ratio, so the maxx was not built.`);
     fit = f;
     swaps.push(s);
     native += swapNative(s, from.mint, coin(pool, o).mint);
@@ -76,7 +76,7 @@ export async function buildInto(inp: BuildInput): Promise<Built> {
     const sa = await jupSwap(inp, src, pool.a, half);
     const sb = await jupSwap(inp, src, pool.b, amountRaw - half);
     const f = fitTwoSides(pool, sa.minRaw, sb.minRaw, slippageBps);
-    if (!f) throw new PlainError(`The swaps would not give ${pool.a.symbol} and ${pool.b.symbol} at the pool's ratio, so the move was not built.`);
+    if (!f) throw new PlainError(`The swaps would not give ${pool.a.symbol} and ${pool.b.symbol} at the pool's ratio, so the maxx was not built.`);
     fit = f;
     swaps.push(sa, sb);
     native += swapNative(sa, from.mint, pool.a.mint);
@@ -105,7 +105,7 @@ export async function buildInto(inp: BuildInput): Promise<Built> {
     ...(await wsolWarning(inp, groups)),
   ];
   if (inUsd !== null && outUsd !== null && outUsd < 0.98 * inUsd) {
-    throw new PlainError(`At market prices this move puts in $${inUsd.toFixed(2)} and gets a pool share worth $${outUsd.toFixed(2)}, which loses too much, so it was not built.`);
+    throw new PlainError(`At market prices this maxx puts in $${inUsd.toFixed(2)} and gets a pool share worth $${outUsd.toFixed(2)}, which loses too much, so it was not built.`);
   }
   return {
     groups, labels, after, nativeAfter, warnings,
@@ -116,7 +116,7 @@ export async function buildInto(inp: BuildInput): Promise<Built> {
     // fixed amount move with the square root of the ratio, so the expected shares less the full slippage is shown.
     outMinRaw: lessBps(lpExpected, slippageBps),
     swap: swapSummary(swaps),
-    tooLarge: srcSide ? undefined : `Moving ${from.symbol} into this pool takes more steps than one approval can hold. Move it to ${pool.a.symbol} or ${pool.b.symbol} first.`,
+    tooLarge: srcSide ? undefined : `Maxxing ${from.symbol} into this pool takes more steps than one approval can hold. Maxx it to ${pool.a.symbol} or ${pool.b.symbol} first.`,
     pool: {
       lp: { pool: pool.id, a: side(amt(pool.a, add.a)), b: side(amt(pool.b, add.b)), shareUsd: outUsd },
       leftover, inUsd, outUsd, leftUsd: usdOf(leftover, prices),

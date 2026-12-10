@@ -7,7 +7,8 @@
 import type { LpPool } from '@/lib/lp-types';
 import { HttpError } from '@/lib/server/http';
 import { getPoolCandles, isPoolAddress, LpHistoryBusyError } from '@/lib/server/lp-candles';
-import { listLpPools } from '@/lib/server/lp-pools';
+import { after } from 'next/server';
+import { listLpPools, lpRefreshRunning } from '@/lib/server/lp-pools';
 
 const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
   Response.json(body, { status, headers: { 'cache-control': 'no-store', ...extra } });
@@ -27,6 +28,8 @@ export async function GET(_request: Request, ctx: { params: Promise<{ address: s
   let pool: LpPool | undefined;
   try {
     pool = poolsOf(await listLpPools()).find((p) => p?.address === address);
+    const running = lpRefreshRunning();     // keep a hosted function open until a refresh it started ends
+    if (running) after(() => running.catch(() => undefined));
   } catch {
     return json({ error: 'The LP list is not ready yet, so this pool cannot be checked. Try again in a minute.' }, 503, { 'retry-after': '60' });
   }

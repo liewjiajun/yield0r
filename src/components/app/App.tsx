@@ -7,7 +7,6 @@ import { Header, Counter } from "@/components/page/Header";
 import { Odometer } from "@/components/ui/Odometer";
 import { RatesWindow } from "@/components/rates/RatesWindow";
 import { TopYields } from "@/components/rates/TopYields";
-import { PoolsLink } from "@/components/pools/PoolsLink";
 import { usePools } from "@/components/pools/usePools";
 import { WalletWindow } from "@/components/wallet/WalletWindow";
 import { WalletPicker } from "@/components/wallet/WalletPicker";
@@ -89,7 +88,7 @@ export function App() {
         move.aim(to, holdings);
         return;
       }
-      setHint(portfolio?.state === "loading" ? "This wallet is still being read. Then pick where to move." : NO_WALLET_HINT);
+      setHint(portfolio?.state === "loading" ? "This wallet is still being read. Then pick where to maxx." : NO_WALLET_HINT);
       focusWallet();
     },
     [holdings, portfolio?.state, move],
@@ -126,7 +125,6 @@ export function App() {
         <HowItWorks />
         <TopYields load={yields} onRetry={retry} onMoveHere={moveHere} />
         <RatesWindow load={yields} pools={pools} onRetry={retry} onMoveHere={moveHere} />
-        <PoolsLink />
         <StillBuilding />
       </main>
       <Footer credits={credits} />

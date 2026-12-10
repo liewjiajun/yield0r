@@ -99,7 +99,7 @@ describe('routes that failed in the 10 Dec 2026 audit (live)', () => {
     async (w) => ({ wallet: w, from: poolLeg, to: await kaminoLeg('PYUSD'), amount: await smallLp(w) }),
     (p) => {
       if (p.ok) passed(p);
-      else expect(p.error).toBe('Moving this pool share to PYUSD on Kamino Lend takes more steps than one approval can hold. Take both coins out first, then move each.');
+      else expect(p.error).toBe('Maxxing this pool share to PYUSD on Kamino Lend takes more steps than one approval can hold. Take both coins out first, then maxx each.');
     });
 
   it.skipIf(!LIVE)('5. Jupiter\'s live label list names the exchange in the BNSOL failure', async () => {

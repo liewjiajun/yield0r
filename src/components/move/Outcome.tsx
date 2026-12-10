@@ -19,7 +19,7 @@ export function Done({ plan, sigs, ctx }: { plan: MovePlan; sigs: string[]; ctx:
     <Well role="status" className="state good">
       <Sprite name="coin" scale={4} label="" />
       <span>
-        Done. You moved <span className="num money">{coins(plan.inAmount)} {plan.inSymbol}</span> to {bodyWhere(ctx)} and got at least{" "}
+        Yieldmaxxed. Your <span className="num money">{coins(plan.inAmount)} {plan.inSymbol}</span> moved to {bodyWhere(ctx)} and you got at least{" "}
         <span className="num money">{gotLeast(plan, ctx.request)}</span>.{" "}
         {earnsLine(ctx)}{" "}
         <Scan sig={sigs[sigs.length - 1]} />

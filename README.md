@@ -3,9 +3,10 @@
 Find where your Solana coins earn more, and move them with one wallet approval.
 
 yield0r reads a wallet, shows what each coin earns where it sits, lists better places for the
-same kind of coin, and builds the move: take it out, swap if the coin changes, put it in. Every
-rate names its source and carries its risks as plain sentences. yield0r never holds money and
-never sees keys. The wallet signs every move.
+same kind of coin, and builds the maxx: take it out, swap if the coin changes, put it in. Every
+rate names its source. Risk flags are worked out on the server for every place; they are not shown
+on screen, but a place with a danger flag is never offered. yield0r never holds money and never
+sees keys. The wallet signs every maxx.
 
 Built for the Long Tail hackathon (CoinGecko API and Superteam), Trading and Financial Markets
 track. All of the code in this repository was written from 3 December 2026.
@@ -30,7 +31,8 @@ Not yet proven:
 - **No real wallet has signed a yield0r move.** Every move so far was built and test-run on
   mainnet with Solana's simulation, which signs and sends nothing. Connecting a wallet in the
   browser and signing is wired but untested.
-- Five of the ten staking coins show "Not measured" today, each with the reason (see below).
+- Two of the 19 staking coins (gtSOL and stSOL) show "Not measured" on 10 December 2026: neither
+  CoinGecko nor DefiLlama gives a rate yield0r can use for them.
 
 ## Run it
 
@@ -97,16 +99,17 @@ On-chain data comes from GeckoTerminal (CoinGecko's on-chain API):
   it the ten largest wallets hold.
 - `/simple/networks/solana/token_price/{mints}`: a price when CoinGecko has none.
 
-- `/networks/solana/tokens/{mint}/pools?page=`: the liquidity pools listed on `/pools` and at the
+- `/networks/solana/tokens/{mint}/pools?page=`: the liquidity pools listed at the
   end of All rates (pair, liquidity, volume).
-- `/networks/solana/pools/{address}/ohlcv/day`: daily price and volume history for one pool, on request.
+- `/networks/solana/pools/{address}/ohlcv/day`: daily price and volume history for one pool, served by
+  `/api/lps/{address}/history`. The site stopped asking for it when the pools page went.
 
 With `COINGECKO_API_KEY` set, every GeckoTerminal call goes to CoinGecko's own API under `/onchain`
 with the key (a Pro key uses `https://pro-api.coingecko.com/api/v3/onchain` and the
 `x-cg-pro-api-key` header). Without a key the public GeckoTerminal API is used. The key stays on
 the server.
 
-CoinGecko remains the first source for every price and the only source of staking rates. When
+CoinGecko remains the first source for every price and for staking rates. When
 CoinGecko has no fresh price for a coin, Jupiter's price API (`lite-api.jup.ag/price/v3`, no key)
 fills it, and GeckoTerminal's token price fills whatever is still missing. A coin with no price
 anywhere shows as unknown, never as zero. Jupiter comes before GeckoTerminal because on 10 December
@@ -120,11 +123,18 @@ Marinade and SolBlaze report themselves, while the 30 day fit was 0.4 to 0.9 poi
 measured 10 of 19 staking coins against 5. The table is in `docs/SPEC.md`. The 48 hour rule is there
 because dSOL's history stopped 51 days before and still fitted well.
 
+When CoinGecko cannot give a staking coin a trusted rate, the site shows DefiLlama's 30 day average
+for that coin (`apyMean30d` from `yields.llama.fi/pools`), labelled "DefiLlama, 30 day average".
+The row must be the coin's own staking project and symbol, hold at least $1M, and give 4% to 11%.
+On 10 December 2026 DefiLlama's averages matched what the issuers report: JitoSOL 4.92 against
+Jito's 4.88, mSOL 5.17 against Marinade's 5.17, bSOL 4.94 against SolBlaze's 4.94. That day 10
+staking rates came from CoinGecko, 7 from DefiLlama, and 2 were not measured.
+
 Credits are text links, never redrawn logos, following CoinGecko's attribution guide. "Data by
-CoinGecko API" sits directly under Top yields, All rates, Your wallet (when holdings show) and the
-pools table, and pool tables add "Pool data by GeckoTerminal". These lines show in every state,
-including while loading and after an error. All rates also says: "Staking rates, risk levels and
-suggestions are worked out by yield0r, not CoinGecko."
+CoinGecko API" sits directly under Top yields, All rates and Your wallet (when holdings show), and
+All rates adds GeckoTerminal for its pool rows. These lines show in every state, including while
+loading and after an error. All rates also says: "Rates shown are from data. yield0r is not
+responsible for losses. Do your own research."
 
 Other sources, and what for:
 
@@ -172,7 +182,8 @@ stable pool); those rows carry `move`. Every other pool is compare only.
 
 ## Risk flags
 
-Each is one sentence with its number and its source. The thresholds are yield0r's own choices.
+Each is one sentence with its number and its source, in the API answer. The site does not show them:
+it uses them to keep danger places out. The thresholds are yield0r's own choices.
 
 | Flag | Caution | Danger |
 |---|---|---|
@@ -183,20 +194,24 @@ Each is one sentence with its number and its source. The thresholds are yield0r'
 | Staking coin deepest fall against SOL in 30 days | over 1% | over 2% |
 | Money in trading pools (not a staking coin) | under $1M | |
 
-A place with a danger flag is never suggested.
+A place with a danger flag is never suggested, never in "Where to?", never in Top yields and never
+the headline rate.
 
-For a staking coin the money in trading pools is always shown in Details but never raises a
-caution: on 10 December 2026 selling $250,000 of each of the 11 movable staking coins through
+For a staking coin the money in trading pools is always in the flags but never raises a caution: on 10 December 2026 selling $250,000 of each of the 11 movable staking coins through
 Jupiter lost under 0.13%, because they leave through their stake pools and not the trading pools
 counted. The fall against SOL caution moved from 0.5% to 1% the same day: at 0.5% it flagged the
 five largest staking coins for falls of 0.51% to 0.69%, which is the noise of two prices sampled
 at different moments.
 
-## Compare liquidity pools
+## Liquidity pools
 
-Open `/pools` to compare Solana pools by pair, exchange, liquidity and activity. Both token addresses must be in the registry. The directory excludes pools seven days old or younger and pools reporting less than $100,000 in liquidity. Discovery is bounded; it is not a list of every pool on Solana.
+Pools are listed in All rates on the home page, by fee yield; there is no separate pools page, and
+`/pools` sends visitors home. Both token addresses must be in the registry. The list excludes pools
+seven days old or younger and pools reporting less than $100,000 in liquidity. Discovery is bounded;
+it is not a list of every pool on Solana.
 
-Fees belong to the whole pool. Incentives are separate. Neither is the net return of a wallet position. Open market details to request daily price and volume history for the base coin. Where the full range model applies, the comparison with holding uses CoinGecko prices and excludes fees and incentives. Comparing pools creates no transaction. Only Raydium standard pools can be the end of a move the user picks.
+Fees belong to the whole pool. Incentives are separate. Neither is the net return of a wallet position.
+Only Raydium standard pools can be the end of a maxx the user picks; every other pool is compare only.
 
 ## Not built yet
 

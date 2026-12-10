@@ -108,7 +108,7 @@ export function reservesAgree(chain: Reserves, api: Reserves): boolean {
 export function admissionProblem(
   keys: PoolKeys, info: PoolInfo, owner: string | null, state: ReturnType<typeof stateKeys>, lpMint: string | null,
 ): string | null {
-  if (info.type !== 'Standard') return 'yield0r only moves money into and out of Raydium standard pools, and this is not one.';
+  if (info.type !== 'Standard') return 'yield0r only maxxes into and out of Raydium standard pools, and this is not one.';
   if (info.programId !== RAYDIUM_AMM_V4 || keys.programId !== RAYDIUM_AMM_V4) return 'This pool runs on a Raydium program yield0r does not build for yet.';
   if ((info.pooltype ?? []).includes('StablePool')) return 'This is a Raydium stable pool, which yield0r does not build for yet.';
   if (owner !== RAYDIUM_AMM_V4) return 'The pool account on Solana is not owned by Raydium\'s standard pool program.';
@@ -116,7 +116,7 @@ export function admissionProblem(
     if (!regToken(c.address)) return `This pool holds a coin yield0r does not track (${c.symbol || c.address}).`;
     if (c.programId !== TOKEN_PROGRAM_ID.toBase58()) return `This pool holds ${regToken(c.address)!.symbol} under the newer token program, which yield0r does not build for in pools.`;
   }
-  if (lpMint !== null && keys.mintLp.address !== lpMint) return 'The pool share coin named in the move is not this pool\'s.';
+  if (lpMint !== null && keys.mintLp.address !== lpMint) return 'The pool share coin named in the maxx is not this pool\'s.';
   if (info.lpMint?.address !== keys.mintLp.address) return 'Raydium gave two different share coins for this pool.';
   const want: Record<string, string> = {
     baseVault: keys.vault.A, quoteVault: keys.vault.B, baseMint: keys.mintA.address, quoteMint: keys.mintB.address,
@@ -169,9 +169,9 @@ export async function loadPool(conn: Connection, poolId: string, lpMint: string 
   const a = held(vaultA, keys.mintA.address);
   const b = held(vaultB, keys.mintB.address);
   const chain = a === null || b === null ? null : chainReserves(acct!.data, a, b);
-  if (!chain) throw new PlainError('The pool\'s balances on Solana could not be read, so the move was not built.');
+  if (!chain) throw new PlainError('The pool\'s balances on Solana could not be read, so the maxx was not built.');
   if (!reservesAgree(chain, pool)) {
-    throw new PlainError('Raydium\'s figures for this pool do not match what Solana holds right now, so the move was not built. Try again in a minute.');
+    throw new PlainError('Raydium\'s figures for this pool do not match what Solana holds right now, so the maxx was not built. Try again in a minute.');
   }
   return { ...pool, ...chain };
 }

@@ -1,0 +1,36 @@
+/* The wojak: 96 art pixels drawn at exactly 2x on a desktop and 1x at 720 wide and under, never a fraction.
+   A 2px navy border, square corners, no shadow. The caption is real text in the pixel font. */
+.yielding {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+
+.yielding-img {
+  display: block;
+  width: 192px;
+  height: 192px;
+  box-sizing: content-box;
+  border: 2px solid var(--navy);
+  image-rendering: pixelated;
+}
+
+.yielding-cap {
+  font: 400 22px/28px var(--pixel);
+  color: var(--ink);
+}
+
+/* In the dark explainer the caption sits on the page ground, so it gets the same navy plate as the note. */
+.how .yielding-cap {
+  padding: 0 8px;
+  background: var(--navy);
+}
+
+@media (max-width: 720px) {
+  .yielding-img {
+    width: 96px;
+    height: 96px;
+  }
+}

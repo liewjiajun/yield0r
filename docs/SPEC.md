@@ -1,7 +1,8 @@
 # yield0r spec (v0.1)
 
 Solana yield finder. It reads a wallet, shows what each coin earns now, shows where the same kind
-of coin would earn more, and moves it there with one wallet approval. Every rate shows its risk.
+of coin would earn more, and moves it there with one wallet approval. Every rate is checked for
+risk on the server; the flags are not shown on screen, and a place with a danger flag is never offered.
 
 Built for Long Tail (CoinGecko API x Superteam), Trading & Financial Markets track. Build window
 1 to 15 Dec 2026. Judges ask: is it useful next week, does CoinGecko data drive it, does it run
@@ -38,7 +39,7 @@ right, and is the risk handled?**
 | More staking coins | every coin in CoinGecko's "Liquid Staked SOL" category with a market cap of at least $5M that the registry lacks, appended by `tools/add-cg-lsts.py` | `coins/markets?vs_currency=usd&category=liquid-staked-sol&per_page=250`, mint from `coins/list?include_platform=true` (`platforms.solana`), decimals and symbol from GeckoTerminal `networks/solana/tokens/{mint}/info` |
 | Value of the wallet's other coins | `value_usd` summed over balances whose mint is not in the registry, is not SOL and is not a pool share shown as a holding; null values skipped. Pro key only, at most 3 s, `otherUsd: null` otherwise. Never changes the total, holdings or suggestions | `onchain/wallets/{address}/balances?networks=solana` (Pro) |
 
-| Liquidity pools in All rates and on `/pools` | pair, liquidity, volume | GeckoTerminal `networks/solana/tokens/{mint}/pools?page=` |
+| Liquidity pools in All rates | pair, liquidity, volume | GeckoTerminal `networks/solana/tokens/{mint}/pools?page=` |
 
 GeckoTerminal is CoinGecko's on-chain data. Without a key the public GeckoTerminal API is used.
 With `COINGECKO_API_KEY` set, the same calls go to the CoinGecko API (`/onchain/...`): Pro keys use
@@ -100,6 +101,16 @@ ago". Without it dSOL, whose history stopped 51 days before, still fits well and
 
 The deepest fall against SOL and a stablecoin's lowest price use only the newest 30 days of the chart,
 so their sentences ("in the last 30 days") stay true.
+
+DefiLlama fallback (round 12, owner's decision, 10 Dec 2026): when CoinGecko gives no trusted rate, the
+venue takes `apyMean30d` from the coin's DefiLlama staking row (`llamaStakingRate` in `llama.ts`). The
+row is found by project and symbol together (`LLAMA_STAKING_PROJECTS`), never by symbol alone, with
+wrapped SOL alone underneath. It is used only when the pool holds at least $1M and the mean sits
+between MIN_SANE_APY and MAX_SANE_APY. The rate then reads `method: 'protocol'`, `source: 'DefiLlama,
+30 day average'`, and an info flag says why. The mean, not `apy`, because the current figure moves
+with each epoch. Against the issuers that day: JitoSOL 4.92 (Jito 4.88), mSOL 5.17 (Marinade 5.17),
+bSOL 4.94 (SolBlaze 4.94). Result on 10 Dec 2026: 10 of 19 from CoinGecko, 7 from DefiLlama (BNSOL,
+dfdvSOL, dSOL, hSOL, JSOL, bbSOL, bonkSOL), gtSOL and stSOL not measured (no DefiLlama row).
 
 ## How exchanges show a pool's rate (read on 9 Dec 2026)
 
@@ -200,7 +211,7 @@ a content hash in `test/data-cg-lsts.test.ts`.
 |---|---|---|---|
 | Jupiter Lend | all 8 Earn vaults | Jupiter's rate, compounded; reward part split out | yes |
 | Kamino Lend | main market reserves with at least $5M supplied and a rate above 0 | Kamino's `supplyApy` | yes |
-| Liquid staking | staking coins in the registry (`isLst`), including those from the CoinGecko category | **measured** from CoinGecko history. When the measurement is missing or not trusted the venue is marked `rateUnknown`: shown as "Not measured", ranked last, never suggested | yes, by swapping SOL for the coin. A coin that came in only through the CoinGecko category is movable only when the pool depth yield0r counts for it (the `thin-exit` figure) is known and at least $1M; otherwise compare only (`stakingActionable` in `risk.ts`) |
+| Liquid staking | staking coins in the registry (`isLst`), including those from the CoinGecko category | **measured** from CoinGecko history. When the measurement is missing or not trusted, DefiLlama's 30 day average for the coin's own staking row (see Staking window). With neither, the venue is marked `rateUnknown`: shown as "Not measured", ranked last, never suggested | yes, by swapping SOL for the coin. A coin that came in only through the CoinGecko category is movable only when the pool depth yield0r counts for it (the `thin-exit` figure) is known and at least $1M; otherwise compare only (`stakingActionable` in `risk.ts`) |
 | Watch only | up to 15 other Solana single-coin pools on DefiLlama with at least $10M. A DefiLlama staking row for a coin the board measures itself (matched by `llamaStaking`) is dropped, so no coin is listed twice. A pool DefiLlama lists twice (same coin, rate within 0.01 points, size within 1%) is shown once | DefiLlama | no, link out |
 | Liquidity pool | pools from `/api/lps`, appended to All rates when they arrive | fee yield (`lpFeeYield` in `src/lib/lp-yield.ts`, one rule everywhere): the last 24 hours of gross trading fees / liquidity x 365 x 100, the headline rate Raydium, Orca and Meteora each show; else, only when there is no 24 hour figure, 7 day fees / liquidity x 365/7 x 100 from Orca (`stats.7d.fees`) or Raydium (`week.volumeFee`) when it fits volume at the fee rate. Details names the window and, under a 24 hour headline, adds "Over the last 7 days it was X%." when the 7 day figure is known. Null, shown "Not reported", when either input is missing or liquidity is 0 or less | only Raydium standard pools that pass the pool admission rule below (they carry `move`). Every other pool is compare only. No pool is ever in Top yields, suggestions or wallet earnings |
 
@@ -245,6 +256,10 @@ How moves into and out of a pool are built: `docs/POOL-MOVES.md`.
 
 ## Risk flags (each is one sentence with its number and its source)
 
+The flags are in every API answer. Since round 12 (10 Dec 2026) no screen shows them, as a word, a
+badge, a tooltip or a list. The client still uses them: a place with a danger flag is kept out of
+suggestions, "Where to?", Top yields and the headline rate, with no line saying so.
+
 | Code | Fires when | Level |
 |---|---|---|
 | `reward-share` | rewards are over 30% of the rate | caution |
@@ -262,7 +277,7 @@ Why two lines moved on 10 Dec 2026, when 17 of 31 movable rows said "Caution":
 - `lst-dip` caution went from over 0.5% to over 1%. At 0.5% it flagged JitoSOL (0.59%), JupSOL (0.51%),
   bbSOL (0.58%), hSOL (0.68%) and BNSOL (0.69%): the noise of two prices sampled at different moments.
   Only INF (1.41%) was over 1%. Danger over 2% is unchanged.
-- `thin-exit` is only ever `info` for a staking coin; the sentence and number stay in Details. Selling
+- `thin-exit` is only ever `info` for a staking coin; the sentence and number stay in the API answer. Selling
   $250,000 of each of the 11 movable staking coins for SOL through Jupiter lost under 0.13% against
   selling $100 (vSOL 0.127%, hSOL 0.088%, JupSOL 0.065%, the rest less), while this count flagged 5 of
   them: they leave through their stake pools, not through the trading pools counted. For any other coin
@@ -279,9 +294,18 @@ Why two lines moved on 10 Dec 2026, when 17 of 31 movable rows said "Caution":
   and at least one Jupiter Lend, Jupiter swap or Kamino Lend instruction.
 - `GET /api/move/status?signature=&lastValidBlockHeight=` -> `StatusResponse`.
 
-## Liquidity pool comparison
+## Liquidity pools in All rates
 
-The pool view is for comparison. It must not create a wallet suggestion or count pool income in portfolio earnings. Only a pool that carries `move` can be the end of a move the user picks. Use the registered mint addresses, not token names. Keep data source and observation time visible. A pool trading fee is not a personal return. Missing fee income, incentives and historical returns are unknown, not zero.
+There is no separate pools page: `/pools` redirects home and every pool is a row of All rates. Pool rows are for comparison. It must not create a wallet suggestion or count pool income in portfolio earnings. Only a pool that carries `move` can be the end of a move the user picks. Use the registered mint addresses, not token names. Keep data source and observation time visible. A pool trading fee is not a personal return. Missing fee income, incentives and historical returns are unknown, not zero.
+
+Why pool searches came back incomplete (found 10 Dec 2026): the live site once answered "1 coin
+search was incomplete" after a 71 second cold start, then "7 searches were incomplete" with 60 pools
+instead of 70. Two causes. GeckoTerminal does not list dynoSOL, so its search failed every time; a 404
+now counts as a finished search with no pools. And a hosted function is frozen once it answers, so a
+refresh started after an older reading was sent stopped half way and its shorter list replaced the
+fuller one (inferred from the behaviour, not seen in Vercel's logs). Now `/api/lps` keeps the function
+open with `after` until the refresh ends, a failed search gets one more try after 20 seconds, and a
+refresh with more incomplete searches than the stored answer never replaces it (`lp:directory:v4`).
 
 For an identified full range constant product pool, the price effect model compares an initial equal value of each coin with holding the same quantities. For relative price change r, the percentage difference is 100 times (2 sqrt(r) / (1 + r) minus 1). Use observed time matched CoinGecko prices near the two ends of a 30 day period. Exclude fees and incentives. Do not apply this formula to stable curves, concentrated positions, pools younger than the period or unspecified pool designs. A net return requires more data than price history.
 

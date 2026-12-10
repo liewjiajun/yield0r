@@ -24,7 +24,7 @@ export const SORT_LABEL: Record<RateSort, string> = {
   size: "Size",
 };
 
-/** "Can move": yes, the rows yield0r can move coins into; no, the compare only rows; "" for all. */
+/** "Can maxx": yes, the rows yield0r can move coins into; no, the compare only rows; "" for all. */
 export type MoveFilter = "" | "yes" | "no";
 
 export const MOVE_LABEL: Record<Exclude<MoveFilter, "">, string> = { yes: "Yes", no: "Compare only" };

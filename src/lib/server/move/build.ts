@@ -64,7 +64,7 @@ export async function leave(inp: BuildInput): Promise<{ group: Group | null; for
       // The deposit was found before this step, so a missing obligation here means Kamino's transaction
       // service only reaches the wallet's default account and this deposit sits in another one.
       if (e instanceof ApiError && e.code === 'KLEND_OBLIGATION_NOT_FOUND') {
-        throw new PlainError('Your Kamino deposit is held in an account that Kamino\'s transaction service cannot reach. Move it in the Kamino app.');
+        throw new PlainError('Your Kamino deposit is held in an account that Kamino\'s transaction service cannot reach. Take it out in the Kamino app.');
       }
       throw e;
     });

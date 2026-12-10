@@ -41,7 +41,7 @@ export function RateFilters({ value, onChange, options, found, total }: Props) {
       {select("fam", "Asset type", "All", FAMILY_TABS.map((t) => ({ v: t.family as Family, t: t.label })))}
       {select("asset", "Asset", "All", options.assets.map((a) => ({ v: a, t: a })))}
       {select("venue", "Protocol", "All", options.venues.map((v) => ({ v, t: v })))}
-      {select("move", "Can move", "All", MOVES.map((m) => ({ v: m, t: MOVE_LABEL[m] })))}
+      {select("move", "Can maxx", "All", MOVES.map((m) => ({ v: m, t: MOVE_LABEL[m] })))}
       <div className="rate-filter rate-filter-q">
         <label htmlFor={`${id}-q`}>Search</label>
         <input

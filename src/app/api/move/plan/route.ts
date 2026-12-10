@@ -11,7 +11,7 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     return Response.json({ error: 'The request body is not JSON.' }, { status: 400 });
   }
-  if (!body || typeof body !== 'object') return Response.json(failedPlan('The move request is empty.'));
+  if (!body || typeof body !== 'object') return Response.json(failedPlan('The maxx request is empty.'));
   const plan = await buildPlan(body as MoveRequest);
   return Response.json(plan, { headers: { 'cache-control': 'no-store' } });
 }

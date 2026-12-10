@@ -77,7 +77,7 @@ export const LAB_STATES: LabState[] = [
   { id: "landed", label: "Landed 1 of 2", ...full, move: { phase: { k: "sending", plan: MOCK_PLAN_TWO, i: 0, landed: 1, sigs: [MOCK_SIGNATURE] }, ctx: ctx(false, true) } },
   { id: "done", label: "Done", ...full, move: { phase: { k: "done", plan: MOCK_PLAN_TWO, sigs: [MOCK_SIGNATURE, sig2] }, ctx: ctx(false, true) } },
   { id: "partial", label: "Second part failed", ...full, move: { phase: { k: "partial", plan: MOCK_PLAN_TWO, sigs: [MOCK_SIGNATURE], error: "Blockhash expired." }, ctx: ctx(false, true) } },
-  { id: "failed", label: "Move failed", ...full, move: { phase: { k: "failed", plan: MOCK_PLAN_ONE, sigs: [], error: "The move did not land. Solana did not accept it. Nothing moved." }, ctx: ctx(false, false) } },
+  { id: "failed", label: "Maxx failed", ...full, move: { phase: { k: "failed", plan: MOCK_PLAN_ONE, sigs: [], error: "The maxx did not land. Solana did not accept it. Nothing moved." }, ctx: ctx(false, false) } },
   { id: "rejected", label: "Rejected in wallet", ...full, move: { phase: { k: "rejected", plan: MOCK_PLAN_ONE }, ctx: ctx(false, false) } },
   { id: "restake-holdings", label: "Restake: staked JitoSOL", ...reFull },
   { id: "restake-planning", label: "Restake: planning", ...reFull, move: { phase: { k: "planning" }, ctx: restake } },

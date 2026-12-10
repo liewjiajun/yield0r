@@ -116,7 +116,7 @@ describe('buildPlan', () => {
   it('says plainly when the source is empty or too small', async () => {
     routes['earn/positions'] = () => json([]);
     const p = await buildPlan(req({ from: leg('jupiter-lend', 'USDC'), to: leg('wallet', 'USDC'), amount: 'max' }), fakeConn());
-    expect(p).toMatchObject({ ok: false, error: 'There is no USDC in Jupiter Lend to move.' });
+    expect(p).toMatchObject({ ok: false, error: 'There is no USDC in Jupiter Lend to maxx.' });
     const big = await buildPlan(req({ amount: '1000' }), fakeConn());
     expect(big.error).toBe('There is only 50 USDC in your wallet.');
   });
@@ -125,13 +125,13 @@ describe('buildPlan', () => {
     routes['kamino-market/'] = () => json([]);
     const k = { market: registry.kaminoMainMarket, reserve: wallet };
     const p = await buildPlan(req({ from: leg('kamino-lend', 'USDC', k), to: leg('wallet', 'USDC'), amount: '1' }), fakeConn());
-    expect(p).toMatchObject({ ok: false, error: 'There is no USDC in Kamino Lend to move.' });
+    expect(p).toMatchObject({ ok: false, error: 'There is no USDC in Kamino Lend to maxx.' });
   });
 
   it('turns Kamino KLEND_OBLIGATION_NOT_FOUND on a found deposit into a plain sentence', async () => {
     const k = { market: registry.kaminoMainMarket, reserve: wallet };
     const p = await buildPlan(req({ from: leg('kamino-lend', 'USDC', k), to: leg('wallet', 'USDC'), amount: '1' }), fakeConn());
-    expect(p).toMatchObject({ ok: false, error: 'Your Kamino deposit is held in an account that Kamino\'s transaction service cannot reach. Move it in the Kamino app.' });
+    expect(p).toMatchObject({ ok: false, error: 'Your Kamino deposit is held in an account that Kamino\'s transaction service cannot reach. Take it out in the Kamino app.' });
   });
 
   it('refuses a move when an API slips in a second signer, and returns no transaction', async () => {
@@ -139,7 +139,7 @@ describe('buildPlan', () => {
     routes['earn/deposit-instructions'] = () => json(asWallet(jupDeposit, other));
     const p = await buildPlan(req(), fakeConn());
     expect(p.ok).toBe(false);
-    expect(p.error).toMatch(/refused this move for safety: An instruction asks for a second signer/);
+    expect(p.error).toMatch(/refused this maxx for safety: An instruction asks for a second signer/);
     expect(p.transactions).toEqual([]);
     expect(simulated).toHaveLength(0);
   });

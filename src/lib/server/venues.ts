@@ -7,8 +7,8 @@ import { GT_ATTRIBUTION, peekTokenInfo, peekTokenPools } from './geckoterminal';
 import { fetchJupVaults, JUP_LEND_URL, type JupVault, type JupVaults } from './jupiterLend';
 import { JUP_PRICE_ATTRIBUTION } from './jupiterPrice';
 import { fetchKaminoMarketName, fetchKaminoReserves, KAMINO_MAIN, kaminoUrl, listedReserves, type KaminoReserve, type KaminoReserves } from './kamino';
-import { fetchLlama, LLAMA_ATTRIBUTION, llamaJupiter, llamaKamino, llamaPoolUrl, llamaStaking, projectName, watchRows, type LlamaData, type LlamaRow } from './llama';
-import { getChart, MEASURED_SOURCE, peekChart, peekStake, r2Floor, SOL_CG_ID, type StakeResult } from './lst';
+import { fetchLlama, LLAMA_ATTRIBUTION, llamaJupiter, llamaKamino, llamaPoolUrl, llamaStaking, llamaStakingRate, LLAMA_STAKING_SOURCE, projectName, watchRows, type LlamaData, type LlamaRow } from './llama';
+import { getChart, MAX_SANE_APY, MEASURED_SOURCE, MIN_SANE_APY, peekChart, peekStake, r2Floor, SOL_CG_ID, type StakeResult } from './lst';
 import { REGISTRY, regToken, tokenInfo, WSOL, type RegToken } from './prices';
 import { coinFlags, exitUsdOf, lstDipFlag, missingFlag, notChecked, rateAboveMeanFlag, rewardShareFlag, smallPoolFlag, stakingActionable } from './risk';
 
@@ -128,27 +128,35 @@ export function kaminoVenue(r: KaminoReserve, llama: LlamaRow | undefined): Venu
 }
 
 /**
- * A staking coin: deposit SOL, hold the coin. The rate is our own measurement. Until it is in, or
- * when it is not trusted, the venue is marked `rateUnknown` (its `rate.apy` is a placeholder 0 that
- * is never shown, ranked or suggested), and a flag says why. A coin that came in only through
- * CoinGecko's category is compare only until its counted pool depth is known and at least $1M.
+ * A staking coin: deposit SOL, hold the coin. The rate is our own measurement when it is trusted.
+ * Otherwise DefiLlama's 30 day average for the coin's own staking row is shown (owner's decision,
+ * 10 Dec 2026), when it passes `llamaStakingRate`. With neither, the venue is marked `rateUnknown`
+ * (its `rate.apy` is a placeholder 0 that is never shown, ranked or suggested), and a flag says why.
+ * A coin that came in only through CoinGecko's category is compare only until its counted pool depth
+ * is known and at least $1M.
  */
-export function stakingVenue(t: RegToken, llama: LlamaRow | undefined, website: string | null): Venue {
+export function stakingVenue(t: RegToken, llama: LlamaRow | undefined, website: string | null, llamaAt: string | null): Venue {
   const m = peekStake(t.coingeckoId!);
   const missing: string[] = [];
   const measured = m ? measuredRate(m) : null;
   const usable = measured !== null && m!.trusted;
+  const mean = usable || llamaAt === null ? null : llamaStakingRate(llama, MIN_SANE_APY, MAX_SANE_APY);
   const rate: Rate = usable
     ? { ...measured, apy30dMean: null }
-    : { apy: 0, baseApy: 0, rewardApy: 0, apy30dMean: null, method: 'measured', source: MEASURED_SOURCE, at: m?.at ?? new Date().toISOString() };
+    : mean !== null
+      ? { apy: mean, baseApy: mean, rewardApy: 0, apy30dMean: mean, method: 'protocol', source: LLAMA_STAKING_SOURCE, at: llamaAt! }
+      : { apy: 0, baseApy: 0, rewardApy: 0, apy30dMean: null, method: 'measured', source: MEASURED_SOURCE, at: m?.at ?? new Date().toISOString() };
   const risk = [...stakeFlags(t.symbol, m), ...coinFlags(t, missing)];
+  if (mean !== null) {
+    risk.push(notChecked(`The staking rate shown for ${t.symbol} is DefiLlama's 30 day average, ${mean.toFixed(2)}%, because CoinGecko's price history could not give one.`, 'DefiLlama', mean));
+  }
   const issuer = t.name.replace(/\s*staked sol\b.*$/i, '').trim() || t.symbol;
   return {
     id: `lst:${t.mint}`, protocol: 'lst', protocolName: issuer,
     name: `${t.symbol} staking`, deposit: tokenInfo(SOL), receipt: tokenInfo(t), family: 'SOL',
     rate, measured, apyChange1d: null, tvlUsd: m?.marketCapUsd ?? llama?.tvlUsd ?? null,
     actionable: stakingActionable(t, exitUsdOf(t.mint)), url: website ?? `https://www.coingecko.com/en/coins/${t.coingeckoId}`, risk: finish(risk, missing),
-    ...(usable ? {} : { rateUnknown: true }),
+    ...(usable || mean !== null ? {} : { rateUnknown: true }),
   };
 }
 
@@ -224,19 +232,23 @@ export async function buildYields(budgetMs = YIELDS_BUDGET_MS): Promise<YieldsRe
     const v = kaminoVenue(r, l);
     if (v) venues.push(v);
   }
-  let pending = 0, empty = 0, noisy = 0;
+  let pending = 0, empty = 0, noisy = 0, fromLlama = 0;
   for (const t of STAKING_COINS) {
     const l = llamaStaking(rows, t.symbol, WSOL);
     if (l) listedPools.add(l.pool);
+    const v = stakingVenue(t, l, peekTokenInfo(t.mint)?.website ?? null, llama?.at ?? null);
+    venues.push(v);
     const m = peekStake(t.coingeckoId!);
-    if (!m) pending++;
+    if (v.rate.source === LLAMA_STAKING_SOURCE) fromLlama++;
+    else if (!m) pending++;
     else if (!m.growth || m.staleDays !== null) empty++;
     else if (!m.trusted) noisy++;
-    venues.push(stakingVenue(t, l, peekTokenInfo(t.mint)?.website ?? null));
   }
-  if (pending > 0) warnings.push(`${pending} of ${STAKING_COINS.length} staking rates are still being measured from CoinGecko price history and will appear on a later refresh.`);
-  if (empty > 0) warnings.push(`CoinGecko has no recent price history for ${empty} of ${STAKING_COINS.length} staking coins, so their rates cannot be measured and they are shown as not measured.`);
-  if (noisy > 0) warnings.push(`${noisy} of ${STAKING_COINS.length} staking rates were measured, but the result was too noisy to trust, so they are shown as not measured.`);
+  const of = `of ${STAKING_COINS.length} staking`;
+  if (fromLlama > 0) warnings.push(`${fromLlama} ${of} rates come from DefiLlama because CoinGecko's price history could not give one.`);
+  if (pending > 0) warnings.push(`${pending} ${of} rates are still being measured from CoinGecko price history and will appear on a later refresh.`);
+  if (empty > 0) warnings.push(`CoinGecko has no recent price history for ${empty} ${of} coins, and DefiLlama has no usable rate for them, so they are shown as not measured.`);
+  if (noisy > 0) warnings.push(`${noisy} ${of} rates were measured, but the result was too noisy to trust and DefiLlama has no usable rate for them, so they are shown as not measured.`);
   if (llama) {
     for (const r of watchRows(rows, (m) => regToken(m) !== undefined, listedPools)) {
       const v = watchVenue(r, llama.at);

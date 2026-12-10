@@ -126,6 +126,11 @@ export function peek<T>(key: string, ttlMs: number, fn: () => Promise<T>, opts: 
   return e.has ? (e.value as T) : undefined;
 }
 
+/** The refresh running now for `key`, if any, so a hosted function can stay open until it ends. */
+export function inflight(key: string): Promise<unknown> | undefined {
+  return store.get(key)?.inflight;
+}
+
 /** The last stored value, however old, without fetching. */
 export function lastValue<T>(key: string): T | undefined {
   const e = store.get(key);

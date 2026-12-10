@@ -25,7 +25,7 @@ const dialog = (id: string) => {
 describe('the plan screen for the new moves', () => {
   it('into a pool: title, the two coins going in, the hold line, no payback, Back', () => {
     const t = dialog('pool-plan');
-    expect(moveTitle(lab('pool-plan').move!.ctx)).toBe('Move USDC to the SOL/USDC pool on Raydium');
+    expect(moveTitle(lab('pool-plan').move!.ctx)).toBe('Maxx USDC to the SOL/USDC pool on Raydium');
     expect(t).toContain('You put in 1,735 USDC');
     expect(t).toContain('You get about 14.3244 SOL and 863.1625 USDC in the pool');
     expect(t).toContain('You will hold a share of the SOL/USDC pool on Raydium, half of each to start.');
@@ -33,7 +33,7 @@ describe('the plan screen for the new moves', () => {
     expect(t).toContain('Back');
   });
   it('out of a pool share: its own title and no payback', () => {
-    expect(moveTitle(lab('pool-exit-plan').move!.ctx)).toBe('Move your SOL/USDC pool share to USDC on Jupiter Lend');
+    expect(moveTitle(lab('pool-exit-plan').move!.ctx)).toBe('Maxx your SOL/USDC pool share to USDC on Jupiter Lend');
     expect(dialog('pool-exit-plan')).toContain('You will hold USDC instead of your SOL/USDC pool share. Its value follows the US dollar.');
   });
   it('take both coins out: at least both coins', () => {
@@ -41,7 +41,7 @@ describe('the plan screen for the new moves', () => {
     expect(dialog('pool-both-plan')).toContain('You get about at least 15.8389 SOL and 954.4444 USDC');
   });
   it('to another kind of coin', () => {
-    expect(moveTitle(lab('cross-plan').move!.ctx)).toBe('Move USDC to JitoSOL staking');
+    expect(moveTitle(lab('cross-plan').move!.ctx)).toBe('Maxx USDC to JitoSOL staking');
     expect(dialog('cross-plan')).toContain('You will hold JitoSOL instead of USDC. Its value moves with the SOL price.');
     expect(dialog('cross-plan')).not.toContain('more a year');
     expect(dialog('pool-plan')).not.toContain('more a year');
@@ -70,7 +70,7 @@ describe('three transactions and their outcomes', () => {
   });
   it('the 90 second wait never says Nothing moved, for the first or a later transaction', () => {
     const first = dialog('wait-timeout');
-    expect(first).toContain('yield0r stopped waiting after 90 seconds. The move may still land. Check Solscan and your balance before you try again. See it on Solscan');
+    expect(first).toContain('yield0r stopped waiting after 90 seconds. The maxx may still land. Check Solscan and your balance before you try again. See it on Solscan');
     expect(first).not.toContain('Nothing moved');
     const later = dialog('wait-timeout-later');
     expect(later).toContain('Part 2 of 3 landed and the next did not. Your money is in your wallet as SOL and USDC. Nothing is lost. See part 2 on Solscan yield0r stopped waiting after 90 seconds.');
@@ -124,10 +124,10 @@ describe('wallet and Where to?', () => {
     address: pf.address, mode: 'wallet', load: { state: 'ok', data: pf }, venues: MOCK_VENUES, picker: null,
     onMove: () => undefined, onChoose: () => undefined, onForget: () => undefined, onRetry: () => undefined, busy: false,
   })));
-  it('each holding gets one Move it and one small Other places button', () => {
+  it('each holding gets one Maxx it and one small Other places button', () => {
     const t = win();
     expect(t.match(/Other places/g)?.length).toBe(3);
-    expect(t.match(/Move it/g)?.length).toBe(3);
+    expect(t.match(/Maxx it/g)?.length).toBe(3);
     expect(t).not.toMatch(/Move somewhere else|more places?$|Show \d+ more/m);
   });
   it('a pool share reads on one line', () => {
@@ -135,16 +135,16 @@ describe('wallet and Where to?', () => {
     const none = { ...MOCK_PORTFOLIO_LP, holdings: MOCK_PORTFOLIO_LP.holdings.map((h) => (h.lp ? { ...h, usd: null } : h)) };
     expect(win(none)).toContain('SOL/USDC pool share on Raydium · Not measured ·');
   });
-  it('Where to? shows chips, a count, eight lines and the Higher risk line', () => {
+  it('Where to? shows chips, a count and short lines, with no risk word and no line about places left out', () => {
     const h = MOCK_PORTFOLIO.holdings[2];
     const t = text(renderToStaticMarkup(createElement(WhereTo, { holding: h, venues: MOCK_VENUES, pools: MOCK_POOLS, onPick: () => undefined, onClose: () => undefined, inline: true })));
-    expect(t).toContain('Where to? Move your USDC (4.18%)');
+    expect(t).toContain('Where to? Maxx your USDC (4.18%)');
     expect(t).toContain('All Lending Liquid staking Liquidity pool');
     expect(t).toContain('6 of 6 places');
     // Short rows: the category word left the row; the tag sits under the name, the rate at the right.
     expect(t).toContain('SOL/USDC pool on Raydium becomes SOL and USDC 24.46% fee yield Pick');
-    expect(t).toContain('Same kind of coin USDC on Jupiter Lend Caution 6.12% Pick');
+    expect(t).toContain('Same kind of coin USDC on Jupiter Lend 6.12% Pick');
     expect(t.indexOf('Same kind of coin')).toBeLessThan(t.indexOf('Changes what you hold'));
-    expect(t).toContain('1 place with a Higher risk flag is left out.');
+    expect(t).not.toMatch(/Higher risk|Caution|left out/);
   });
 });

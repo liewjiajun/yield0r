@@ -20,7 +20,7 @@
 }
 
 /* Disclosure: a 44px summary line in the pixel face, link coloured, with a plus or minus box in front.
-   Used wherever detail is folded away: notes, how to read, more filters, risk details. */
+   Used wherever detail is folded away: how to read, more filters. */
 .fold ul {
   display: grid;
   gap: 4px;
@@ -66,12 +66,6 @@
 
 details[open] > summary .fold-label::before {
   content: "-";
-}
-
-.notes {
-  margin-top: 16px;
-  font-size: 16px;
-  line-height: 24px;
 }
 
 /* Skeleton: grey blocks shaped like the rows they stand in for, while data loads */

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Tip } from "@/components/ui/Tip";
 import { ago, shortAddress } from "@/lib/client/format";
 import { TIP } from "@/lib/client/tips";
-import { isSmallNote, otherCoins, smallNote, walletStatus, walletSummary } from "./view";
+import { isSmallNote, isSourceNote, otherCoins, smallNote, walletStatus, walletSummary } from "./view";
 import type { Load } from "@/lib/client/load";
 import { Holdings } from "./Holdings";
 
@@ -115,7 +115,7 @@ function WalletBody(p: Props & { load: Load<Portfolio> }) {
   }
   const pf = load.data;
   const shared = new Set(p.shared ?? []);
-  const own = pf.warnings.filter((w) => !shared.has(w) && !isSmallNote(w));
+  const own = pf.warnings.filter((w) => !shared.has(w) && !isSmallNote(w) && !isSourceNote(w));
   const other = otherCoins(pf);
   if (pf.holdings.length === 0) {
     return (

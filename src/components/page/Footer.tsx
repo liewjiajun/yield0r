@@ -4,7 +4,7 @@ import { CG_API_CREDIT } from "./Credit";
 
 export const LEGAL = "yield0r is not responsible for any losses. Nothing here is financial advice. Use yield0r at your own risk.";
 export const MAKER_URL = "https://x.com/jjonlydown";
-const CUSTODY = "yield0r never holds your money and never sees your keys. Your wallet signs every move.";
+const CUSTODY = "yield0r never holds your money and never sees your keys. Your wallet signs every maxx.";
 
 /**
  * The CoinGecko credit first, always, then every other source the loaded data names. CoinGecko's

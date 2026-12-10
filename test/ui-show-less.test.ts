@@ -71,9 +71,10 @@ describe('wallet window', () => {
     expect(t).toContain('1,735 USDC in Kamino Lend · $1,735 · earns 4.18%');
     expect(t).not.toMatch(/at CoinGecko prices|Earns nothing where it sits/);
   });
-  it('puts each suggestion on one line with a swap tag and no inline risk sentence', () => {
-    expect(t).toContain('Jupiter Lend pays 6.12%, about $77 more a year Caution Move it');
-    expect(t).toContain('JitoSOL staking pays 7.21%, about $132 more a year swaps to JitoSOL Move it');
+  it('puts each suggestion on one line with a swap tag and no risk word or sentence', () => {
+    expect(t).toContain('Jupiter Lend pays 6.12%, about $77 more a year Maxx it');
+    expect(t).toContain('JitoSOL staking pays 7.21%, about $132 more a year swaps to JitoSOL Maxx it');
+    expect(t).not.toMatch(/Caution|Higher risk/);
     expect(t).not.toMatch(/Same coin, no swap|more risk note|all listed in the plan|Rewards are 28%/);
   });
   it('says the summary and the other coins in one short line each', () => {
@@ -87,17 +88,19 @@ describe('wallet window', () => {
       address: MOCK_PORTFOLIO.address, mode: 'wallet', load: { state: 'ok', data: MOCK_PORTFOLIO }, venues: MOCK_VENUES, picker: null,
       onMove: () => undefined, onChoose: () => undefined, onForget: () => undefined, onRetry: () => undefined, busy: false,
     }));
-    expect(html.match(/>Move it</g)?.length).toBe(3);
+    expect(html.match(/>Maxx it</g)?.length).toBe(3);
     expect(text(html).match(/Other places/g)?.length).toBe(3);
     expect(text(html)).not.toMatch(/Show \d+ more/);
   });
   it('says the rate gap, not about $0, and puts the tiny holdings note in the status line', () => {
     const small = { ...MOCK_PORTFOLIO, suggestions: MOCK_PORTFOLIO.suggestions.map((x) => ({ ...x, extraPerYearUsd: 0.3 })), warnings: ['1 holding worth under $1 is not shown.', 'A real warning.'] };
     const t = text(render(small));
-    expect(t).toContain('Jupiter Lend pays 6.12%, 6.12% more Caution Move it');
+    expect(t).toContain('Jupiter Lend pays 6.12%, 6.12% more Maxx it');
     expect(t).not.toContain('$0 more');
     expect(t).toContain('Worth $4,812 in coins yield0r tracks. 1 holding worth under $1 is not shown.');
     expect(t).toContain('Notes on this wallet: A real warning.');
+    const src = text(render({ ...MOCK_PORTFOLIO, warnings: ['Kamino did not return this wallet\'s deposits (timeout), so Kamino Lend positions are missing.', 'SOL price is missing from CoinGecko, so its value is not counted.'] }));
+    expect(src).not.toContain('Notes on this wallet');
     expect(t.match(/worth under \$1/g)?.length).toBe(1);
     expect(t).not.toContain('The notes on the data sources are under All rates.');
   });
@@ -113,7 +116,11 @@ describe('header counter and footer', () => {
     const y: YieldsResponse = { at: AT, venues: [venue('a', 6.12, { name: 'USDGO on Jupiter Lend' })], warnings: [], attribution: [] };
     const b = bestRate({ state: 'ok', data: y });
     expect(b.note).toBe('USDGO on Jupiter Lend');
-    expect(b.tip).toContain('leaving out places with a higher risk flag');
+    expect(b.tip).not.toMatch(/risk/i);
+    // The rule stays without its words: a place with a danger flag is never the headline rate.
+    const danger = { code: 'x', level: 'danger' as const, text: 'Small.', value: null, source: 'Sample' };
+    const y2: YieldsResponse = { ...y, venues: [...y.venues, venue('b', 30, { name: 'Risky', risk: [danger] })] };
+    expect(bestRate({ state: 'ok', data: y2 }).note).toBe('USDGO on Jupiter Lend');
   });
   it('keeps every credit link on one dotted line', () => {
     const html = renderToStaticMarkup(createElement(Footer, { credits: [{ label: 'Yield data by DefiLlama', url: 'https://defillama.com/yields' }] }));

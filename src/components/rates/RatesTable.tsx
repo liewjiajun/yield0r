@@ -3,8 +3,6 @@
 import type { ReactNode } from "react";
 import type { Venue } from "@/lib/types";
 import { Sprite } from "@/components/ui/Sprite";
-import { RiskList } from "@/components/ui/RiskBadge";
-import { RiskWord } from "@/components/ui/RiskWord";
 import { Tip, TipMark } from "@/components/ui/Tip";
 import { Shell, SizeCell } from "./RateShell";
 import { LogoName, TokenLogo } from "@/components/ui/Logo";
@@ -21,14 +19,18 @@ import type { Destination } from "@/lib/client/move";
 import "@/components/app/ux.css";
 
 export const STAKING_NOTE = "Staking rewards measured from 60 days of CoinGecko prices.";
+export const STAKING_NOTE_LLAMA = "Staking rate from DefiLlama, 30 day average.";
+
+/** Where a staking row's rate came from, in one line: CoinGecko prices, or the DefiLlama fallback. Null for any other source. */
+export function stakingNote(source: string): string | null {
+  if (source.startsWith("CoinGecko")) return STAKING_NOTE;
+  if (source === "DefiLlama, 30 day average") return STAKING_NOTE_LLAMA;
+  return null;
+}
 
 function VenueRows({ r, v, onMoveHere }: { r: RateRow; v: Venue; onMoveHere?: (to: Destination) => void }) {
   const unknown = v.rateUnknown === true;
-  const name = (
-    <a href={v.url} target="_blank" rel="noopener noreferrer">
-      <LogoName logo={<TokenLogo token={venueCoin(v)} size={24} />} text={v.name} />
-    </a>
-  );
+  const name = <LogoName logo={<TokenLogo token={venueCoin(v)} size={24} />} text={v.name} />;
   const fresh = isNew(v) ? <Sprite name="new" scale={2} label={`New: the rate rose ${points(v.apyChange1d ?? 0)} in the last day`} /> : null;
   const more = (
     <>
@@ -44,13 +46,7 @@ function VenueRows({ r, v, onMoveHere }: { r: RateRow; v: Venue; onMoveHere?: (t
           </>
         )}
       </p>
-      {v.protocol === "lst" ? <p>{STAKING_NOTE}</p> : null}
-      <RiskList flags={v.risk} />
-      {onMoveHere && v.actionable && v.protocol !== "watch" ? (
-        <p>
-          <MoveHere to={{ kind: "venue", venue: v }} onMoveHere={onMoveHere} />
-        </p>
-      ) : null}
+      {v.protocol === "lst" && stakingNote(v.rate.source) ? <p>{stakingNote(v.rate.source)}</p> : null}
     </>
   );
   return (
@@ -59,7 +55,7 @@ function VenueRows({ r, v, onMoveHere }: { r: RateRow; v: Venue; onMoveHere?: (t
       where={<>{name}{fresh}</>}
       rate={<RateCell rate={v.rate} unknown={unknown} />}
       size={<SizeCell n={v.tvlUsd} />}
-      word={<RiskWord flags={v.risk} className="row-risk" />}
+      act={onMoveHere && v.actionable && v.protocol !== "watch" ? <MoveHere to={{ kind: "venue", venue: v }} onMoveHere={onMoveHere} /> : null}
       more={more}
     />
   );

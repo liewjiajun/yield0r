@@ -15,7 +15,7 @@ export const MAX_TX_BASE64 = 2000;
 
 function plainSendError(msg: string): string {
   if (/blockhash not found|block height exceeded/i.test(msg)) return 'The transaction expired before it was sent. Make a new plan and sign again.';
-  if (/insufficient funds|insufficient lamports/i.test(msg)) return 'The wallet does not have enough to cover this move and its fees.';
+  if (/insufficient funds|insufficient lamports/i.test(msg)) return 'The wallet does not have enough to cover this maxx and its fees.';
   if (/slippage|0x1771/i.test(msg)) return 'The price moved more than the slippage allows. Nothing moved. Make a new plan.';
   if (/signature verification|missing signature/i.test(msg)) return 'The transaction is not signed by the wallet.';
   return `Solana refused the transaction in its test run: ${msg.slice(0, 160)}`;
@@ -41,7 +41,7 @@ export async function sendSigned(body: SendRequest | null, conn: Connection): Pr
     const keys = tx.message.staticAccountKeys;
     const isMove = tx.message.compiledInstructions.some((ix) => MOVE_PROGRAMS.has(keys[ix.programIdIndex]?.toBase58() ?? ''));
     if (tx.message.header.numRequiredSignatures !== 1 || !isMove) {
-      return { ok: false, error: 'That transaction is not a yield0r move, so it was not sent.' };
+      return { ok: false, error: 'That transaction is not a yield0r maxx, so it was not sent.' };
     }
   } catch {
     return { ok: false, error: 'That is not a Solana transaction.' };

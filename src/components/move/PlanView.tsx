@@ -1,10 +1,8 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import type { MoveLeg, MovePlan, MoveRequest, MoveStep, RiskFlag } from "@/lib/types";
+import type { MoveLeg, MovePlan, MoveRequest, MoveStep } from "@/lib/types";
 import { Sprite } from "@/components/ui/Sprite";
-import { RiskBadge, RiskList } from "@/components/ui/RiskBadge";
-import { RiskWord } from "@/components/ui/RiskWord";
 import { Tip } from "@/components/ui/Tip";
 import { TIP } from "@/lib/client/tips";
 import { Button } from "@/components/ui/Button";
@@ -29,8 +27,6 @@ function legLogo(leg: MoveLeg | undefined, symbol: string): ReactNode {
 
 interface Props {
   plan: MovePlan;
-  /** The destination's risk flags. A pool or the wallet has none of its own. */
-  venue?: { risk: RiskFlag[] };
   /** The two sides of the request, for the coin logos next to the amounts. */
   legs?: { from: MoveLeg; to: MoveLeg } & Partial<Pick<MoveRequest, "exitBoth">>;
   /** Lines that stay visible under the three facts: what you will hold, a large price move. */
@@ -39,16 +35,14 @@ interface Props {
 
 /**
  * The plan in three lines: what goes in, what comes out, what it costs. Everything else (minimum,
- * price impact, fees, deposit, risks, payback) sits behind one Details button.
+ * price impact, fees, deposit, payback) sits behind one Details button.
  */
-export function PlanView({ plan, venue, legs, more, always = [] }: Props & { more?: ReactNode }) {
+export function PlanView({ plan, legs, more, always = [] }: Props & { more?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const bodyId = useId();
   const two = plan.transactions.length > 1;
   const loss = plan.costs.swapLossUsd;
   const rentUnsure = plan.warnings.some((w) => w.startsWith("Rent for new accounts could not be measured"));
-  const risk = venue?.risk ?? [];
-  const danger = risk.filter((f) => f.level === "danger");
   const about = getAbout(plan, legs);
   const left = leftoverLine(plan);
   return (
@@ -66,15 +60,13 @@ export function PlanView({ plan, venue, legs, more, always = [] }: Props & { mor
       </dl>
       {always.map((line) => (
         <p key={line} className="plan-hold">
-          <RiskBadge level="caution" /> <span>{line}</span>
+          {line}
         </p>
       ))}
-      {danger.length > 0 ? <RiskList flags={danger} /> : null}
       <p className="plan-more">
         <Button small onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={bodyId}>
           {open ? "Hide details" : "Details"}
         </Button>
-        <RiskWord flags={risk} className="plan-risk" />
       </p>
       {open ? (
       <div id={bodyId} className="plan-details">
@@ -110,7 +102,6 @@ export function PlanView({ plan, venue, legs, more, always = [] }: Props & { mor
           </p>
         ))}
         {left ? <p className="plan-note">{left}</p> : null}
-        {risk.length > danger.length ? <RiskList flags={risk.filter((f) => f.level !== "danger")} /> : null}
         {more}
       </div>
       ) : null}

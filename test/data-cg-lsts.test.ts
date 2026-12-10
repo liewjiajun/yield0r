@@ -107,9 +107,14 @@ describe('a measured row replaces the DefiLlama compare only row', () => {
   it('a category coin with thin pools is listed, not measured yet, and compare only', () => {
     const t = bySym('PSOL');
     prime(`gt:pools:${t.mint}`, [], 1e9);
-    const v = stakingVenue(t, llamaStaking(rows, t.symbol, WSOL), null);
+    const v = stakingVenue(t, llamaStaking(rows, t.symbol, WSOL), null, null);
     expect(v.id).toBe(`lst:${t.mint}`);
     expect(v.rateUnknown).toBe(true);
     expect(v.actionable).toBe(false);
+    // With DefiLlama's 30 day average shown instead, the $1M depth rule still keeps it compare only.
+    const shown = stakingVenue(t, llamaStaking(rows, t.symbol, WSOL), null, '2026-12-08T00:00:00.000Z');
+    expect(shown.rateUnknown).toBeUndefined();
+    expect(shown.rate.source).toBe('DefiLlama, 30 day average');
+    expect(shown.actionable).toBe(false);
   });
 });

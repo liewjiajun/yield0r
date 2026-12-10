@@ -32,14 +32,14 @@ const titleHeld = (h: Holding) => (h.lp ? `your ${h.lp.a.symbol}/${h.lp.b.symbol
 const titlePlace = (h: Holding, d: Destination) => (d.kind === "venue" && h.lp ? d.venue.name : destName(h, d));
 
 /**
- * The dialog title, the same for every way into a move: "Move USDC to vSOL staking". No rates (the strip under
+ * The dialog title, the same for every way into a move: "Maxx USDC to vSOL staking". No rates (the strip under
  * it has them) and no practice words (one line under it says that).
  */
 export function moveTitle(ctx: MoveContext, sample = false): string {
   const end = sample ? " (sample)" : "";
   const h = ctx.holding;
   if (ctx.to.kind === "both" && h.lp) return `Take both coins out of the ${h.lp.a.symbol}/${h.lp.b.symbol} pool${end}`;
-  return `Move ${titleHeld(h)} to ${titlePlace(h, ctx.to)}${end}`;
+  return `Maxx ${titleHeld(h)} to ${titlePlace(h, ctx.to)}${end}`;
 }
 
 /**
@@ -105,4 +105,4 @@ export function partialHead(plan: MovePlan, landed: number): string | null {
   return `Part ${landed} of ${plan.transactions.length} landed and the next did not. Your money is ${where.replace(/\.$/, "")}. Nothing is lost.`;
 }
 
-export const STOPPED_WAITING = "yield0r stopped waiting after 90 seconds. The move may still land. Check Solscan and your balance before you try again.";
+export const STOPPED_WAITING = "yield0r stopped waiting after 90 seconds. The maxx may still land. Check Solscan and your balance before you try again.";

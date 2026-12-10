@@ -1,8 +1,8 @@
 // The "Where to?" list for one holding, and the one line that says when a move changes what you hold.
 // Pure functions: no fetching, no guessing. A rate that is not known stays null and sorts last.
-import type { Family, Holding, RiskFlag, Venue } from "@/lib/types";
+import type { Family, Holding, Venue } from "@/lib/types";
 import type { LpPool } from "@/lib/lp-types";
-import { categoryOf, lpFeeYield } from "@/components/rates/view";
+import { categoryOf, hasDanger, lpFeeYield } from "@/components/rates/view";
 import { venueRow, type Category } from "@/components/rates/rows";
 import type { Destination } from "./move";
 
@@ -17,7 +17,6 @@ export interface Place {
   rate: number | null;
   /** Which word explains the rate: a venue's rate, a pool's fee yield, or none (taking both coins out). */
   rateKind: "rate" | "fee" | "none";
-  risk: RiskFlag[];
   /** "swaps to JitoSOL" or "becomes SOL and USDC", only when the coin you end with is not the coin you hold. */
   tag: string | null;
   /** Mints for the logos: one coin, or the two coins of a pool. */
@@ -26,12 +25,9 @@ export interface Place {
 
 export interface Places {
   places: Place[];
-  /** Venues left out because they carry a Higher risk flag. */
-  dangerOut: number;
 }
 
 const finite = (n: number | null | undefined): n is number => typeof n === "number" && Number.isFinite(n);
-const isDanger = (flags: RiskFlag[]) => flags.some((f) => f.level === "danger");
 
 /** The coin you hold once the money is in the venue: the staking coin for staking, else the deposit coin. */
 export const venueCoin = (v: Venue) => (v.protocol === "lst" && v.receipt ? v.receipt : v.deposit);
@@ -55,7 +51,6 @@ function venuePlace(h: Holding, v: Venue): Place {
     cat: cat === "staking" ? "staking" : "lending",
     rate: v.rateUnknown === true || !finite(v.rate.apy) ? null : v.rate.apy,
     rateKind: "rate",
-    risk: v.risk,
     tag: coin.mint === h.token.mint ? null : `swaps to ${coin.symbol}`,
     logos: [{ mint: coin.mint, symbol: coin.symbol }],
   };
@@ -69,7 +64,6 @@ function poolPlace(p: LpPool): Place {
     cat: "lp",
     rate: lpFeeYield(p)?.pct ?? null,
     rateKind: "fee",
-    risk: [],
     tag: `becomes ${p.tokenA.symbol} and ${p.tokenB.symbol}`,
     logos: [p.tokenA, p.tokenB],
   };
@@ -84,19 +78,15 @@ function byRate(a: Place, b: Place): number {
 
 /**
  * Every place this holding can go, highest rate first, unknown rates last. Venues must be actionable, not
- * compare only, free of a Higher risk flag and not where the holding already is. Pools must carry `move`.
+ * compare only, free of a danger flag and not where the holding already is. Pools must carry `move`.
  * A pool share is offered no pool at all: a move from one pool straight into another is not built, so the
  * row could only end in a refusal. It gets "Take both coins out" as its first line.
  */
 export function destinationsFor(h: Holding, venues: Venue[], pools: LpPool[]): Places {
-  let dangerOut = 0;
   const kept: Place[] = [];
   for (const v of venues) {
     if (!v.actionable || v.protocol === "watch" || sitsIn(h, v)) continue;
-    if (isDanger(v.risk)) {
-      dangerOut++;
-      continue;
-    }
+    if (hasDanger(v)) continue;
     kept.push(venuePlace(h, v));
   }
   for (const p of pools) {
@@ -112,13 +102,12 @@ export function destinationsFor(h: Holding, venues: Venue[], pools: LpPool[]): P
       cat: "wallet",
       rate: null,
       rateKind: "none",
-      risk: [],
       tag: null,
       logos: [h.lp.a, h.lp.b],
     };
     kept.unshift(both);
   }
-  return { places: kept, dangerOut };
+  return { places: kept };
 }
 
 /** Every word of the search must appear in the name, the coins, the category or the tag. */
@@ -127,12 +116,6 @@ export function placeMatches(p: Place, q: string, catLabel: string): boolean {
   if (words.length === 0) return true;
   const hay = [p.name, catLabel, p.tag ?? "", ...p.logos.map((l) => l.symbol)].join(" ").toLowerCase();
   return words.every((w) => hay.includes(w));
-}
-
-/** "1 place with a Higher risk flag is left out." or null when none are. */
-export function dangerLine(n: number): string | null {
-  if (n <= 0) return null;
-  return n === 1 ? "1 place with a Higher risk flag is left out." : `${n} places with a Higher risk flag are left out.`;
 }
 
 const FOLLOWS: Record<Family, string> = {

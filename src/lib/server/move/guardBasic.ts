@@ -37,7 +37,7 @@ export function basicUseProblem(ix: TransactionInstruction, wallet: PublicKey): 
     const tag = ix.data[0];
     if (tag === TOKEN_SYNC_NATIVE) return null;
     if (tag === TOKEN_CLOSE_ACCOUNT && key(1)?.equals(wallet) && key(2)?.equals(wallet)) return null;
-    return 'A token instruction would move or hand over coins, which a move never needs.';
+    return 'A token instruction would move or hand over coins, which a maxx never needs.';
   }
   if (pid.equals(ASSOCIATED_TOKEN_PROGRAM_ID)) {
     const tag = ix.data.length === 0 ? ATA_CREATE : ix.data[0];

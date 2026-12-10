@@ -8,7 +8,7 @@ import { pretty, toWhole } from './units';
 const WORDS = ['', 'one', 'two', 'three'];
 
 export function tooLargeText(): string {
-  return `This move is too large to fit in ${WORDS[MAX_TXS]} Solana transactions.`;
+  return `This maxx is too large to fit in ${WORDS[MAX_TXS]} Solana transactions.`;
 }
 
 /** For each transaction, the index of its last group in `built.groups`. */
@@ -39,7 +39,7 @@ export function nativeAfterFirst(built: Built, drafts: Draft[]): bigint {
 export function manyTxWarning(built: Built, drafts: Draft[]): string | null {
   if (drafts.length < 2) return null;
   const w = waitsAs(built, drafts);
-  return `This move needs ${WORDS[drafts.length]} transactions. Your wallet asks once. If the second one fails, your money waits ${w[0]}.`
+  return `This maxx needs ${WORDS[drafts.length]} transactions. Your wallet asks once. If the second one fails, your money waits ${w[0]}.`
     + (drafts.length > 2 ? ` If the third one fails, it waits ${w[1]}.` : '');
 }
 

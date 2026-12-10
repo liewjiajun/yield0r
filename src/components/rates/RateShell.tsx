@@ -21,12 +21,13 @@ interface ShellProps {
   where: ReactNode;
   rate: ReactNode;
   size: ReactNode;
-  word?: ReactNode;
+  /** "Move here" for a row yield0r can move into. Compare only rows pass nothing. */
+  act?: ReactNode;
   more: ReactNode;
 }
 
-/** One row: where, category, rate, size, the risk word and Details. Everything else is in Details. */
-export function Shell({ r, where, rate, size, word, more }: ShellProps) {
+/** One row: where, category, rate, size, "Move here" when it can be moved into, and Details. Everything else is in Details. */
+export function Shell({ r, where, rate, size, act, more }: ShellProps) {
   const [open, setOpen] = useState(false);
   const bodyId = useId();
   const cat = categoryOf(r);
@@ -43,12 +44,12 @@ export function Shell({ r, where, rate, size, word, more }: ShellProps) {
         <td className="c-size" data-short="Size">
           {size}
         </td>
-        <td className="c-risk">
+        <td className="c-act">
           <span className="row-act">
-            {word}
+            {act}
             <Button small onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={bodyId}>
-            {open ? "Hide" : "Details"}
-            <span className="sr"> for {r.kind === "lp" ? `${r.p.tokenA.symbol} / ${r.p.tokenB.symbol} on ${r.p.dex}` : r.v.name}</span>
+              {open ? "Hide" : "Details"}
+              <span className="sr"> for {r.kind === "lp" ? `${r.p.tokenA.symbol} / ${r.p.tokenB.symbol} on ${r.p.dex}` : r.v.name}</span>
             </Button>
           </span>
         </td>

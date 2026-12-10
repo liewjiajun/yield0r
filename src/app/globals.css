@@ -38,10 +38,6 @@
   --a: var(--cyan);
   --danger: var(--red);
   --focus: var(--paper);
-  --info-face: var(--deep);
-  --info-ink: var(--cyan);
-  --danger-face: var(--red);
-  --danger-ink: var(--navy);
   --stripe: var(--deep);
   --line: var(--deep);
 }
@@ -54,10 +50,6 @@
   --a: var(--link);
   --danger: var(--blood);
   --focus: var(--navy);
-  --info-face: var(--grey);
-  --info-ink: var(--link);
-  --danger-face: var(--blood);
-  --danger-ink: var(--paper);
   background-color: var(--grey);
   color: var(--ink);
 }
@@ -345,50 +337,6 @@ input {
   50% {
     visibility: hidden;
   }
-}
-
-/* Risk levels are typographic. */
-.risk {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: 2px solid;
-  border-color: var(--white) var(--shade) var(--shade) var(--white);
-  font: 400 22px/24px var(--pixel);
-}
-
-.risk-info {
-  background: var(--info-face);
-  color: var(--info-ink);
-}
-
-.risk-caution {
-  background: var(--sun);
-  color: var(--navy);
-}
-
-.risk-danger {
-  background: var(--danger-face);
-  color: var(--danger-ink);
-}
-
-.risks {
-  display: grid;
-  gap: 8px;
-}
-
-.risk-line {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-}
-
-.src {
-  color: var(--soft);
-  font-style: italic;
 }
 
 /* Odometer: one sunken cell per character, digits on a stepped reel. */
@@ -886,7 +834,7 @@ html[data-theme="light"] .theme-to-light {
   white-space: nowrap;
 }
 
-.c-risk {
+.c-act {
   width: 1%;
   text-align: right;
   white-space: nowrap;
@@ -897,18 +845,6 @@ html[data-theme="light"] .theme-to-light {
   align-items: center;
   justify-content: flex-end;
   gap: 8px 16px;
-}
-
-.row-act .row-risk {
-  font-size: 16px;
-}
-
-.c-risk .risk,
-.venue-more .risk {
-  width: 24px;
-  height: 24px;
-  font-size: 22px;
-  line-height: 20px;
 }
 
 .rates .venue-body > td {
@@ -924,10 +860,6 @@ html[data-theme="light"] .theme-to-light {
 
 .venue-more .tag {
   margin: 0;
-}
-
-.risks-none {
-  color: var(--ink);
 }
 
 /* Wallet window */
@@ -1025,11 +957,6 @@ html[data-theme="light"] .theme-to-light {
 .sugg-text .tag {
   font: 16px/24px var(--serif);
   vertical-align: 0;
-}
-
-.sugg-risk {
-  margin-left: 8px;
-  font-size: 16px;
 }
 
 .sugg-none {
@@ -1558,9 +1485,14 @@ html[data-theme="light"] .theme-to-light {
     color: var(--ink);
   }
 
-  .rates .c-risk {
+  .rates .c-act {
     margin-left: auto;
     white-space: normal;
+  }
+
+  /* Maxx here and Details wrap under each other only when the row is too narrow for both. */
+  .rates .row-act {
+    flex-wrap: wrap;
   }
 }
 

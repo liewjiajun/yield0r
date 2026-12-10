@@ -64,7 +64,7 @@ describe('venue builders', () => {
 
   it('staking venue with no history yet: marked as not measured, and a flag says it is being measured', () => {
     const t = regToken(JITO)!;
-    const v = stakingVenue(t, llamaStaking(rows, 'JitoSOL', WSOL), null);
+    const v = stakingVenue(t, llamaStaking(rows, 'JitoSOL', WSOL), null, null);
     expect(v.rateUnknown).toBe(true);
     expect(v.rate.apy).toBe(0);
     expect(v.measured).toBeNull();
@@ -83,7 +83,7 @@ describe('venue builders', () => {
     prime('cg:chart60:jito-staked-sol', { prices: jito, marketCapUsd: 9e8 }, 1e9);
     prime(`gt:pools:${JITO}`, parsePools(fx('gt-token-pools-sol.json')).map((p) => ({ ...p, baseMint: JITO })), 1e9);
     prime(`gt:info:${JITO}`, { ...parseTokenInfo(JITO, fx('gt-token-info-jitosol.json')), website: 'https://www.jito.network' }, 1e9);
-    const v = stakingVenue(regToken(JITO)!, undefined, 'https://www.jito.network');
+    const v = stakingVenue(regToken(JITO)!, undefined, 'https://www.jito.network', AT);
     expect(v.rate.method).toBe('measured');
     expect(v.rate.source).toBe('CoinGecko price history, 60 days');
     expect(v.rate.apy).toBeCloseTo(7, 1);
@@ -103,7 +103,7 @@ describe('venue builders', () => {
     const dsol = regToken(REGISTRY.tokens.find((t) => t.symbol === 'dSOL')!.mint)!;
     const { sol, jito } = chartsAt7pct();
     prime(`cg:chart60:${dsol.coingeckoId}`, { prices: jito.filter((p) => p.t <= Date.parse(AT) - 51 * 86_400_000), marketCapUsd: null }, 1e9);
-    const v = stakingVenue(dsol, undefined, null);
+    const v = stakingVenue(dsol, undefined, null, AT);
     expect(sol.length).toBe(1441);
     expect(v.rateUnknown).toBe(true);
     expect(v.measured!.apy).toBeGreaterThan(0);

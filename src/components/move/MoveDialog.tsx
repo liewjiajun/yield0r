@@ -26,7 +26,7 @@ interface Props {
 /** The one practice line: what it is, why, and how to make the move for real. */
 export function practiceLine(pasted: boolean): string {
   return pasted
-    ? "Practice run. A pasted address cannot sign. Connect the wallet to make this move."
+    ? "Practice run. A pasted address cannot sign. Connect the wallet to maxx it."
     : "Practice run. This wallet cannot sign several transactions in one approval, which yield0r needs.";
 }
 

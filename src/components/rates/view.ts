@@ -1,6 +1,5 @@
 // Pure helpers for the home page overview and the rates table. Nothing here fetches or guesses.
-import type { Family, RiskFlag, RiskLevel, Venue } from "@/lib/types";
-import { riskTip } from "@/lib/client/tips";
+import type { Family, Venue } from "@/lib/types";
 import { lpFeeYield } from "@/lib/lp-yield";
 import { type Category, type RateFilter, type RateRow, type RateSort, CATEGORY_LABEL, ALL_RATES } from "./rows";
 
@@ -10,9 +9,12 @@ export const TOP_COUNT = 5;
  * The overview at the top of the home page: the highest rates yield0r can move you to. A row whose
  * rate could not be measured, or that is compare only, is never part of it.
  */
+/** True when a place carries a danger flag. Such a place is never offered: not in Top yields, suggestions, "Where to?" or the headline rate. */
+export const hasDanger = (v: Pick<Venue, "risk">) => v.risk.some((f) => f.level === "danger");
+
 export function topYields(venues: Venue[], n = TOP_COUNT): Venue[] {
   return venues
-    .filter((v) => v.actionable && v.rateUnknown !== true && Number.isFinite(v.rate.apy) && !addsLittle(v, venues))
+    .filter((v) => v.actionable && v.rateUnknown !== true && Number.isFinite(v.rate.apy) && !hasDanger(v) && !addsLittle(v, venues))
     .sort((a, b) => b.rate.apy - a.rate.apy || a.name.localeCompare(b.name, "en-GB"))
     .slice(0, n);
 }
@@ -48,19 +50,6 @@ export function addsLittle(v: Venue, venues: Venue[]): boolean {
   const hold = venues.find((x) => x.protocol === "lst" && x.receipt?.mint === v.deposit.mint);
   if (!hold || hold.rateUnknown === true || !Number.isFinite(hold.rate.apy)) return false;
   return v.rate.apy - hold.rate.apy < LEND_OVER_HOLD;
-}
-
-const ORDER: Record<RiskLevel, number> = { danger: 0, caution: 1, info: 2 };
-
-/** The worst level among the flags, or null when there are none. */
-export function worstLevel(flags: RiskFlag[]): RiskLevel | null {
-  if (flags.length === 0) return null;
-  return flags.reduce((w, f) => (ORDER[f.level] < ORDER[w] ? f.level : w), flags[0].level);
-}
-
-/** One quiet word for a row: only for caution or danger. A note alone gets no word. Its tooltip is in tips.ts. */
-export function riskWord(flags: RiskFlag[]): string | null {
-  return riskTip(flags)?.word ?? null;
 }
 
 // ---------- All rates: one list of every rate, with filters ----------

@@ -115,7 +115,7 @@ describe('plainError, new sentences', () => {
   const err = { InstructionError: [3, { Custom: 1 }] };
   it('says how much SOL the wallet is short, rounded up to 4 places', () => {
     expect(plainError(err, ['Transfer: insufficient lamports 4000000, need 26810001'])).toBe(
-      'The wallet is about 0.0229 SOL short. The place you are moving to locks a small deposit to open its accounts, and you get it back when they close.');
+      'The wallet is about 0.0229 SOL short. The place you are maxxing to locks a small deposit to open its accounts, and you get it back when they close.');
     expect(plainError(err, ['Transfer: insufficient lamports 1, need 2039281'])).toMatch(/^The wallet is about 0.0021 SOL short\./);
   });
   it('names a swap that failed its own price check, but not Jupiter\'s own slippage error', () => {

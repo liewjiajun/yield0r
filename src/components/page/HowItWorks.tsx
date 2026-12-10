@@ -1,4 +1,5 @@
 import { Sprite } from "@/components/ui/Sprite";
+import { Yielding } from "@/components/ui/Yielding";
 import type { SpriteName } from "@/lib/client/sprites";
 import "@/components/app/ux.css";
 
@@ -12,7 +13,7 @@ const STEPS: { sprite: SpriteName; head: string; text: string }[] = [
 const MORE = [
   "If your coin sits in Jupiter Lend or Kamino Lend, it is withdrawn first. Coins idle in your wallet skip this.",
   "When the better place takes a different coin of the same kind, Jupiter swaps it. You see the least you will get before you sign.",
-  "The coin goes into the new place. Your wallet asks you once, even when the move needs two transactions.",
+  "The coin goes into the new place. Your wallet asks you once, even when the maxx needs two transactions.",
   "Before you see a plan, it is tested on Solana. A plan that fails the test is never offered for signing.",
   "yield0r adds no fee of its own.",
 ];
@@ -20,10 +21,10 @@ const MORE = [
 /** One closed fold: the three steps and the longer words sit inside it, so the yields come sooner. */
 export function HowItWorks() {
   return (
-    <section className="how" aria-label="How a move works">
+    <section className="how" aria-label="How yieldmaxxing works">
       <details className="fold how-fold">
         <summary>
-          <span className="fold-label">How a move works</span>
+          <span className="fold-label">How yieldmaxxing works</span>
         </summary>
         <ol className="how-steps">
           {STEPS.map((s) => (
@@ -36,8 +37,9 @@ export function HowItWorks() {
             </li>
           ))}
         </ol>
+        <Yielding />
         <div className="how-note">
-          <h3 className="how-h">More on moves</h3>
+          <h3 className="how-h">More on yieldmaxxing</h3>
           <ul className="dots">
             {MORE.map((x) => (
               <li key={x}>{x}</li>

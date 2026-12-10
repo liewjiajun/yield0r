@@ -36,7 +36,7 @@ const PLAN_SMALL_FAILED: MovePlan = {
   ok: false, steps: [], inAmount: "", inSymbol: "", outAmountExpected: "", outAmountMin: "", outSymbol: "", swap: null,
   costs: { networkFeeSol: 0, rentSol: 0, swapLossUsd: null, totalUsd: null },
   transactions: [], approvals: 1, simulation: [], blockhash: "", lastValidBlockHeight: 0, warnings: [],
-  error: "At market prices this move puts in $5.00 and gets a pool share worth $4.62, which loses too much, so it was not built.",
+  error: "At market prices this maxx puts in $5.00 and gets a pool share worth $4.62, which loses too much, so it was not built.",
 };
 
 /** 4 of the 10 pool shares out to Jupiter Lend: the exit plan above at four tenths. */

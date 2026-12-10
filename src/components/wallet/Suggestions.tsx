@@ -1,8 +1,8 @@
 import type { Holding, Suggestion, Venue } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { Sprite } from "@/components/ui/Sprite";
-import { RiskWord } from "@/components/ui/RiskWord";
 import { pct, points, usdWhole } from "@/lib/client/format";
+import { hasDanger } from "@/components/rates/view";
 import "@/components/app/ux.css";
 
 interface Props {
@@ -11,7 +11,7 @@ interface Props {
   byId: Map<string, Venue>;
   onMove: (h: Holding, s: Suggestion, v: Venue) => void;
   busy: boolean;
-  /** False for a pasted address: the button opens a practice plan, so it must not say "Move it". */
+  /** False for a pasted address: the button opens a practice plan, so it must not say "Maxx it". */
   canSign: boolean;
 }
 
@@ -29,11 +29,12 @@ export function swapTag(s: Suggestion, v: Venue): string | null {
 }
 
 /**
- * The best place for one holding on one line: where, the rate, the gain a year, a swap tag, the risk word
- * with its reason in a tooltip, and one main button. Every other place is in "Where to?".
+ * The best place for one holding on one line: where, the rate, the gain a year, a swap tag and one main
+ * button. Every other place is in "Where to?".
  */
 export function Suggestions({ holding, suggestions, byId, onMove, busy, canSign }: Props) {
-  const s = suggestions.find((x) => byId.has(x.venueId));
+  // The server never suggests a place with a danger flag; the client keeps the same rule without a word on screen.
+  const s = suggestions.find((x) => byId.has(x.venueId) && !hasDanger(byId.get(x.venueId) as Venue));
   if (!s) {
     return (
       <p className="sugg-none">
@@ -59,11 +60,10 @@ export function Suggestions({ holding, suggestions, byId, onMove, busy, canSign 
             <>, {gain.gap} more</>
           )}
           {swap ? <span className="tag sugg-swap">{swap}</span> : null}
-          <RiskWord flags={v.risk} className="sugg-risk" />
         </p>
         {v.actionable ? (
           <Button onClick={() => onMove(holding, s, v)} disabled={busy}>
-            {canSign ? "Move it" : "Practice run"}
+            {canSign ? "Maxx it" : "Practice run"}
           </Button>
         ) : (
           <a className="btn raised" href={v.url} target="_blank" rel="noopener noreferrer">

@@ -159,7 +159,7 @@ export async function buildPortfolio(address: string): Promise<Portfolio> {
         const id = `lst:${mint}`;
         const apy = stakeApy(t);
         raws.push({ id, protocol: 'lst', venueId: venues.has(id) ? id : null, r: { token: t, raw }, apy,
-          noMove: apy === null ? `The staking rate of ${t.symbol} is not measured yet, so it is left out of the earnings total and no move is suggested for it.` : undefined });
+          noMove: apy === null ? `The staking rate of ${t.symbol} is not measured yet, so it is left out of the earnings total and no maxx is suggested for it.` : undefined });
       } else raws.push({ id: `wallet:${mint}`, protocol: 'wallet', venueId: null, r: { token: t, raw }, apy: 0 });
     }
   }
@@ -173,7 +173,7 @@ export async function buildPortfolio(address: string): Promise<Portfolio> {
     const listed = venues.get(id);
     const apy = listed?.rateUnknown ? null : listed?.rate.apy ?? (supply === null ? null : t.isLst ? (stake === null ? null : stack(stake, supply)) : supply);
     raws.push({ id, protocol: 'kamino-lend', venueId: venues.has(id) ? id : null, r: { token: t, raw: amountToRaw(d.amount, t.decimals) }, apy,
-      noMove: d.hasDebt ? `Your ${t.symbol} on Kamino backs a loan, so yield0r does not suggest moving it and the loan is not subtracted from your total.` : undefined });
+      noMove: d.hasDebt ? `Your ${t.symbol} on Kamino backs a loan, so yield0r does not suggest maxxing it and the loan is not subtracted from your total.` : undefined });
   }
   if (kam && kam.skipped > 0) warnings.push(`${kam.skipped} Kamino leveraged ${kam.skipped === 1 ? 'position is' : 'positions are'} not shown: yield0r does not handle leverage yet.`);
 
@@ -183,7 +183,7 @@ export async function buildPortfolio(address: string): Promise<Portfolio> {
   const suggestions: Suggestion[] = [];
   let dropped = 0, missingPrice = 0;
   for (const x of raws) {
-    if (x.apy === null && !x.noMove) x.noMove = `The current rate of your ${x.r.token.symbol} on ${x.protocol} is unknown, so no move is suggested for it.`;
+    if (x.apy === null && !x.noMove) x.noMove = `The current rate of your ${x.r.token.symbol} on ${x.protocol} is unknown, so no maxx is suggested for it.`;
     const h = makeHolding(x.id, x.protocol, x.venueId, x.r, prices[x.r.token.mint], x.apy ?? 0, x.apy === null);
     if (h.usd !== null && h.usd < MIN_HOLDING_USD) { dropped++; continue; }
     if (h.usd === null) missingPrice++;

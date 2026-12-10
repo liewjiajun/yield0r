@@ -1,36 +1,22 @@
-// The colour switch. A data-theme attribute on <html> picks the dark 1997 page ("dark", the default)
-// or the light Windows 95 desktop ("light"). An inline script in the layout sets it before the first
-// paint: the saved choice first, otherwise what the system asks for.
+// The colour switch. A data-theme attribute on <html> picks the light Windows 95 desktop ("light", the
+// default) or the dark 1997 page ("dark"). The server renders "light"; an inline script in the layout
+// applies a saved choice before the first paint. What the system asks for is not read.
 export const THEME_KEY = "yield0r-theme";
 
 export type Theme = "dark" | "light";
 
-const SYSTEM_LIGHT = "(prefers-color-scheme: light)";
+/** Every visitor with no saved choice gets this, whatever their system asks for. */
+export const DEFAULT_THEME: Theme = "light";
 
 function isTheme(x: unknown): x is Theme {
   return x === "dark" || x === "light";
-}
-
-/** The choice saved on this device, or null when the visitor has not picked one. */
-function savedTheme(): Theme | null {
-  try {
-    const t = localStorage.getItem(THEME_KEY);
-    return isTheme(t) ? t : null;
-  } catch {
-    return null;
-  }
-}
-
-function systemTheme(): Theme {
-  if (typeof window === "undefined" || !window.matchMedia) return "dark";
-  return window.matchMedia(SYSTEM_LIGHT).matches ? "light" : "dark";
 }
 
 /** The theme on the page now. Null on the server, where there is no page yet. */
 export function currentTheme(): Theme | null {
   if (typeof document === "undefined") return null;
   const t = document.documentElement.getAttribute("data-theme");
-  return isTheme(t) ? t : "dark";
+  return isTheme(t) ? t : DEFAULT_THEME;
 }
 
 /** The phone browser bar takes the colour of the page ground, read from the CSS so no colour lives here. */
@@ -56,35 +42,29 @@ export function setTheme(t: Theme): void {
 }
 
 /**
- * For useSyncExternalStore. Calls back when the theme changes: from the switch, from another tab,
- * or from the system while the visitor has not picked one.
+ * For useSyncExternalStore. Calls back when the theme changes: from the switch or from another tab.
  */
 export function subscribeTheme(onChange: () => void): () => void {
   const root = document.documentElement;
   const watch = new MutationObserver(onChange);
   watch.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 
-  const system = window.matchMedia ? window.matchMedia(SYSTEM_LIGHT) : null;
-  const onSystem = () => {
-    if (!savedTheme()) paint(systemTheme());
-  };
-  system?.addEventListener("change", onSystem);
-
   const onStorage = (e: StorageEvent) => {
-    if (e.key === THEME_KEY) paint(isTheme(e.newValue) ? e.newValue : systemTheme());
+    if (e.key === THEME_KEY) paint(isTheme(e.newValue) ? e.newValue : DEFAULT_THEME);
   };
   window.addEventListener("storage", onStorage);
 
   syncBar();
   return () => {
     watch.disconnect();
-    system?.removeEventListener("change", onSystem);
     window.removeEventListener("storage", onStorage);
   };
 }
 
 /**
- * Runs in <head> before the first paint, so a visitor never sees the wrong theme flash. Storage is
- * read in its own try: a browser that refuses storage still gets the system theme.
+ * Runs in <head> before the first paint, after the stylesheets: a saved "dark" or "light" wins, anything
+ * else gets the default. Storage is read in its own try, so a browser that refuses it still gets the
+ * default. It then adds the theme colour meta from the page ground in the CSS, so the browser bar, the
+ * page and the server HTML agree from the first frame.
  */
-export const themeScript = `(function(){var r=document.documentElement,t=null;try{t=localStorage.getItem(${JSON.stringify(THEME_KEY)})}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&window.matchMedia(${JSON.stringify(SYSTEM_LIGHT)}).matches?"light":"dark";r.setAttribute("data-theme",t)})();`;
+export const themeScript = `(function(){var r=document.documentElement,t=null;try{t=localStorage.getItem(${JSON.stringify(THEME_KEY)})}catch(e){}if(t!=="light"&&t!=="dark")t=${JSON.stringify(DEFAULT_THEME)};r.setAttribute("data-theme",t);try{var m=document.createElement("meta");m.name="theme-color";m.content=getComputedStyle(r).backgroundColor;document.head.appendChild(m)}catch(e){}})();`;

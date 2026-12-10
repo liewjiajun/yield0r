@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type { LpPool } from "@/lib/lp-types";
 import { CoinLogo } from "@/components/ui/Logo";
 import { Tip } from "@/components/ui/Tip";
@@ -15,9 +14,9 @@ import { earnWord, lpFeeYield } from "./view";
 import { MoveHere } from "./TopYields";
 import type { Destination } from "@/lib/client/move";
 
-/** "You can move into this pool from Your wallet." for a pool that carries `move`; "Compare only." for every other. */
+/** "You can maxx into this pool from Your wallet." for a pool that carries `move`; "Compare only." for every other. */
 export function MoveMark({ pool }: { pool: LpPool }) {
-  if (pool.move) return <Tip text={TIP.canMove}>You can move into this pool from Your wallet.</Tip>;
+  if (pool.move) return <Tip text={TIP.canMove}>You can maxx into this pool from Your wallet.</Tip>;
   return (
     <>
       <Tip text={TIP.compareOnly}>Compare only</Tip>.
@@ -50,22 +49,18 @@ export function LpRows({ r, p, onMoveHere }: { r: RateRow; p: LpPool; onMoveHere
         Not a guaranteed return. <MoveMark pool={p} />
         {incentives ? ` Incentives of ${pct(p.rewardAprPct as number)} a year are not in the rate.` : ""}
       </p>
-      <p className="venue-links">
-        <Link href="/pools">Compare pools</Link>
-        {src ? (
-          <a href={src} target="_blank" rel="noopener noreferrer">
-            See this pool on {hostOf(src)}
-          </a>
-        ) : null}
-        {fees && fees !== src ? (
-          <a href={fees} target="_blank" rel="noopener noreferrer">
-            Fees from {p.feeSource || hostOf(fees)}
-          </a>
-        ) : null}
-      </p>
-      {onMoveHere && p.move ? (
-        <p>
-          <MoveHere to={{ kind: "pool", pool: p }} onMoveHere={onMoveHere} />
+      {src || (fees && fees !== src) ? (
+        <p className="venue-links">
+          {src ? (
+            <a href={src} target="_blank" rel="noopener noreferrer">
+              See this pool on {hostOf(src)}
+            </a>
+          ) : null}
+          {fees && fees !== src ? (
+            <a href={fees} target="_blank" rel="noopener noreferrer">
+              Fees from {p.feeSource || hostOf(fees)}
+            </a>
+          ) : null}
         </p>
       ) : null}
     </>
@@ -76,6 +71,7 @@ export function LpRows({ r, p, onMoveHere }: { r: RateRow; p: LpPool; onMoveHere
       where={name}
       rate={fy === null ? <Missing kind="reported" /> : <span className="num rate">{pct(fy.pct)}</span>}
       size={<SizeCell n={p.tvlUsd} />}
+      act={onMoveHere && p.move ? <MoveHere to={{ kind: "pool", pool: p }} onMoveHere={onMoveHere} /> : null}
       more={more}
     />
   );

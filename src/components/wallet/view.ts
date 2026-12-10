@@ -26,6 +26,13 @@ export function otherCoins(p: Pick<Portfolio, "otherTokens" | "otherUsd">): stri
 /** The server's note that tiny holdings were left out: "1 holding worth under $1 is not shown." */
 export const isSmallNote = (w: string) => /^\d+ holdings? worth under \$1 (is|are) not shown\.$/.test(w);
 
+/**
+ * A server note about a data source (a source that did not answer, a price or history it lacked, a figure
+ * worked out another way) or about a risk flag. Neither shows on screen; both stay in the API answer.
+ */
+export const isSourceNote = (w: string) =>
+  /did not (return|answer)|could not be read|CoinGecko|GeckoTerminal|DefiLlama|Raydium|position list|price history|still being measured|too noisy|danger flag/.test(w);
+
 /** That note, if the wallet has one. It belongs in the status line, not in a yellow box. */
 export const smallNote = (warnings: string[]): string | null => warnings.find(isSmallNote) ?? null;
 
@@ -37,7 +44,7 @@ export function walletStatus(p: Pick<Portfolio, "totalUsd">, read: string, sampl
 
 
 /** What "Move here" says in the wallet box when no wallet is loaded. */
-export const NO_WALLET_HINT = "Connect or paste a wallet first. Then pick where to move.";
+export const NO_WALLET_HINT = "Connect or paste a wallet first. Then pick where to maxx.";
 
 /** Scrolls to the wallet box and puts the focus in it: the address field when there is one, else its first button. */
 export function focusWallet(): void {

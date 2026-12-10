@@ -26,11 +26,11 @@ describe('pool admission', () => {
 
   it('refuses each thing that is wrong, with a plain sentence', () => {
     const no = (k: PoolKeys, i: PoolInfo, owner: string | null = OWNER, s = onChain, lp: string | null = keys.mintLp.address) => admissionProblem(k, i, owner, s, lp);
-    expect(no(keys, { ...info, type: 'Concentrated' })).toMatch(/only moves money into and out of Raydium standard pools/);
+    expect(no(keys, { ...info, type: 'Concentrated' })).toMatch(/only maxxes into and out of Raydium standard pools/);
     expect(no(keys, { ...info, programId: 'CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C' })).toMatch(/program yield0r does not build for/);
     expect(no(keys, { ...info, pooltype: ['StablePool'] })).toMatch(/stable pool/);
     expect(no(keys, info, null)).toMatch(/not owned by Raydium/);
-    expect(no(keys, info, OWNER, onChain, keys.mintA.address)).toMatch(/share coin named in the move is not this pool/);
+    expect(no(keys, info, OWNER, onChain, keys.mintA.address)).toMatch(/share coin named in the maxx is not this pool/);
     expect(no({ ...keys, mintB: { ...keys.mintB, address: keys.id } }, info)).toMatch(/does not track/);
     expect(no({ ...keys, mintB: { ...keys.mintB, programId: 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb' } }, info)).toMatch(/newer token program/);
     expect(no({ ...keys, vault: { A: keys.vault.B, B: keys.vault.A } }, info)).toMatch(/does not match the pool on Solana/);

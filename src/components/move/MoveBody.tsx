@@ -8,6 +8,7 @@ import { exposureLine, staysInKind } from "@/lib/client/places";
 import { PlanView } from "./PlanView";
 import { AmountBox, plannedAmount } from "./AmountBox";
 import { Payback } from "./Payback";
+import { Yielding } from "@/components/ui/Yielding";
 import { Progress } from "./Progress";
 import { Done, Partial, Timeout } from "./Outcome";
 import { bodyWhere, earnsLine, gotLeast, impactLine, partialHead, STOPPED_WAITING } from "./words";
@@ -19,24 +20,24 @@ export function phaseText(p: MovePhase, ctx: MoveContext): string {
     case "planning":
       return "Building the plan and testing it on Solana.";
     case "plan":
-      if (!p.plan.ok) return "This move cannot be made right now.";
+      if (!p.plan.ok) return "This maxx cannot be made right now.";
       return ctx.practice ? "The practice plan is ready. Nothing can be signed from here." : "The plan is ready. Read it, then approve it in your wallet.";
     case "refresh":
       return "Getting a fresh plan, because prices move.";
     case "requote":
       return "The price moved. Read the new least amount before you approve.";
     case "wallet":
-      return "Waiting for your wallet. Approve the move there.";
+      return "Waiting for your wallet. Approve the maxx there.";
     case "sending":
       return p.landed > p.i ? `Landed ${p.landed} of ${n}.` : `Sending ${p.i + 1} of ${n}.`;
     case "done":
-      return `Done. You moved ${coins(p.plan.inAmount)} ${p.plan.inSymbol} to ${bodyWhere(ctx)} and got at least ${gotLeast(p.plan, ctx.request)}. ${earnsLine(ctx)}`.trim();
+      return `Yieldmaxxed. Your ${coins(p.plan.inAmount)} ${p.plan.inSymbol} moved to ${bodyWhere(ctx)} and you got at least ${gotLeast(p.plan, ctx.request)}. ${earnsLine(ctx)}`.trim();
     case "partial":
       return partialHead(p.plan, p.sigs.length) ?? "The first part landed and the second did not.";
     case "timeout":
       return p.landed > 0 ? `${partialHead(p.plan, p.landed) ?? ""} ${STOPPED_WAITING}`.trim() : STOPPED_WAITING;
     case "failed":
-      return "The move failed. Nothing moved.";
+      return "The maxx failed. Nothing moved.";
     case "rejected":
       return "You said no in the wallet. Nothing moved.";
   }
@@ -116,6 +117,7 @@ export function MoveBody({ phase, ctx, onAmount, amountDraft }: BodyProps) {
   return (
     <>
       {box}
+      {p.k === "done" && !ctx.practice ? <Yielding /> : null}
       {p.k === "done" ? <Done plan={p.plan} sigs={p.sigs} ctx={ctx} /> : null}
       {p.k === "partial" ? <Partial plan={p.plan} sigs={p.sigs} /> : null}
       {p.k === "timeout" ? <Timeout plan={p.plan} sigs={p.sigs} landed={p.landed} /> : null}
@@ -143,14 +145,14 @@ export function MoveBody({ phase, ctx, onAmount, amountDraft }: BodyProps) {
       ) : null}
       {inFlight && plan && p.k !== "done" ? (
         <p>
-          Moving <span className="num money">{coins(plan.inAmount)} {plan.inSymbol}</span> to {bodyWhere(ctx)}, in{" "}
+          Maxxing <span className="num money">{coins(plan.inAmount)} {plan.inSymbol}</span> to {bodyWhere(ctx)}, in{" "}
           {plan.transactions.length === 1 ? "one transaction" : `${plan.transactions.length} transactions`}.
         </p>
       ) : null}
       {inFlight ? <Progress done={stagesDone(p)} total={total} label={phaseText(p, ctx)} /> : null}
       {p.k === "wallet" ? (
         <p className="next blink-wrap">
-          <Sprite name="arrow" scale={2} label="" /> <span className="blink">Approve the move in your wallet.</span>
+          <Sprite name="arrow" scale={2} label="" /> <span className="blink">Approve the maxx in your wallet.</span>
         </p>
       ) : null}
       {p.k === "sending" ? (
@@ -159,7 +161,7 @@ export function MoveBody({ phase, ctx, onAmount, amountDraft }: BodyProps) {
         </p>
       ) : null}
       {plan && plan.ok && (p.k === "plan" || p.k === "requote" || p.k === "refresh" || p.k === "rejected") ? (
-        <PlanView plan={plan} venue={venueOf(ctx.to)} legs={ctx.request} always={alwaysLines(plan, ctx)} more={payback(plan, ctx)} />
+        <PlanView plan={plan} legs={ctx.request} always={alwaysLines(plan, ctx)} more={payback(plan, ctx)} />
       ) : null}
     </>
   );

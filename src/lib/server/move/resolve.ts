@@ -25,8 +25,8 @@ function validKey(s: unknown): PublicKey | null {
 }
 
 function legError(leg: MoveLeg | undefined, side: string): string | null {
-  if (!leg || typeof leg !== 'object') return `The ${side} side of the move is missing.`;
-  if (!PROTOCOLS.includes(leg.protocol)) return `The ${side} side names a place yield0r cannot move money to or from.`;
+  if (!leg || typeof leg !== 'object') return `The ${side} side of the maxx is missing.`;
+  if (!PROTOCOLS.includes(leg.protocol)) return `The ${side} side names a place yield0r cannot maxx to or from.`;
   if (!validKey(leg.mint)) return `The ${side} coin address is not a valid Solana address.`;
   if (!Number.isInteger(leg.decimals) || leg.decimals < 0 || leg.decimals > 18) return `The ${side} coin has no valid number of decimals.`;
   if (leg.protocol === 'kamino-lend' && (!validKey(leg.kamino?.market) || !validKey(leg.kamino?.reserve))) {
@@ -46,17 +46,17 @@ export function sameLeg(a: MoveLeg, b: MoveLeg): boolean {
 }
 
 export function checkRequest(req: MoveRequest): Checked {
-  if (!req || typeof req !== 'object') return { ok: false, error: 'The move request is empty.' };
+  if (!req || typeof req !== 'object') return { ok: false, error: 'The maxx request is empty.' };
   const wallet = validKey(req.wallet);
   if (!wallet) return { ok: false, error: 'That is not a valid Solana wallet address.' };
   if (!PublicKey.isOnCurve(wallet.toBytes())) return { ok: false, error: 'That address belongs to a program, not to a wallet that can sign.' };
   const e = legError(req.from, 'from') ?? legError(req.to, 'to');
   if (e) return { ok: false, error: e };
   if (req.from.protocol === 'raydium-lp' && req.to.protocol === 'raydium-lp') {
-    return { ok: false, error: 'Moving from one pool straight into another is not built yet. Take it out to your wallet first.' };
+    return { ok: false, error: 'Maxxing from one pool straight into another is not built yet. Take it out to your wallet first.' };
   }
   if (req.exitBoth !== undefined && req.exitBoth !== false && !(req.exitBoth === true && req.from.protocol === 'raydium-lp')) {
-    return { ok: false, error: 'Taking both coins out as they are only applies to a move out of a pool.' };
+    return { ok: false, error: 'Taking both coins out as they are only applies to a maxx out of a pool.' };
   }
   if (sameLeg(req.from, req.to)) return { ok: false, error: 'The money is already there: the start and the destination are the same.' };
   const amount = typeof req.amount === 'string' ? req.amount.trim() : '';
@@ -99,7 +99,7 @@ export type Resolved = { ok: true; amountRaw: bigint; amountWhole: string } | { 
 export async function resolveAmount(conn: Connection, wallet: PublicKey, from: MoveLeg, amount: string): Promise<Resolved> {
   const where = PROTOCOL_NAME[from.protocol];
   const { held, usable } = await available(conn, wallet, from);
-  if (held <= BigInt(0)) return { ok: false, error: `There is no ${from.symbol} in ${where} to move.` };
+  if (held <= BigInt(0)) return { ok: false, error: `There is no ${from.symbol} in ${where} to maxx.` };
   if (amount.trim() === 'max') {
     if (usable <= BigInt(0)) return { ok: false, error: `The wallet has too little SOL: 0.02 SOL stays behind to pay fees.` };
     return { ok: true, amountRaw: usable, amountWhole: toWhole(usable, from.decimals) };

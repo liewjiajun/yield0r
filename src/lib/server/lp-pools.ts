@@ -1,7 +1,8 @@
 import registry from '../registry.json';
 import type { LpPool, LpResponse } from '../lp-types';
-import { cached } from './cache';
+import { cached, inflight, lastValue } from './cache';
 import { gtGet } from './geckoterminal';
+import { HttpError } from './http';
 import { getLpComparison } from './lp-history';
 import { enrichLpFees, lpFeeProvenance } from './lp-fees';
 import { enrichDlmm } from './lp-meteora';
@@ -38,36 +39,99 @@ export function parseLpRows(raw:unknown, queryMint:string, now:number): LpPool[]
   return out;
 }
 const TTL=30*60000;
-async function discover():Promise<LpResponse>{
-  const byAddress=new Map<string,LpPool>(); let errors=0,good=0;
-  // One discovery pass across all tracked mints. Pages are bounded and requests share the global limiter.
-  await Promise.all([...tokens.keys()].map(async m=>{
-    for(let page=1;page<=3;page++){
-      try {
-        const raw=await gtGet<{data:unknown[]}>(`/networks/solana/tokens/${m}/pools?page=${page}`,'low');
-        const pools=parseLpRows(raw,m,Date.now()); good++;
-        for(const p of pools){const old=byAddress.get(p.address);if(!old || (p.tokenA.mint===m && old.buys24h===null))byAddress.set(p.address,p);}
-        if(raw.data.length<20) break;
-      } catch {errors++;break;}
+export const LP_DIRECTORY_KEY='lp:directory:v4';
+/** Waited before the second try of the coin searches that failed, so a busy source can recover. */
+export const RETRY_PASS_MS=20_000;
+
+/** The answer as kept in the cache: what the route sends, and how many coin searches did not finish. */
+export interface LpDirectory { response: LpResponse; incomplete: number; searches: number }
+
+type PageGet = (path: string) => Promise<{ data: unknown[] }>;
+const gtPage: PageGet = (path) => gtGet<{ data: unknown[] }>(path, 'low');
+
+/**
+ * One coin's pools, pages 1 to 3, from `startPage`. Returns null when the search finished, or the page
+ * that failed. A 404 means GeckoTerminal does not list the coin (dynoSOL on 10 Dec 2026): no pools, finished.
+ */
+async function searchCoin(m: string, startPage: number, byAddress: Map<string, LpPool>, get: PageGet): Promise<number | null> {
+  for (let page = startPage; page <= 3; page++) {
+    try {
+      const raw = await get(`/networks/solana/tokens/${m}/pools?page=${page}`);
+      for (const p of parseLpRows(raw, m, Date.now())) {
+        const old = byAddress.get(p.address);
+        if (!old || (p.tokenA.mint === m && old.buys24h === null)) byAddress.set(p.address, p);
+      }
+      if (raw.data.length < 20) return null;
+    } catch (e) {
+      if (e instanceof HttpError && e.status === 404) return null;
+      console.warn(`[lp search] ${m} page ${page}: ${e instanceof Error ? e.message.slice(0, 200) : String(e)}`);
+      return page;
     }
-  }));
-  if(!good || (errors && !byAddress.size))throw Error('Pool discovery did not return usable data.');
-  const pools=[...byAddress.values()].sort((a,b)=>(b.tvlUsd??0)-(a.tvlUsd??0));
+  }
+  return null;
+}
+
+/**
+ * Every tracked coin's pools. The searches that fail get one more try after RETRY_PASS_MS, from the page
+ * that failed. Returns the pools and how many searches are still incomplete.
+ */
+export async function searchAllCoins(mints: string[], get: PageGet = gtPage, waitMs = RETRY_PASS_MS): Promise<{ pools: LpPool[]; incomplete: number }> {
+  const byAddress = new Map<string, LpPool>();
+  const first = await Promise.all(mints.map((m) => searchCoin(m, 1, byAddress, get)));
+  let failed = mints.map((m, i) => [m, first[i]] as const).filter((x): x is readonly [string, number] => x[1] !== null);
+  if (failed.length) {
+    await new Promise((r) => setTimeout(r, waitMs));
+    const again = await Promise.all(failed.map(([m, page]) => searchCoin(m, page, byAddress, get)));
+    failed = failed.filter((_, i) => again[i] !== null);
+  }
+  if (failed.length === mints.length) throw Error('Pool discovery did not return usable data.');
+  return { pools: [...byAddress.values()], incomplete: failed.length };
+}
+
+async function discover():Promise<LpDirectory>{
+  const mints=[...tokens.keys()];
+  const found=await searchAllCoins(mints);
+  if(found.incomplete && !found.pools.length)throw Error('Pool discovery did not return usable data.');
+  const pools=found.pools.sort((a,b)=>(b.tvlUsd??0)-(a.tvlUsd??0));
   const enrich = await Promise.allSettled([enrichLpFees(pools), enrichDlmm(pools)]);
   for (const p of pools) {
     const prov=lpFeeProvenance(p), src=prov?.fee24hUsd ?? prov?.rewardAprPct ?? prov?.poolFeePct;
     if (src) { p.feeSource=src.source; p.feeAt=src.at; p.feeSourceUrl=src.sourceUrl; }
   }
-  const warnings = errors ? [String(errors)+' coin searches were incomplete. Other pools can be missing.'] : [];
+  const n=found.incomplete;
+  const warnings = n ? [`${n} coin ${n===1?'search was':'searches were'} incomplete. Other pools can be missing.`] : [];
   if(enrich.some(r=>r.status==='rejected')) warnings.push('Some exchange fee data was unavailable.');
   await Promise.all(pools.filter(p=>p.kind==='full').map(async p=>{p.comparison=await getLpComparison(p);}));
-  return {at:new Date().toISOString(),pools,warnings};
+  return {response:{at:new Date().toISOString(),pools,warnings},incomplete:n,searches:mints.length};
 }
+
+/**
+ * A refresh that finished fewer coin searches than the stored answer does not replace it: the stored
+ * answer is kept, with its own time, so the route says it is an older reading.
+ */
+export function fuller(stored: LpDirectory | undefined, fresh: LpDirectory): LpDirectory {
+  if (stored && stored.searches === fresh.searches && fresh.incomplete > stored.incomplete) return stored;
+  return fresh;
+}
+
+/** Runs a search and keeps whichever of it and the stored answer is fuller. */
+export async function refreshLpDirectory(run: () => Promise<LpDirectory> = discover): Promise<LpDirectory> {
+  const fresh = await run();
+  const kept = fuller(lastValue<LpDirectory>(LP_DIRECTORY_KEY), fresh);
+  if (kept !== fresh) console.warn(`[lp search] kept the stored answer: the refresh had ${fresh.incomplete} incomplete searches, the stored one ${kept.incomplete}.`);
+  return kept;
+}
+
 let retryAfter=0;
 export async function listLpPools():Promise<LpResponse>{
-  const result=await cached('lp:directory:v3',TTL,async()=>{
+  const {response:result}=await cached(LP_DIRECTORY_KEY,TTL,async()=>{
     if(Date.now()<retryAfter)throw Error('Pool refresh is cooling down.');
-    try{return await discover();}catch(e){retryAfter=Date.now()+60000;throw e;}
+    try{return await refreshLpDirectory();}catch(e){retryAfter=Date.now()+60000;throw e;}
   },{persist:true,staleWhileRefresh:true});
   return Date.now()-Date.parse(result.at)>TTL ? {...result,warnings:[...result.warnings,'Showing an older reading while checking for new pool data.']} : result;
+}
+
+/** The pool list refresh running now, if any. The route waits for it after answering (see api/lps). */
+export function lpRefreshRunning(): Promise<unknown> | undefined {
+  return inflight(LP_DIRECTORY_KEY);
 }

@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/Button";
 import { TokenLogo } from "@/components/ui/Logo";
 import { venueCoin } from "@/lib/client/logos";
 import { pct } from "@/lib/client/format";
-import { RiskWord } from "@/components/ui/RiskWord";
 import type { Destination } from "@/lib/client/move";
 import { targetName } from "@/lib/client/places";
 import { TOP_FAMILIES, TOP_PER_FAMILY, topByFamily } from "./view";
@@ -52,11 +51,11 @@ export function TopYields({ load, onRetry, onMoveHere }: Props) {
   );
 }
 
-/** The "Move here" button, the same on Top yields and in the Details of All rates. */
+/** The "Move here" button, the same on Top yields and on the rows of All rates. */
 export function MoveHere({ to, onMoveHere }: { to: Destination; onMoveHere: (to: Destination) => void }) {
   return (
     <Button small onClick={() => onMoveHere(to)}>
-      Move here<span className="sr"> to {targetName(to)}</span>
+      Maxx here<span className="sr"> to {targetName(to)}</span>
     </Button>
   );
 }
@@ -69,7 +68,7 @@ function Row({ v, onMoveHere }: { v: Venue; onMoveHere?: (to: Destination) => vo
       <span className="best-where">
         <span className="best-coin">{coin.symbol}</span>
         <span className="best-venue">
-          {v.protocolName} <RiskWord flags={v.risk} className="best-risk" />
+          {v.protocolName}
         </span>
       </span>
       <span className="num rate best-rate">{pct(v.rate.apy)}</span>

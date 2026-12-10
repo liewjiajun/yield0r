@@ -11,7 +11,7 @@ import { RatesTable } from '../src/components/rates/RatesTable';
 import { RatesWindow } from '../src/components/rates/RatesWindow';
 import { StillBuilding } from '../src/components/page/StillBuilding';
 import { HowItWorks } from '../src/components/page/HowItWorks';
-import { riskWord, topByFamily, topYields, worstLevel } from '../src/components/rates/view';
+import { topByFamily, topYields } from '../src/components/rates/view';
 import { venueRow } from '../src/components/rates/rows';
 
 const AT = '2026-12-04T06:00:00.000Z';
@@ -55,26 +55,26 @@ describe('top yields overview', () => {
     expect(html).toContain('SOL No measured rate right now.');
   });
 
-  it('gives each row Move here only when a handler is passed, and it hands back that place', () => {
+  it('gives each row Maxx here only when a handler is passed, and it hands back that place', () => {
     const v = venue('b', 9.5);
-    expect(text(renderToStaticMarkup(createElement(TopYields, { load: ok(data([v])) })))).not.toContain('Move here');
+    expect(text(renderToStaticMarkup(createElement(TopYields, { load: ok(data([v])) })))).not.toContain('Maxx here');
     const t = text(renderToStaticMarkup(createElement(TopYields, { load: ok(data([v])), onMoveHere: () => undefined })));
-    expect(t).toContain('USDC Jupiter Lend 9.50% Move here to b venue');
+    expect(t).toContain('USDC Jupiter Lend 9.50% Maxx here to b venue');
   });
 
-  it('names one quiet risk word only for caution or danger', () => {
-    expect(worstLevel([])).toBeNull();
-    expect(riskWord([])).toBeNull();
-    expect(riskWord([flag('info')])).toBeNull();
-    expect(riskWord([flag('info'), flag('caution')])).toBe('Caution');
-    expect(riskWord([flag('caution'), flag('danger'), flag('info')])).toBe('Higher risk');
+  it('leaves a place with a danger flag out of Top yields, and shows a caution place with no word', () => {
+    const rows = [venue('safe', 5), venue('risky', 20, { risk: [flag('danger')] }), venue('care', 7, { risk: [flag('caution')] })];
+    expect(topYields(rows).map((v) => v.id)).toEqual(['care', 'safe']);
+    const t = text(renderToStaticMarkup(createElement(TopYields, { load: ok(data(rows)) })));
+    expect(t).toContain('USDC Jupiter Lend 7.00% USDC Jupiter Lend 5.00%');
+    expect(t).not.toContain('20.00%');
   });
 
   it('draws one line per rate with coin, venue and rate, and one primary action', () => {
     const html = renderToStaticMarkup(createElement(TopYields, { load: ok(data([venue('b', 9.5, { risk: [flag('caution')] }), venue('c', 7)])) }));
     const t = text(html);
     expect(t).toContain('Top yields now');
-    expect(t).toContain('USDC Jupiter Lend Caution 9.50%');
+    expect(t).toContain('USDC Jupiter Lend 9.50%');
     expect(t).toContain('USDC Jupiter Lend 7.00%');
     expect(t).not.toContain('A caution sentence.');
     expect(t).not.toContain('Check your wallet');
@@ -94,7 +94,7 @@ describe('rates table', () => {
   const html = renderToStaticMarkup(createElement(RatesTable, { rows: [venueRow(v)], caption: 'Dollar rates' }));
   const row = html.split('<tr class="venue-body"')[0];
 
-  it('shows where, category, rate, size and one risk word per row; the sentence only in its tooltip', () => {
+  it('shows where, category, rate, size and Details per row, and no risk word or sentence', () => {
     const t = text(row);
     expect(t).toContain('r venue');
     expect(t).toContain('6.12%');
@@ -102,40 +102,38 @@ describe('rates table', () => {
     expect(t).not.toContain('Interest');
     expect(t).not.toContain('30 day');
     expect(t).toContain('$412.0M');
-    expect(t).toContain('Higher risk');
-    expect(t).not.toContain('sentence');
+    expect(row).not.toMatch(/Higher risk|Caution|sentence|Plus \d+ more/);
     expect(t).toContain('Details');
-    expect(row).toContain('>Higher risk: A danger sentence. Plus 1 more in Details.</span>');
     const head = text(html.slice(0, html.indexOf('</thead>')));
     expect(head).toContain('Where Category Rate');
     expect(head).not.toMatch(/You earn|30 day average/);
   });
 
-  it('keeps every risk sentence, worst first, with its source, in the hidden details row', () => {
+  it('keeps the source and the averages in the hidden details row, and no risk sentence there', () => {
     expect(html).toMatch(/<tr class="venue-body" id="[^"]+" hidden="">/);
     const details = text(html.slice(html.indexOf('<tr class="venue-body"')));
-    expect(details.indexOf('A danger sentence.')).toBeLessThan(details.indexOf('An info sentence.'));
-    expect(details).toContain('Source: Sample source.');
+    expect(details).not.toMatch(/A danger sentence|An info sentence|Source: Sample source|No check raised a flag/);
     expect(details).toContain('Jupiter Lend, compounded daily');
     expect(details).toContain('You earn: Interest');
     expect(details).toMatch(/30 day average: (\d+\.\d\d%|Not reported)/);
   });
 
-  it('folds the source notes to one line and keeps their text', () => {
+  it('shows no Notes fold: the source notes stay in the API answer only', () => {
     const w = renderToStaticMarkup(createElement(RatesWindow, { load: ok(data([v], ['CoinGecko had no history for 2 coins.'])) }));
-    expect(w).toMatch(/<details class="fold notes ">/);
-    expect(text(w)).toContain('Notes (1) CoinGecko had no history for 2 coins.');
+    expect(w).not.toMatch(/class="fold notes|Notes \(/);
+    expect(text(w)).not.toContain('CoinGecko had no history for 2 coins.');
+    expect(text(w)).toContain('r venue');
   });
 });
 
 describe('quieter sections', () => {
   it('keeps the how it works detail and the not yet list, folded', () => {
     const how = renderToStaticMarkup(createElement(HowItWorks));
-    // One closed fold named "How a move works" holds the three steps and "More on moves".
-    expect(how).toContain('<details class="fold how-fold"><summary><span class="fold-label">How a move works</span>');
+    // One closed fold named "How yieldmaxxing works" holds the three steps and "More on yieldmaxxing".
+    expect(how).toContain('<details class="fold how-fold"><summary><span class="fold-label">How yieldmaxxing works</span>');
     expect(how).not.toContain('<details class="fold how-fold" open');
     expect(how.indexOf('3. Put it in')).toBeGreaterThan(how.indexOf('<details'));
-    expect(how.indexOf('More on moves')).toBeLessThan(how.indexOf('</details>'));
+    expect(how.indexOf('More on yieldmaxxing')).toBeLessThan(how.indexOf('</details>'));
     expect(text(how)).toContain('A plan that fails the test is never offered for signing.');
     const build = renderToStaticMarkup(createElement(StillBuilding));
     expect(build).toContain('<details class="fold">');

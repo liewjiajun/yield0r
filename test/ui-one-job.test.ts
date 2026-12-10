@@ -52,9 +52,9 @@ function randomVenues(r: () => number, n: number): Venue[] {
 
 describe('the plan dialog says each thing once', () => {
   it('titles name the coin and the place, with no rates and no practice words', () => {
-    expect(moveTitle(lab('practice').move!.ctx)).toBe('Move USDC to USDS on Jupiter Lend');
-    expect(moveTitle(lab('plan1').move!.ctx)).toBe('Move USDC to Jupiter Lend');
-    expect(moveTitle(lab('pool-exit-plan').move!.ctx)).toBe('Move your SOL/USDC pool share to USDC on Jupiter Lend');
+    expect(moveTitle(lab('practice').move!.ctx)).toBe('Maxx USDC to USDS on Jupiter Lend');
+    expect(moveTitle(lab('plan1').move!.ctx)).toBe('Maxx USDC to Jupiter Lend');
+    expect(moveTitle(lab('pool-exit-plan').move!.ctx)).toBe('Maxx your SOL/USDC pool share to USDC on Jupiter Lend');
     expect(moveTitle(lab('pool-both-plan').move!.ctx)).toBe('Take both coins out of the SOL/USDC pool');
     for (const s of LAB_STATES) {
       if (!s.move) continue;
@@ -66,7 +66,7 @@ describe('the plan dialog says each thing once', () => {
     const s = lab('practice');
     const t = text(renderToStaticMarkup(createElement(MoveDialog, { ctx: s.move!.ctx, phase: s.move!.phase, onApprove: () => undefined, onClose: () => undefined, inline: true })));
     expect(t.match(/Practice run/g)?.length).toBe(1);
-    expect(t).toContain('Practice run. A pasted address cannot sign. Connect the wallet to make this move.');
+    expect(t).toContain('Practice run. A pasted address cannot sign. Connect the wallet to maxx it.');
     expect(t.indexOf('Practice run.')).toBeLessThan(t.indexOf('earns'));
     expect(t).not.toContain('This is where the practice run ends');
     expect(practiceLine(false)).toBe('Practice run. This wallet cannot sign several transactions in one approval, which yield0r needs.');
@@ -127,7 +127,7 @@ describe('a holding has one main button', () => {
   });
 });
 
-describe('Move what?', () => {
+describe('Maxx what?', () => {
   it('over many random wallets: never the holding already there, no pool share into a pool, same kind first', () => {
     const r = rng(11);
     const all = [usdcIdle, solIdle, kaminoUsdc, MOCK_LP_HOLDING];
@@ -150,7 +150,7 @@ describe('Move what?', () => {
   });
   it('lists the holdings with amount and value, and says one line when none can move', () => {
     const t = text(renderToStaticMarkup(createElement(MoveWhat, { to: lab('move-what').moveWhat!, holdings: MOCK_PORTFOLIO.holdings, onPick: () => undefined, onClose: () => undefined, inline: true })));
-    expect(t).toContain('Move what? To USDC on Jupiter Lend');
+    expect(t).toContain('Maxx what? To USDC on Jupiter Lend');
     expect(t).toContain('Same kind of coin 1,735 USDC in Kamino Lend $1,735 Pick');
     expect(t).toContain('Changes what you hold 12.84 SOL in your wallet $1,827 Pick');
     const none = text(renderToStaticMarkup(createElement(MoveWhat, { to: { kind: 'pool', pool: MOCK_POOL }, holdings: [MOCK_LP_HOLDING], onPick: () => undefined, onClose: () => undefined, inline: true })));

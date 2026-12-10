@@ -32,18 +32,18 @@ function innerSlippage(logs: string[]): boolean {
 export function plainError(err: unknown, logs: string[]): string {
   const text = JSON.stringify(err);
   const joined = logs.join('\n');
-  if (/InvalidAccountForFee/.test(text)) return 'Solana says this address cannot pay network fees, so it cannot make a move. It may not be an ordinary wallet.';
+  if (/InvalidAccountForFee/.test(text)) return 'Solana says this address cannot pay network fees, so it cannot make a maxx. It may not be an ordinary wallet.';
   const short = joined.match(/insufficient lamports (\d+), need (\d+)/);
   if (short && BigInt(short[2]) > BigInt(short[1])) {
-    return `The wallet is about ${solUp(BigInt(short[2]) - BigInt(short[1]))} SOL short. The place you are moving to locks a small deposit to open its accounts, and you get it back when they close.`;
+    return `The wallet is about ${solUp(BigInt(short[2]) - BigInt(short[1]))} SOL short. The place you are maxxing to locks a small deposit to open its accounts, and you get it back when they close.`;
   }
   if (/AccountNotFound/.test(text)) return 'The wallet has no SOL on chain, so it cannot pay the network fee.';
   if (/InsufficientFundsForFee/.test(text)) return 'The wallet does not have enough SOL to pay the network fee.';
-  if (/InsufficientFundsForRent/.test(text)) return 'The wallet does not have enough SOL to open the accounts this move needs.';
+  if (/InsufficientFundsForRent/.test(text)) return 'The wallet does not have enough SOL to open the accounts this maxx needs.';
   if (/SlippageToleranceExceeded|0x1771/.test(joined)) return 'The price moved more than the slippage allows. Try again.';
   if (/insufficient funds/i.test(joined)) return 'The wallet does not hold enough of the coin for this amount.';
-  if (/insufficient lamports/i.test(joined)) return 'The wallet does not have enough SOL for this move and its fees.';
-  if (/exceeded CUs meter|computational budget exceeded/i.test(joined)) return 'The move needs more computing than one transaction allows.';
+  if (/insufficient lamports/i.test(joined)) return 'The wallet does not have enough SOL for this maxx and its fees.';
+  if (/exceeded CUs meter|computational budget exceeded/i.test(joined)) return 'The maxx needs more computing than one transaction allows.';
   if (/is not a recent slot/.test(joined)) return 'Kamino prepared the account setup for a slot the network had not reached or has passed. Make the plan again.';
   // Only seen once the swap retries in plan.ts did not help.
   if (innerSlippage(logs)) return 'A swap on this route failed its own price check. Try a different amount.';

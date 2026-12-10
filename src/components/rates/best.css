@@ -56,12 +56,6 @@
   color: var(--ink);
 }
 
-/* One quiet word, in the text colour: no badge fill, no hot colour. The dotted underline says it explains itself. */
-.best-risk {
-  font-size: 16px;
-  color: var(--ink);
-}
-
 .best-rate {
   font-size: 22px;
   line-height: 28px;
@@ -95,7 +89,7 @@ html[data-theme="light"] .best-list {
   }
 }
 
-/* Phone: two lines per row. The coin beside its rate, the place and risk word beside "Move here". */
+/* Phone: two lines per row. The coin beside its rate, the place beside "Move here". */
 @media (max-width: 720px) {
   .best-row {
     grid-template-columns: auto minmax(0, 1fr) auto;

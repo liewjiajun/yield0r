@@ -123,7 +123,7 @@ describe('buildPlan into and out of a Raydium pool', () => {
     expect(stable.error).toBe('This is a Raydium stable pool, which yield0r does not build for yet.');
     infoBody = infoFixture;
     const wrong = await buildPlan({ wallet, from: leg('wallet', 'USDC'), to: { ...poolLeg, mint: tok('JitoSOL').mint }, amount: '2' }, fakeConn());
-    expect(wrong.error).toBe('The pool share coin named in the move is not this pool\'s.');
+    expect(wrong.error).toBe('The pool share coin named in the maxx is not this pool\'s.');
     const big = await buildPlan({ wallet, from: poolLeg, to: leg('wallet', 'USDC'), amount: '1' }, fakeConn());
     expect(big.error).toBe('There is only 0.005 SOL-USDC in a Raydium pool.');
     expect(simulated).toHaveLength(0);
@@ -131,9 +131,9 @@ describe('buildPlan into and out of a Raydium pool', () => {
 
   it('refuses pool to pool, and exitBoth anywhere but out of a pool', async () => {
     const pp = await buildPlan({ wallet, from: poolLeg, to: { ...poolLeg, pool: K.id }, amount: '1' }, fakeConn());
-    expect(pp.error).toBe('Moving from one pool straight into another is not built yet. Take it out to your wallet first.');
+    expect(pp.error).toBe('Maxxing from one pool straight into another is not built yet. Take it out to your wallet first.');
     const eb = await buildPlan({ wallet, from: leg('wallet', 'USDC'), to: poolLeg, amount: '1', exitBoth: true }, fakeConn());
-    expect(eb.error).toBe('Taking both coins out as they are only applies to a move out of a pool.');
+    expect(eb.error).toBe('Taking both coins out as they are only applies to a maxx out of a pool.');
   });
 });
 
@@ -145,7 +145,7 @@ describe('a move out of a pool that does not fit', () => {
     vi.stubGlobal('fetch', vi.fn(async (u: string) => (new URL(String(u)).pathname.endsWith('/swap/v1/swap-instructions') ? json(big) : base(u))));
     const p = await buildPlan({ wallet, from: poolLeg, to: leg('wallet', 'SOL'), amount: '0.005' }, fakeConn());
     expect(p.ok).toBe(false);
-    expect(p.error).toBe('Moving this pool share to SOL in your wallet takes more steps than one approval can hold. Take both coins out first, then move each.');
+    expect(p.error).toBe('Maxxing this pool share to SOL in your wallet takes more steps than one approval can hold. Take both coins out first, then maxx each.');
     expect(simulated).toHaveLength(0);
   });
 });

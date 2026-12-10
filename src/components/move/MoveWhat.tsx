@@ -52,7 +52,7 @@ function Group({ head, list, onPick }: { head: string; list: Mover[]; onPick: (h
 /** "Move here" with a wallet loaded: which holding goes to the chosen place. Same kind of coin first. */
 export function MoveWhat({ to, holdings, onPick, onClose, inline, sample, error }: Props) {
   const movers = useMemo(() => moversFor(holdings, to), [holdings, to]);
-  const title = `Move what? To ${targetName(to)}${sample ? " (sample)" : ""}`;
+  const title = `Maxx what? To ${targetName(to)}${sample ? " (sample)" : ""}`;
   return (
     <Dialog title={title} onClose={onClose} inline={inline}>
       {movers.length === 0 ? (

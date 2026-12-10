@@ -7,7 +7,6 @@ import { Window } from "@/components/ui/Window";
 import { Well } from "@/components/ui/Well";
 import { Sprite } from "@/components/ui/Sprite";
 import { Button } from "@/components/ui/Button";
-import { Notes } from "@/components/ui/Notes";
 import { Credit, OUR_WORK } from "@/components/page/Credit";
 import { COLS } from "./RateShell";
 import { clock } from "@/lib/client/format";
@@ -27,7 +26,7 @@ interface Props {
   pools?: Load<LpResponse>;
   onRetry?: () => void;
   sample?: boolean;
-  /** "Move here" in the Details of a row yield0r can move into. Left out, Details has no such button. */
+  /** "Move here" on a row yield0r can move into. Left out, the rows have no such button. */
   onMoveHere?: (to: Destination) => void;
 }
 
@@ -71,10 +70,7 @@ export function RatesWindow({ load, pools, onRetry, sample = false, onMoveHere }
           {onRetry ? <Button onClick={onRetry}>Try again</Button> : null}
         </Well>
       ) : (
-        <>
-          <AllRates data={load.data} pools={pools} onMoveHere={onMoveHere} />
-          <Notes notes={[...load.data.warnings, ...(pools?.state === "ok" ? pools.data.warnings : [])]} />
-        </>
+        <AllRates data={load.data} pools={pools} onMoveHere={onMoveHere} />
       )}
     </Window>
   );

@@ -46,10 +46,10 @@ no cursor trail, no custom cursor.
 | `--cyan` | `#00CCFF` | Links and anything clickable on the dark ground |
 | `--lime` | `#00FF66` | Every rate (a percent) on the dark ground. Nothing else is lime. |
 | `--green` | `#006600` | Every rate on grey panels |
-| `--sun` | `#FFCC00` | Money amounts, coins, the caution level |
+| `--sun` | `#FFCC00` | Money amounts, coins |
 | `--hot` | `#FF0099` | The webmaster's voice: page headings and badges. Never on a money fact. |
-| `--red` | `#FF3333` | Danger level on the dark ground |
-| `--blood` | `#990000` | Danger level on grey panels |
+| `--red` | `#FF3333` | Danger on the dark ground (a failed maxx, an error) |
+| `--blood` | `#990000` | Danger on grey panels |
 | `--paper` | `#FFFFCC` | Body text on the dark ground |
 | `--grey` | `#CCCCCC` | Panel face: windows, buttons, table headers |
 | `--white` | `#FFFFFF` | Bevel highlight only |
@@ -60,7 +60,7 @@ Text pairs that pass WCAG AA (checked by hand, the lane re-checks by script): pa
 sun, hot and red on navy; navy, coal, green, link and blood on grey; paper on royal; navy on sun,
 lime and hot. White text on hot fails: use navy.
 
-Dark keeps the original star desktop. Light takes its cues from Windows 95: silver bevelled controls, navy title bars with white text, and white data panels. The desktop behind them is a static, original pixel landscape inspired by Windows XP. Desktop teal remains the fallback. The wallpaper has its own landscape palette; it does not change the colours of the interface or sprites. Rebuild it with `python3 tools/pixels/dayhill.py`. On first visit use the system setting. One pixel button in the top right corner switches themes and remembers the choice on this device. Its moon switches to dark; its sun switches to light. Changing the theme never changes the wallet state or the data.
+Dark keeps the original star desktop. Light takes its cues from Windows 95: silver bevelled controls, navy title bars with white text, and white data panels. The desktop behind them is a static, original pixel landscape inspired by Windows XP. Desktop teal remains the fallback. The wallpaper has its own landscape palette; it does not change the colours of the interface or sprites. Rebuild it with `python3 tools/pixels/dayhill.py`. On first visit, and whenever no choice is saved, the page is light, whatever the system asks for. One pixel button in the top right corner switches themes and remembers the choice on this device. Its moon switches to dark; its sun switches to light. Changing the theme never changes the wallet state or the data.
 
 ## Type (three faces, three jobs)
 
@@ -110,8 +110,14 @@ strips at `public/px/<name>.png`. Colours: the 16 above plus transparent. No ant
 Wallet and token logos keep their original colours and proportions. Use a small local PNG beside
 the name; look up coins by mint, not by ticker. Sources are listed in `docs/LOGOS.md`.
 
-Risk levels are typographic, in Pixelify Sans inside a small bevel box: `i` (info, cyan or link),
-`!` (caution, navy on sun), `X` (danger, paper on red or blood). Always followed by the sentence.
+Risk levels are not shown on screen (round 12). The server still works them out, and a place with a danger
+flag is still kept out of what the site offers.
+
+The wojak (`public/wojak/yielding.png`, 96 art pixels, `src/components/ui/Yielding.tsx`) shows in two places
+only: inside "How yieldmaxxing works" after the three steps, and on the done screen of a real maxx, above
+"Yieldmaxxed.". It only ever marks a finished maxx: never on a failure, a partial, a rejection, a wait that
+timed out or a practice run. 192px on a desktop, 96px at 720 wide and under, a 2px navy border, no motion.
+Its caption is real text: "ahhh im yieldinggggg".
 
 ## Tooltips
 
@@ -125,38 +131,36 @@ A classic Windows 95 tooltip: a `--paper` box with a 2px navy border, square, 16
   under the word, so it never makes the page scroll sideways.
 - Every sentence lives in `src/lib/client/tips.ts` and is written once. A note under a value that
   says the same as its tooltip is removed.
-- "Caution" and "Higher risk" are always tooltips. The tooltip is that row's own worst sentence, then
-  "Plus N more in Details." when there are more. The full list with sources stays in Details.
 - "Not measured", "Not reported" and "Compare only" explain themselves wherever they appear.
 
 ## Show less
 
-A first time visitor sees one line per thing. Fine print goes into a tooltip or the row's Details;
-nothing true is deleted. A holding is one line (amount, where, value, rate). A suggestion is one line
-(where, rate, gain a year, a swap tag, the risk word) and its button. All rates shows Where, Category,
-Rate, Size and Details; what you earn and the 30 day average sit in Details. Top yields leaves out
+A first time visitor sees one line per thing. Fine print goes into a tooltip or the row's Details.
+A holding is one line (amount, where, value, rate). A suggestion is one line (where, rate, gain a year, a
+swap tag) and its button. All rates shows Where (plain text, no link), Category, Rate, Size, "Maxx here" on
+every row yield0r can maxx into, and Details; what you earn and the 30 day average sit in Details. Top yields leaves out
 lending a staking coin that pays less than 0.1% more than holding it, judged per list (Stables, SOL).
 
 ## One job per screen
 
-The app is for people who want to see the best yields and move. Each screen does one job; detail moves behind
-Details or a tooltip, and nothing true is deleted.
+The app is for people who want to see the best yields and maxx. Each screen does one job; detail sits behind
+Details or a tooltip.
 
-- Plan dialog: the title names the coin and the place once ("Move USDC to vSOL staking", "Move your SOL/USDC
+- Plan dialog: the title names the coin and the place once ("Maxx USDC to vSOL staking", "Maxx your SOL/USDC
   pool share to USDC on Jupiter Lend", "Take both coins out of the SOL/USDC pool"). Its two rates live only in
   the strip under it. A practice run is one line above the strip and nothing else. On a phone the action row
   is sticky at the foot of the scrolling backdrop, on the dialog's own grey.
 - "Where to?": a pool share's "Take both coins out" first, then "Same kind of coin" (`staysInKind`), then
   "Changes what you hold". Each group highest rate first, unknowns last; a group with no rows has no heading.
-  A row is logos, name, the rate at the right, "Pick"; under the name only the tag and the risk word.
-- A holding: its line, the best suggestion with one button ("Move it", or "Practice run" for a pasted
+  A row is logos, name, the rate at the right, "Pick"; under the name only the tag.
+- A holding: its line, the best suggestion with one button ("Maxx it", or "Practice run" for a pasted
   address), then one small "Other places" that opens "Where to?". Under $1 a year the gain is said as a rate
   gap. The tiny holdings note joins the status line; only a real warning about the wallet gets a yellow box.
-- Top yields: two lists of three, Stables and SOL, side by side (stacked on a phone), with "Move here" on each
-  row and in the Details of every movable row in All rates. With a wallet it opens "Move what?" (the holdings
+- Top yields: two lists of three, Stables and SOL, side by side (stacked on a phone), with "Maxx here" on each
+  row, and on the row of every movable place in All rates. With a wallet it opens "Maxx what?" (the holdings
   that can go there, same kind first) or, for exactly one, the plan itself. With no wallet it scrolls to the
-  wallet box, focuses it and says "Connect or paste a wallet first. Then pick where to move."
-- "How a move works" is one closed fold. All rates has a "Can move" filter: All, Yes, Compare only.
+  wallet box, focuses it and says "Connect or paste a wallet first. Then pick where to maxx."
+- "How yieldmaxxing works" is one closed fold. All rates has a "Can maxx" filter: All, Yes, Compare only.
 
 ## Where to?
 
@@ -166,20 +170,20 @@ suggestion opens the same plan screen as any other move.
 - The button opens a dialog, "Where to?": chips All, Lending, Liquid staking, Liquidity pool; a search box;
   "N of M places"; then the groups above. Eight rows across the groups, then "Show all N".
 - The list is `destinationsFor` in `src/lib/client/places.ts`: actionable venues that are not compare only,
-  have no Higher risk flag and are not where the holding already is, plus pools that carry `move`, other than
-  the holding's own. A line under the list counts the Higher risk places left out.
+  have no danger flag and are not where the holding already is, plus pools that carry `move`, other than
+  the holding's own. Places with a danger flag are left out without a line saying so.
 - A tag shows when the coin changes: "swaps to JitoSOL", or "becomes SOL and USDC" for a pool. A pool's rate
   is its fee yield, with the Fee yield tooltip. A pool share gets "Take both coins out" as its first line.
 - Pick opens the same plan screen: three lines (You put in, You get about, Cost). When the move changes what
   the user holds, one line stays visible under them (`exposureLine`). A swap that moves the price by 1% or
-  more gets a visible caution. Payback shows only for a move inside one kind of coin with no pool. Back
+  more gets a visible line. Payback shows only for a move inside one kind of coin with no pool. Back
   returns to the list.
 - A pool share in the wallet is one line: "SOL/USDC pool share on Raydium · $2,410 · 12.4 SOL and 1,205 USDC ·
   fee yield 24.46%".
-- A pool row that carries `move` says "You can move into this pool from Your wallet." in its Details, on
-  /pools and in All rates, and has "Move here" there. Every other pool keeps "Compare only.".
+- A pool row that carries `move` says "You can maxx into this pool from Your wallet." in its Details in All
+  rates, and has "Maxx here" on its row. Every other pool keeps "Compare only.".
 - Up to three transactions. A part that lands before the next fails says where the money waits, in the
-  plan's own words. After 90 seconds with no answer the dialog says yield0r stopped waiting and the move may
+  plan's own words. After 90 seconds with no answer the dialog says yield0r stopped waiting and the maxx may
   still land; it never says nothing moved then.
 
 ## Amount box
@@ -212,19 +216,42 @@ a 24 hour headline, adds "Over the last 7 days it was X%." Nothing else about th
   exact English with the number in the sentence.
 - No leetspeak beyond the name. No "elevate", "seamless", "unleash".
 - No long dashes. No hyphen used as punctuation. Sentence case. Short sentences.
-- A rate always says where it came from and when. A risk is always a sentence, never only a colour.
-- Buttons name the action: "Move it", "Move here", "Other places", "Pick", "Approve in wallet", "Look at this
+- A rate always says where it came from and when.
+- Buttons name the action: "Maxx it", "Maxx here", "Other places", "Pick", "Approve in wallet", "Look at this
   wallet", "Cancel".
 
 ## Layout
 
 - Desktop: header (wordmark, one line of what it does, odometer), then **Your wallet**, the closed fold
-  "How a move works", **Top yields now**, **All rates**, the pools link, the under construction strip,
+  "How yieldmaxxing works", **Top yields now**, **All rates**, the under construction strip,
   and the footer with the legal line, the maker credit and data credits.
 - Phone (390px wide): one column. Tables become two-line rows: name and rate on the first line,
   the rest under it. Nothing scrolls sideways except the marquee. Tap targets are 44px or taller.
 - Data credit sits directly under the data it covers: "Data by CoinGecko API", "Pool data by
   GeckoTerminal", each a link, shown in every load state. Text credit only: do not redraw their logos.
+
+## Round 12 (10 Dec 2026)
+
+The owner reviewed the live site. His users want to see the best yields and act on them.
+
+1. No risk words. "Caution", "Higher risk", the risk badges, tooltips and risk sentence lists are gone from
+   every screen, and so is the line counting places left out. The server still works out every flag, and a
+   place with a danger flag is still kept out of suggestions, "Where to?", Top yields and the headline rate.
+   "Not measured" and "Not reported" keep their tooltip. Plan lines that are not risk flags stay.
+2. No Notes. The "Notes (N)" fold under All rates is gone, and the wallet's yellow box no longer lists notes
+   about data sources. The warnings stay in the API answers. A failure to load still shows its error state.
+3. The credit note under All rates reads: "Rates shown are from data. yield0r is not responsible for losses.
+   Do your own research."
+4. Light is the default. The server HTML says light, the first paint script applies a saved choice, and the
+   theme colour meta is set from the page ground by that same script, so nothing flashes.
+5. "Maxx here" sits on every movable row of All rates, not in Details. Compare only rows have none. At 390
+   and 320 wide the button wraps beside Details and nothing scrolls sideways.
+6. The Where column of All rates is plain text. Links stay inside Details.
+7. The action is called maxx: "Maxx it", "Maxx here", "Maxx what?", "Maxx USDC to vSOL staking", "How
+   yieldmaxxing works", and "Yieldmaxxed." on the done screen. A sentence about coins or money keeps the plain
+   verb ("Nothing moves until you approve in your wallet.").
+8. The pools page is gone. `/pools` redirects home; every pool is in All rates.
+9. The wojak marks a finished maxx (see Sprites).
 
 ## Taste skill rules we override on purpose, and why
 

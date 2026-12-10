@@ -21,9 +21,9 @@ const small: Portfolio = {
 const base = { yields: ok(MOCK_YIELDS), wallet: ok(MOCK_PORTFOLIO) as Load<Portfolio>, pools: MOCK_POOLS };
 
 export const SIMPLE_STATES: LabState[] = [
-  { id: "move-what", label: "Move what? (to Jupiter Lend USDC)", ...base, moveWhat: { kind: "venue", venue: jupUsdc } },
-  { id: "move-what-pool", label: "Move what? (to a pool)", ...base, moveWhat: { kind: "pool", pool: MOCK_POOL } },
-  { id: "move-what-none", label: "Move what? (nothing can move)", ...base, wallet: ok({ ...MOCK_PORTFOLIO, holdings: [MOCK_LP_HOLDING], suggestions: [] }), moveWhat: { kind: "pool", pool: MOCK_POOL } },
-  { id: "move-here-nowallet", label: "Move here with no wallet", yields: ok(MOCK_YIELDS), wallet: null, hint: NO_WALLET_HINT },
+  { id: "move-what", label: "Maxx what? (to Jupiter Lend USDC)", ...base, moveWhat: { kind: "venue", venue: jupUsdc } },
+  { id: "move-what-pool", label: "Maxx what? (to a pool)", ...base, moveWhat: { kind: "pool", pool: MOCK_POOL } },
+  { id: "move-what-none", label: "Maxx what? (nothing can go there)", ...base, wallet: ok({ ...MOCK_PORTFOLIO, holdings: [MOCK_LP_HOLDING], suggestions: [] }), moveWhat: { kind: "pool", pool: MOCK_POOL } },
+  { id: "move-here-nowallet", label: "Maxx here with no wallet", yields: ok(MOCK_YIELDS), wallet: null, hint: NO_WALLET_HINT },
   { id: "holdings-small", label: "Holdings: gains under $1, tiny holdings", ...base, wallet: ok(small) },
 ];

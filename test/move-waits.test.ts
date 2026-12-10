@@ -27,7 +27,7 @@ describe('waitsAs', () => {
     const d = drafts(g);
     expect(waitsAs(b, d)).toEqual(['in your wallet as 5 USDC', 'in your wallet as at least 0.06 SOL', 'in Kamino Lend as 0.06 SOL']);
     expect(nativeAfterFirst(b, d)).toBe(BigInt(0));
-    expect(manyTxWarning(b, d)).toBe('This move needs three transactions. Your wallet asks once. If the second one fails, your money waits in your wallet as 5 USDC. If the third one fails, it waits in your wallet as at least 0.06 SOL.');
+    expect(manyTxWarning(b, d)).toBe('This maxx needs three transactions. Your wallet asks once. If the second one fails, your money waits in your wallet as 5 USDC. If the third one fails, it waits in your wallet as at least 0.06 SOL.');
   });
 
   it('is one entry naming the end for a move of one transaction, with no warning', () => {
@@ -41,7 +41,7 @@ describe('waitsAs', () => {
   it('names where the money really waits for two transactions, in a pool move or outside one', () => {
     const g = [group('withdraw', 300), group('swap', 300), group('deposit', 700)];
     const after = ['in your wallet as 5 USDC', 'in your wallet as at least 0.04 SOL and 2.5 USDC', 'in the SOL/USDC pool on Raydium as about 0.02 SOL-USDC'];
-    const want = 'This move needs two transactions. Your wallet asks once. If the second one fails, your money waits in your wallet as at least 0.04 SOL and 2.5 USDC.';
+    const want = 'This maxx needs two transactions. Your wallet asks once. If the second one fails, your money waits in your wallet as at least 0.04 SOL and 2.5 USDC.';
     expect(manyTxWarning(built(g, after, [BigInt(0), BigInt(0), BigInt(0)]), drafts(g))).toBe(want);
     expect(manyTxWarning(built(g, after, [BigInt(0), BigInt(0), BigInt(0)], true), drafts(g))).toBe(want);
   });
@@ -50,11 +50,11 @@ describe('waitsAs', () => {
     const g = [group('withdraw', 700), group('swap', 800)];
     const after = ['in your wallet as 5 USDC', 'in your wallet as at least 0.06 JitoSOL'];
     expect(manyTxWarning(built(g, after, [BigInt(0), BigInt(0)]), drafts(g)))
-      .toBe('This move needs two transactions. Your wallet asks once. If the second one fails, your money waits in your wallet as 5 USDC.');
+      .toBe('This maxx needs two transactions. Your wallet asks once. If the second one fails, your money waits in your wallet as 5 USDC.');
   });
 
   it('says plainly when even three transactions are not enough, and lists coins for the wait', () => {
-    expect(tooLargeText()).toBe('This move is too large to fit in three Solana transactions.');
+    expect(tooLargeText()).toBe('This maxx is too large to fit in three Solana transactions.');
     const c = (symbol: string, raw: number, decimals: number) => ({ mint: symbol, symbol, decimals, raw: BigInt(raw) });
     expect(atLeast([c('SOL', 82_600_000, 9), c('USDC', 5_000_000, 6)])).toBe('at least 0.0826 SOL and 5 USDC');
     expect(atLeast([c('SOL', 0, 9), c('USDC', 5_000_000, 6)])).toBe('at least 5 USDC');

@@ -56,7 +56,7 @@ describe('sendSigned', () => {
     const extra = new TransactionInstruction({ programId: Keypair.generate().publicKey, keys: [], data: Buffer.alloc(1) });
     const sendRawTransaction = vi.fn().mockResolvedValue(SIG);
     const plain = await sendSigned({ transaction: signed([SystemProgram.transfer({ fromPubkey: kp.publicKey, toPubkey: kp.publicKey, lamports: 1 })]) }, mockConn({ sendRawTransaction }));
-    expect(plain).toEqual({ ok: false, error: 'That transaction is not a yield0r move, so it was not sent.' });
+    expect(plain).toEqual({ ok: false, error: 'That transaction is not a yield0r maxx, so it was not sent.' });
     expect((await sendSigned({ transaction: signed([extra]) }, mockConn({ sendRawTransaction }))).ok).toBe(false);
     expect(sendRawTransaction).not.toHaveBeenCalled();
     expect((await sendSigned({ transaction: signed([lendIx(), extra]) }, mockConn({ sendRawTransaction }))).ok).toBe(true);

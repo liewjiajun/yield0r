@@ -2,6 +2,7 @@
 import type { Portfolio, YieldsResponse } from "@/lib/types";
 import type { Load } from "@/lib/client/load";
 import { TIP } from "@/lib/client/tips";
+import { hasDanger } from "@/components/rates/view";
 
 export interface OdoView {
   label: string;
@@ -19,7 +20,7 @@ export function bestRate(load: Load<YieldsResponse>): OdoView {
   if (load.state === "error") return { ...base, value: null, note: "Rates are unavailable right now." };
   // The headline never shows a place with a danger flag, the same rule the suggestions follow.
   const top = load.data.venues
-    .filter((v) => v.actionable && !v.rateUnknown && !v.risk.some((f) => f.level === "danger"))
+    .filter((v) => v.actionable && !v.rateUnknown && !hasDanger(v))
     .sort((a, b) => b.rate.apy - a.rate.apy)[0];
   if (!top) return { ...base, value: null, note: "No rates came back this time." };
   return { ...base, value: `${top.rate.apy.toFixed(2)}%`, note: top.name };
@@ -34,7 +35,7 @@ export function yearlyEarning(p: Portfolio): OdoView {
     ...base,
     value: `$${v.toLocaleString("en-US")}`,
     note: better
-      ? `At today's rates. With the best move for each coin: about $${Math.round(p.bestPerYearUsd ?? 0).toLocaleString("en-US")}.`
+      ? `At today's rates. With the best maxx for each coin: about $${Math.round(p.bestPerYearUsd ?? 0).toLocaleString("en-US")}.`
       : "At today's rates, where your coins sit now.",
   };
 }

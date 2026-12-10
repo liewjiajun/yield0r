@@ -67,10 +67,6 @@ html[data-theme="light"] .how-step {
   --a: var(--link);
   --danger: var(--blood);
   --focus: var(--navy);
-  --info-face: var(--grey);
-  --info-ink: var(--link);
-  --danger-face: var(--blood);
-  --danger-ink: var(--paper);
   --stripe: var(--paper);
   --line: var(--grey);
   color: var(--ink);
@@ -98,10 +94,6 @@ html[data-theme="light"] .foot {
   --a: var(--link);
   --danger: var(--blood);
   --focus: var(--navy);
-  --info-face: var(--grey);
-  --info-ink: var(--link);
-  --danger-face: var(--blood);
-  --danger-ink: var(--paper);
   background: var(--grey);
   color: var(--ink);
 }
@@ -219,7 +211,7 @@ html[data-theme="light"] .state.warn {
   background: var(--paper);
 }
 
-/* How a move works: a window holding three white panels */
+/* How yieldmaxxing works: a window holding three white panels */
 html[data-theme="light"] .how {
   gap: 0;
 }
@@ -233,6 +225,16 @@ html[data-theme="light"] .how-fold > summary {
 html[data-theme="light"] .how-steps {
   margin-top: 0;
   padding: 16px;
+}
+
+html[data-theme="light"] .how .yielding {
+  margin: 0 16px 16px;
+}
+
+html[data-theme="light"] .how .yielding-cap {
+  padding: 0;
+  color: var(--navy);
+  background: transparent;
 }
 
 html[data-theme="light"] .how-note {
@@ -272,7 +274,6 @@ html[data-theme="light"] .credits {
 /* Text that the components colour paper for the dark ground. On a pale panel it takes the panel's ink.
    Listed by class so later notes and disclosures get it by reusing these classes. */
 html[data-theme="light"] .where-note,
-html[data-theme="light"] .risks-none,
 html[data-theme="light"] .tick-src,
 html[data-theme="light"] .rates .where-name .tag,
 html[data-theme="light"] .tab-panel .tag:not(.tag-measured):not(.tag-stated),

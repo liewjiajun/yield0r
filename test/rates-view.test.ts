@@ -14,10 +14,9 @@ import {
 } from '../src/components/rates/view';
 import { familyOf } from '../src/components/rates/family';
 import { RatesWindow } from '../src/components/rates/RatesWindow';
-import { RatesTable, STAKING_NOTE } from '../src/components/rates/RatesTable';
+import { RatesTable, STAKING_NOTE, STAKING_NOTE_LLAMA, stakingNote } from '../src/components/rates/RatesTable';
 import { TopYields } from '../src/components/rates/TopYields';
 import { WalletWindow } from '../src/components/wallet/WalletWindow';
-import { PoolsWindow } from '../src/components/pools/PoolsWindow';
 import { Footer, LEGAL, MAKER_URL } from '../src/components/page/Footer';
 import { OUR_WORK } from '../src/components/page/Credit';
 import { MOCK_PORTFOLIO } from '../src/lib/client/mock-wallet';
@@ -28,7 +27,7 @@ const venue = (id: string, apy: number, over: Partial<Venue> = {}): Venue => ({
   ...base, id, name: `${id} venue`, rate: { ...base.rate, apy }, actionable: true, rateUnknown: undefined, risk: [], ...over,
 });
 const lst = (id: string, apy: number, unknown = false) =>
-  venue(id, apy, { protocol: 'lst', protocolName: 'Jito', deposit: T.SOL, receipt: T.JitoSOL, family: 'SOL', rateUnknown: unknown || undefined });
+  venue(id, apy, { protocol: 'lst', protocolName: 'Jito', deposit: T.SOL, receipt: T.JitoSOL, family: 'SOL', rateUnknown: unknown || undefined, rate: { ...base.rate, apy, method: 'measured', source: 'CoinGecko price history, 60 days' } });
 const watch = (id: string, apy: number, protocolName: string, deposit = T.USDC, family: Family = 'USD') =>
   venue(id, apy, { protocol: 'watch', protocolName, name: `${deposit.symbol} on ${protocolName}`, deposit, family, actionable: false });
 const pool = (address: string, over: Partial<LpPool> = {}): LpPool => ({
@@ -99,7 +98,7 @@ describe('pool fee yield', () => {
     expect(row).not.toMatch(/0\.00%/);
   });
 
-  it('says which window the rate used, compare only, and links to /pools and the source', () => {
+  it('says which window the rate used, compare only, and links to the source but not to a pools page', () => {
     const html = renderToStaticMarkup(createElement(RatesTable, {
       rows: [
         lpRow(pool('sample-7', { fee7dUsd: 700, fee24hUsd: null })),
@@ -112,22 +111,16 @@ describe('pool fee yield', () => {
     expect(t).toContain('Fee yield from the last 24 hours of fees over pool size, as a yearly rate. Not a guaranteed return.');
     expect(t).toContain('Fee yield from the last 24 hours of fees over pool size, as a yearly rate. Over the last 7 days it was 100.00%. Not a guaranteed return.');
     expect(t.match(/Over the last 7 days/g)).toHaveLength(1);
-    expect(html).toContain('href="/pools"');
+    expect(html).not.toContain('href="/pools"');
     expect(html).toContain('href="https://www.geckoterminal.com/solana/pools/sample-7"');
   });
 
-  it('a pool that carries move says you can move into it; every other pool stays compare only', () => {
+  it('a pool that carries move says you can maxx into it; every other pool stays compare only', () => {
     const move = { lpMint: 'sample-lp', lpDecimals: 9 };
     const html = renderToStaticMarkup(createElement(RatesTable, { rows: [lpRow(pool('sample-m', { fee7dUsd: 700, move }))], caption: 'x' }));
     const t = text(html);
-    expect(t).toContain('Not a guaranteed return. You can move into this pool from Your wallet.');
+    expect(t).toContain('Not a guaranteed return. You can maxx into this pool from Your wallet.');
     expect(t).not.toContain('Compare only');
-    const pw = text(renderToStaticMarkup(createElement(PoolsWindow, {
-      load: { state: 'ok', data: { at: AT, pools: [pool('sample-m', { move }), pool('sample-c')], warnings: [] } }, onRetry: () => undefined, now: Date.parse(AT),
-    })));
-    expect(pw).toContain('For comparison only, except pools whose Details say you can move into them.');
-    expect(pw).toContain('You can move into this pool from Your wallet.');
-    expect(pw).toContain('Compare only.');
   });
 });
 
@@ -237,6 +230,18 @@ describe('All rates window', () => {
     expect(text(html)).toContain(STAKING_NOTE);
     expect(STAKING_NOTE).toBe('Staking rewards measured from 60 days of CoinGecko prices.');
   });
+
+  it('names the source of a staking rate: CoinGecko prices, or the DefiLlama 30 day fallback', () => {
+    expect(stakingNote('CoinGecko price history, 60 days')).toBe(STAKING_NOTE);
+    expect(stakingNote('DefiLlama, 30 day average')).toBe('Staking rate from DefiLlama, 30 day average.');
+    expect(STAKING_NOTE_LLAMA).toBe('Staking rate from DefiLlama, 30 day average.');
+    expect(stakingNote('DefiLlama')).toBeNull();
+    const v = lst('d', 6.5);
+    const llama = { ...v, rate: { ...v.rate, source: 'DefiLlama, 30 day average' } };
+    const t = text(renderToStaticMarkup(createElement(RatesTable, { rows: [venueRow(llama)], caption: 'x' })));
+    expect(t).toContain('Staking rate from DefiLlama, 30 day average.');
+    expect(t).not.toContain(STAKING_NOTE);
+  });
 });
 
 describe('CoinGecko credit under every data window, in every state', () => {
@@ -249,8 +254,9 @@ describe('CoinGecko credit under every data window, in every state', () => {
       }
     }
     const rates = text(renderToStaticMarkup(createElement(RatesWindow, { load: { state: 'loading' }, pools: { state: 'loading' } })));
-    expect(rates).toContain(OUR_WORK);
-    expect(rates).toContain("Data by CoinGecko API and GeckoTerminal. Rates shown as measured, risk levels and suggestions are yield0r's own.");
+    expect(OUR_WORK).toBe('Rates shown are from data. yield0r is not responsible for losses. Do your own research.');
+    expect(rates).toContain('Data by CoinGecko API and GeckoTerminal. Rates shown are from data. yield0r is not responsible for losses. Do your own research.');
+    expect(rates).not.toMatch(/risk levels/);
     const loaded = renderToStaticMarkup(createElement(RatesWindow, { load: ok(yields(MOCK_VENUES)), pools: { state: 'loading' } }));
     expect(loaded).toContain('href="https://www.geckoterminal.com"');
     expect(text(loaded)).toContain('Updated ');
@@ -265,11 +271,11 @@ describe('CoinGecko credit under every data window, in every state', () => {
     expect(html).toContain(CG);
   });
 
-  it('the pools table carries CoinGecko and GeckoTerminal', () => {
-    for (const load of [{ state: 'loading' } as const, ok<LpResponse>({ at: AT, pools: [], warnings: [] })]) {
-      const t = text(renderToStaticMarkup(createElement(PoolsWindow, { load })));
-      expect(t).toContain('Data by CoinGecko API');
-      expect(t).toContain('Pool data by GeckoTerminal');
+  it('All rates with pools carries CoinGecko and GeckoTerminal, now that the pools page is gone', () => {
+    for (const pools of [{ state: 'loading' } as const, ok<LpResponse>({ at: AT, pools: [], warnings: [] })]) {
+      const html = renderToStaticMarkup(createElement(RatesWindow, { load: ok(yields(MOCK_VENUES)), pools }));
+      expect(text(html)).toContain('Data by CoinGecko API and GeckoTerminal.');
+      expect(html).toContain('href="https://www.geckoterminal.com"');
     }
   });
 });
@@ -288,22 +294,19 @@ describe('footer', () => {
     expect(t).toContain('Data by CoinGecko API');
   });
 
-  it('lists CoinGecko once even when the server names it too, and the pools page uses the same footer', () => {
+  it('lists CoinGecko once even when the server names it too', () => {
     const html = renderToStaticMarkup(createElement(Footer, { credits: [{ label: 'Price data provided by CoinGecko', url: 'https://www.coingecko.com/en/api' }, { label: 'Yield data by DefiLlama', url: 'https://defillama.com/yields' }] }));
     expect((html.match(/coingecko\.com\/en\/api/g) ?? []).length).toBe(1);
     expect(text(html)).toContain('Yield data by DefiLlama');
-    const page = readFileSync(new URL('../src/components/pools/PoolsPage.tsx', import.meta.url), 'utf8');
-    expect(page).toContain('<Footer credits={credits}');
-    expect(page).not.toContain('not financial advice');
   });
 });
 
 describe('home page', () => {
   const app = readFileSync(new URL('../src/components/app/App.tsx', import.meta.url), 'utf8');
-  it('has no animation switch and keeps the order wallet, how it works, Top yields, All rates, pools, still building', () => {
+  it('has no animation switch and keeps the order wallet, how it works, Top yields, All rates, still building', () => {
     expect(app).not.toMatch(/StopAnimations|Stop animations/);
     const at = (s: string) => app.indexOf(s);
-    const order = ['<WalletWindow', '<HowItWorks', '<TopYields', '<RatesWindow', '<PoolsLink', '<StillBuilding', '<Footer'].map(at);
+    const order = ['<WalletWindow', '<HowItWorks', '<TopYields', '<RatesWindow', '<StillBuilding', '<Footer'].map(at);
     expect(order.every((n) => n > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     const layout = readFileSync(new URL('../src/app/layout.tsx', import.meta.url), 'utf8');

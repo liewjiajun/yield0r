@@ -60,7 +60,7 @@ export const MOCK_PLAN_FAILED: MovePlan = {
 // Restake sample: JitoSOL already staked, moved to JupSOL. Rounded from a real plan that yield0r built and
 // simulated on Solana on 8 Dec 2026 for a public wallet holding JitoSOL (20 JitoSOL, one transaction, test run
 // passed). The rates are yield0r's own 30 day measurements from CoinGecko price history on the same day.
-const STAKE_SRC = "Measured from CoinGecko price history, 30 days";
+const STAKE_SRC = "CoinGecko price history, 60 days";
 const stake = (apy: number) => ({ apy, baseApy: apy, rewardApy: 0, apy30dMean: null, method: "measured" as const, source: STAKE_SRC, at: AT });
 const dip = (symbol: string, d: number) => ({
   code: "lst-dip", level: "caution" as const, text: `The deepest fall of ${symbol} against SOL in the last 30 days was ${d.toFixed(2)}%.`, value: d, source: "CoinGecko price history, 30 days",
