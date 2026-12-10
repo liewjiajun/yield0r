@@ -7,7 +7,7 @@ export const TOP_COUNT = 5;
 
 /**
  * The overview at the top of the home page: the highest rates yield0r can move you to. A row whose
- * rate could not be measured, or that is compare only, is never part of it.
+ * rate could not be measured, or that yield0r cannot maxx into, is never part of it.
  */
 /** True when a place carries a danger flag. Such a place is never offered: not in Top yields, suggestions, "Where to?" or the headline rate. */
 export const hasDanger = (v: Pick<Venue, "risk">) => v.risk.some((f) => f.level === "danger");
@@ -157,14 +157,13 @@ export function filterRows(rows: RateRow[], f: RateFilter, familyOf: (mint: stri
       (!f.fam || rowFamily(r, familyOf) === f.fam) &&
       (!f.asset || rowSymbols(r).includes(f.asset)) &&
       (!f.venue || rowVenue(r) === f.venue) &&
-      (!f.move || rowMovable(r) === (f.move === "yes")) &&
       rowMatches(r, f.q),
   );
   return sortRows(kept, f.sort);
 }
 
 export function isRateFiltered(f: RateFilter): boolean {
-  return f.q.trim() !== "" || f.cat !== "" || f.fam !== "" || f.asset !== "" || f.venue !== "" || f.move !== "";
+  return f.q.trim() !== "" || f.cat !== "" || f.fam !== "" || f.asset !== "" || f.venue !== "";
 }
 
 export function clearRateFilter(f: RateFilter): RateFilter {

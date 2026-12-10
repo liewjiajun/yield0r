@@ -4,7 +4,7 @@ import { clearCache, prime, setBackgroundFetch } from '../src/lib/server/cache';
 import { parsePools, parseTokenInfo } from '../src/lib/server/geckoterminal';
 import { parseEarnTokens, type JupEarnToken } from '../src/lib/server/jupiterLend';
 import { listedReserves, parseReserves } from '../src/lib/server/kamino';
-import { llamaJupiter, llamaStaking, parseLlama, sameMarket, watchRows, type LlamaRow } from '../src/lib/server/llama';
+import { LLAMA_APP_URLS, llamaJupiter, llamaStaking, parseLlama, sameMarket, watchRows, type LlamaRow } from '../src/lib/server/llama';
 import { REGISTRY, regToken } from '../src/lib/server/prices';
 import { jupiterVenue, kaminoVenue, stack, stakingVenue, watchVenue } from '../src/lib/server/venues';
 import type { SeriesPoint } from '../src/lib/math';
@@ -142,5 +142,13 @@ describe('venue builders', () => {
     expect(v.actionable).toBe(false);
     expect(v.rate.source).toBe('DefiLlama');
     expect(v.url).toMatch(/^https:\/\/defillama\.com\/yields\/pool\//);
+  });
+
+  it('watch venue: links to the protocol app when its DefiLlama slug is listed, else to the DefiLlama pool', () => {
+    const w = watchRows(rows, (m) => regToken(m) !== undefined, new Set());
+    const listed = w.find((r) => r.project === 'jupiter-lend')!;
+    const other = w.find((r) => !Object.hasOwn(LLAMA_APP_URLS, r.project))!;
+    expect(watchVenue(listed, AT)!.url).toBe('https://jup.ag/lend/earn');
+    expect(watchVenue(other, AT)!.url).toBe(`https://defillama.com/yields/pool/${other.pool}`);
   });
 });

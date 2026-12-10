@@ -83,7 +83,7 @@ coin risks and no dollar values.
    at least $5M is listed (`/coins/markets?vs_currency=usd&category=liquid-staked-sol`, with its
    Solana mint from `/coins/list?include_platform=true`). Its rate is measured the same way. yield0r
    offers a move into one of these only when at least $1M sits in the trading pools it counts for
-   the coin; otherwise the row is compare only.
+   the coin; otherwise the row links to a Jupiter swap from SOL into the coin.
 5. **The wallet's other coins.** `/onchain/wallets/{address}/balances?networks=solana` (Pro key)
    gives the USD value of the coins in a wallet that yield0r does not track, so the wallet can say
    what they are worth. Without a Pro key, or when it does not answer within 3 s, that value is
@@ -140,14 +140,15 @@ Other sources, and what for:
 
 - **Jupiter Lend** and **Kamino Lend**: their own lending rates, and the deposit and withdrawal
   instructions for a move.
-- **DefiLlama**: 30 day averages and daily changes for lending rows, and the compare only rows.
+- **DefiLlama**: 30 day averages and daily changes for lending rows, and the watch rows (other
+  Solana pools of at least $10M that yield0r cannot maxx into).
 - **Orca** and **Raydium** public pool APIs: 24 hour and 7 day trading fees, fee per trade and
   incentives for their own pools.
 - **Meteora** DLMM API: 24 hour trading fees for Meteora DLMM pools.
 
 ## All rates
 
-One list of every rate, highest first: lending, liquid staking, compare only rows and liquidity
+One list of every rate, highest first: lending, liquid staking, watch rows and liquidity
 pools. Filters for category, asset type, asset, protocol and a search box narrow it, with a live
 count and a Clear button. Each row names its category and what you earn: interest, staking
 rewards, or trading fees (plus incentives when a pool reports some).
@@ -159,7 +160,16 @@ last 7 days instead. Details says which, and gives the 7 day figure too when it 
 without a fee figure or a size shows "Not reported". Pools are never in Top yields, never
 suggested and never in wallet earnings. A move the user picks can go into or out of a Raydium
 standard pool (constant product, on Raydium's AMM v4 program, both coins on yield0r's list, not a
-stable pool); those rows carry `move`. Every other pool is compare only.
+stable pool); those rows carry `move`.
+
+Each row has one action next to Details: "Maxx here" when yield0r can maxx into it, else "Go to
+<place>", which opens the pool or app in a new tab, with a `?` that says the user must do it on that
+site. Links checked on 10 Dec 2026: Orca concentrated pools, Raydium CLMM, Meteora DLMM and PancakeSwap v3
+open the pool on the exchange; Meteora's other (DAMM) pools open at `/pools/<address>`; Orca's older pools, Byreal, PumpSwap
+and any other exchange open the pool on GeckoTerminal; watch rows open Kamino, Jupiter Lend, Onre,
+SOL Strategies or JagPool (else DefiLlama); staking coins open a Jupiter swap from SOL into the coin,
+except MXSOL, which Jupiter did not name, so it opens Mexc. The rules are in
+`src/lib/client/elsewhere.ts`; docs/SPEC.md has the table.
 
 ## How Solana is used
 
@@ -211,12 +221,12 @@ seven days old or younger and pools reporting less than $100,000 in liquidity. D
 it is not a list of every pool on Solana.
 
 Fees belong to the whole pool. Incentives are separate. Neither is the net return of a wallet position.
-Only Raydium standard pools can be the end of a maxx the user picks; every other pool is compare only.
+Only Raydium standard pools can be the end of a maxx the user picks; every other pool links to its own page.
 
 ## Not built yet
 
 Borrowing and leveraged positions. Pool deposits and withdrawals work for Raydium standard pools
-only; concentrated pools (Orca, Raydium CLMM, Meteora DLMM) stay compare only because a deposit there
+only; concentrated pools (Orca, Raydium CLMM, Meteora DLMM) link out because a deposit there
 needs a price range. Kamino vaults. Claiming rewards.
 More protocols. Automatic rebalancing.
 

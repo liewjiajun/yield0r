@@ -10,7 +10,7 @@ import type { Load } from '../src/lib/client/load';
 import { MOCK_VENUES, T } from '../src/lib/client/mock';
 import { ALL_RATES, allRows, lpRow, venueRow, type RateRow } from '../src/components/rates/rows';
 import {
-  categoryOf, clearRateFilter, earnWord, filterRows, isRateFiltered, lpFeeYield, lpFeeYield7d, rateOptions, rowMovable, rowRate, sortRows, topYields,
+  categoryOf, clearRateFilter, earnWord, filterRows, isRateFiltered, lpFeeYield, lpFeeYield7d, rateOptions, rowRate, sortRows, topYields,
 } from '../src/components/rates/view';
 import { familyOf } from '../src/components/rates/family';
 import { RatesWindow } from '../src/components/rates/RatesWindow';
@@ -98,7 +98,7 @@ describe('pool fee yield', () => {
     expect(row).not.toMatch(/0\.00%/);
   });
 
-  it('says which window the rate used, compare only, and links to the source but not to a pools page', () => {
+  it('says which window the rate used and links to the source but not to a pools page', () => {
     const html = renderToStaticMarkup(createElement(RatesTable, {
       rows: [
         lpRow(pool('sample-7', { fee7dUsd: 700, fee24hUsd: null })),
@@ -107,7 +107,8 @@ describe('pool fee yield', () => {
       ], caption: 'x',
     }));
     const t = text(html);
-    expect(t).toContain('Fee yield from the last 7 days of fees over pool size, as a yearly rate. Not a guaranteed return. Compare only.');
+    expect(t).toContain('Fee yield from the last 7 days of fees over pool size, as a yearly rate. Not a guaranteed return.');
+    expect(t).not.toContain('Compare only');
     expect(t).toContain('Fee yield from the last 24 hours of fees over pool size, as a yearly rate. Not a guaranteed return.');
     expect(t).toContain('Fee yield from the last 24 hours of fees over pool size, as a yearly rate. Over the last 7 days it was 100.00%. Not a guaranteed return.');
     expect(t.match(/Over the last 7 days/g)).toHaveLength(1);
@@ -115,12 +116,13 @@ describe('pool fee yield', () => {
     expect(html).toContain('href="https://www.geckoterminal.com/solana/pools/sample-7"');
   });
 
-  it('a pool that carries move says you can maxx into it; every other pool stays compare only', () => {
+  it('Details never say whether a pool can be maxxed: the button or the link on the row says it', () => {
     const move = { lpMint: 'sample-lp', lpDecimals: 9 };
-    const html = renderToStaticMarkup(createElement(RatesTable, { rows: [lpRow(pool('sample-m', { fee7dUsd: 700, move }))], caption: 'x' }));
+    const html = renderToStaticMarkup(createElement(RatesTable, { rows: [lpRow(pool('sample-m', { fee7dUsd: 700, move })), lpRow(pool('sample-c', { fee7dUsd: 700 }))], caption: 'x', onMoveHere: () => undefined }));
     const t = text(html);
-    expect(t).toContain('Not a guaranteed return. You can maxx into this pool from Your wallet.');
+    expect(t).not.toContain('You can maxx into this pool');
     expect(t).not.toContain('Compare only');
+    expect(t).toContain('Maxx here');
   });
 });
 
@@ -168,13 +170,8 @@ describe('one list, highest first, unknown last', () => {
     expect(f({ q: 'orca' })).toHaveLength(3);
     expect(f({ cat: 'lp', asset: 'JitoSOL', q: 'orca', sort: 'size' })[0]).toBe('lp:sample-none');
     expect(f({ cat: 'staking', fam: 'USD' })).toEqual([]);
-    // Can move: Yes keeps rows yield0r can move into, Compare only keeps the rest; together they are every row.
-    const yes = f({ move: 'yes' }), no = f({ move: 'no' });
-    expect(yes.length + no.length).toBe(rows.length);
-    expect(yes.filter((id) => no.includes(id))).toEqual([]);
-    for (const r of rows) expect(yes.includes(r.id)).toBe(rowMovable(r));
-    expect(isRateFiltered({ ...ALL_RATES, move: 'no' })).toBe(true);
-    expect(clearRateFilter({ ...ALL_RATES, move: 'yes' })).toEqual(ALL_RATES);
+    // Round 13: the "Can maxx" filter is gone; the filter has no such key.
+    expect(Object.keys(ALL_RATES).sort()).toEqual(['asset', 'cat', 'fam', 'q', 'sort', 'venue']);
     const busy = { ...ALL_RATES, cat: 'lp' as const, q: 'x', sort: 'size' as const };
     expect(isRateFiltered(busy)).toBe(true);
     expect(clearRateFilter(busy)).toEqual({ ...ALL_RATES, sort: 'size' });

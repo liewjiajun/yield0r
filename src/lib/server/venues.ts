@@ -7,7 +7,7 @@ import { GT_ATTRIBUTION, peekTokenInfo, peekTokenPools } from './geckoterminal';
 import { fetchJupVaults, JUP_LEND_URL, type JupVault, type JupVaults } from './jupiterLend';
 import { JUP_PRICE_ATTRIBUTION } from './jupiterPrice';
 import { fetchKaminoMarketName, fetchKaminoReserves, KAMINO_MAIN, kaminoUrl, listedReserves, type KaminoReserve, type KaminoReserves } from './kamino';
-import { fetchLlama, LLAMA_ATTRIBUTION, llamaJupiter, llamaKamino, llamaPoolUrl, llamaStaking, llamaStakingRate, LLAMA_STAKING_SOURCE, projectName, watchRows, type LlamaData, type LlamaRow } from './llama';
+import { fetchLlama, LLAMA_ATTRIBUTION, llamaAppUrl, llamaJupiter, llamaKamino, llamaStaking, llamaStakingRate, LLAMA_STAKING_SOURCE, projectName, watchRows, type LlamaData, type LlamaRow } from './llama';
 import { getChart, MAX_SANE_APY, MEASURED_SOURCE, MIN_SANE_APY, peekChart, peekStake, r2Floor, SOL_CG_ID, type StakeResult } from './lst';
 import { REGISTRY, regToken, tokenInfo, WSOL, type RegToken } from './prices';
 import { coinFlags, exitUsdOf, lstDipFlag, missingFlag, notChecked, rateAboveMeanFlag, rewardShareFlag, smallPoolFlag, stakingActionable } from './risk';
@@ -176,7 +176,7 @@ export function watchVenue(r: LlamaRow, at: string): Venue | null {
   return {
     id: `watch:${r.pool}`, protocol: 'watch', protocolName: name,
     name: `${reg.symbol} on ${name}${r.poolMeta ? ` (${r.poolMeta})` : ''}`, deposit: tokenInfo(reg), receipt: null, family: reg.family,
-    rate, measured: null, apyChange1d: r.apyPct1D, tvlUsd: r.tvlUsd, actionable: false, url: llamaPoolUrl(r.pool), risk,
+    rate, measured: null, apyChange1d: r.apyPct1D, tvlUsd: r.tvlUsd, actionable: false, url: llamaAppUrl(r), risk,
   };
 }
 

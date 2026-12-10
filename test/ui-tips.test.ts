@@ -55,7 +55,6 @@ describe('the words in the table each carry their tooltip', () => {
     expect(t).toContainEqual({ word: '?', tip: esc(TIP.size) });
     expect(t).toContainEqual({ word: 'Lending', tip: esc(CATEGORY_TIP.lending) });
     expect(t).toContainEqual({ word: 'Liquid staking', tip: esc(CATEGORY_TIP.staking) });
-    expect(t).toContainEqual({ word: 'Compare only', tip: esc(TIP.compareOnly) });
   });
   it('the plan: You get about, Cost', () => {
     const t = tips(renderToStaticMarkup(createElement(PlanView, { plan: MOCK_PLAN_TWO })));

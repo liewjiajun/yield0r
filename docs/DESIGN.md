@@ -131,14 +131,15 @@ A classic Windows 95 tooltip: a `--paper` box with a 2px navy border, square, 16
   under the word, so it never makes the page scroll sideways.
 - Every sentence lives in `src/lib/client/tips.ts` and is written once. A note under a value that
   says the same as its tooltip is removed.
-- "Not measured", "Not reported" and "Compare only" explain themselves wherever they appear.
+- "Not measured" and "Not reported" explain themselves wherever they appear. "Go to <place>" on a row of All
+  rates has a `?` next to it that says the user must do it on that site.
 
 ## Show less
 
 A first time visitor sees one line per thing. Fine print goes into a tooltip or the row's Details.
 A holding is one line (amount, where, value, rate). A suggestion is one line (where, rate, gain a year, a
-swap tag) and its button. All rates shows Where (plain text, no link), Category, Rate, Size, "Maxx here" on
-every row yield0r can maxx into, and Details; what you earn and the 30 day average sit in Details. Top yields leaves out
+swap tag) and its button. All rates shows Where (plain text, no link), Category, Rate, Size, one action ("Maxx here" on
+every row yield0r can maxx into, "Go to <place>" on every other row), and Details; what you earn and the 30 day average sit in Details. Top yields leaves out
 lending a staking coin that pays less than 0.1% more than holding it, judged per list (Stables, SOL).
 
 ## One job per screen
@@ -160,7 +161,8 @@ Details or a tooltip.
   row, and on the row of every movable place in All rates. With a wallet it opens "Maxx what?" (the holdings
   that can go there, same kind first) or, for exactly one, the plan itself. With no wallet it scrolls to the
   wallet box, focuses it and says "Connect or paste a wallet first. Then pick where to maxx."
-- "How yieldmaxxing works" is one closed fold. All rates has a "Can maxx" filter: All, Yes, Compare only.
+- "How yieldmaxxing works" is one closed fold. All rates has no filter for whether a row can be maxxed: the
+  button or the link on each row says it.
 
 ## Where to?
 
@@ -169,7 +171,7 @@ suggestion opens the same plan screen as any other move.
 
 - The button opens a dialog, "Where to?": chips All, Lending, Liquid staking, Liquidity pool; a search box;
   "N of M places"; then the groups above. Eight rows across the groups, then "Show all N".
-- The list is `destinationsFor` in `src/lib/client/places.ts`: actionable venues that are not compare only,
+- The list is `destinationsFor` in `src/lib/client/places.ts`: actionable venues that are not watch rows,
   have no danger flag and are not where the holding already is, plus pools that carry `move`, other than
   the holding's own. Places with a danger flag are left out without a line saying so.
 - A tag shows when the coin changes: "swaps to JitoSOL", or "becomes SOL and USDC" for a pool. A pool's rate
@@ -180,8 +182,8 @@ suggestion opens the same plan screen as any other move.
   returns to the list.
 - A pool share in the wallet is one line: "SOL/USDC pool share on Raydium · $2,410 · 12.4 SOL and 1,205 USDC ·
   fee yield 24.46%".
-- A pool row that carries `move` says "You can maxx into this pool from Your wallet." in its Details in All
-  rates, and has "Maxx here" on its row. Every other pool keeps "Compare only.".
+- A pool row that carries `move` has "Maxx here" on its row in All rates. Every other pool has "Go to <place>"
+  there instead, and its Details say nothing about whether it can be maxxed.
 - Up to three transactions. A part that lands before the next fails says where the money waits, in the
   plan's own words. After 90 seconds with no answer the dialog says yield0r stopped waiting and the maxx may
   still land; it never says nothing moved then.
@@ -244,7 +246,8 @@ The owner reviewed the live site. His users want to see the best yields and act 
    Do your own research."
 4. Light is the default. The server HTML says light, the first paint script applies a saved choice, and the
    theme colour meta is set from the page ground by that same script, so nothing flashes.
-5. "Maxx here" sits on every movable row of All rates, not in Details. Compare only rows have none. At 390
+5. "Maxx here" sits on every movable row of All rates, not in Details. Since round 13 every other row has
+   "Go to <place>" there instead. At 390
    and 320 wide the button wraps beside Details and nothing scrolls sideways.
 6. The Where column of All rates is plain text. Links stay inside Details.
 7. The action is called maxx: "Maxx it", "Maxx here", "Maxx what?", "Maxx USDC to vSOL staking", "How
@@ -252,6 +255,12 @@ The owner reviewed the live site. His users want to see the best yields and act 
    verb ("Nothing moves until you approve in your wallet.").
 8. The pools page is gone. `/pools` redirects home; every pool is in All rates.
 9. The wojak marks a finished maxx (see Sprites).
+
+## Round 13 (10 Dec 2026)
+
+Every row of All rates yield0r cannot maxx into has "Go to <place>" next to Details, a small button that
+opens the pool or app in a new tab, and a `?` saying the user must do it on that site; the "Can maxx" filter,
+"Compare only" and "You can maxx into this pool from Your wallet." are gone (`src/lib/client/elsewhere.ts`).
 
 ## Taste skill rules we override on purpose, and why
 

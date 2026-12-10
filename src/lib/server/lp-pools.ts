@@ -39,7 +39,7 @@ export function parseLpRows(raw:unknown, queryMint:string, now:number): LpPool[]
   return out;
 }
 const TTL=30*60000;
-export const LP_DIRECTORY_KEY='lp:directory:v4';
+export const LP_DIRECTORY_KEY='lp:directory:v5';
 /** Waited before the second try of the coin searches that failed, so a busy source can recover. */
 export const RETRY_PASS_MS=20_000;
 

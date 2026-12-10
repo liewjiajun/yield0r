@@ -1,0 +1,37 @@
+/* "Go to <place>" and its "?" on a row of All rates. Same rules as globals.css: palette tokens only,
+   square corners, even pixels, no easing. */
+
+.go-else {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* The "?" is drawn at 24px; its hit area is 44px square. Offsets count from inside its 2px border: it
+   reaches up and down to the link's own height, left to the link's edge, right into the gap before Details. */
+.go-else .tip-mark::before {
+  content: "";
+  position: absolute;
+  inset: -12px -14px -12px -10px;
+}
+
+@media (max-width: 720px) {
+  /* A long place name wraps inside its button instead of pushing the row sideways. */
+  .rates .go-else .btn {
+    white-space: normal;
+    text-align: left;
+  }
+
+  /* The tooltip opens on its own line under the link, as wide as the row. */
+  .rates .go-else {
+    flex-wrap: wrap;
+  }
+
+  .rates .go-else .tip[data-open] {
+    display: contents;
+  }
+
+  .rates .go-else .tip-box {
+    flex: 0 0 100%;
+    margin-top: 12px;
+  }
+}

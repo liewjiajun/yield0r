@@ -78,7 +78,7 @@ function byRate(a: Place, b: Place): number {
 
 /**
  * Every place this holding can go, highest rate first, unknown rates last. Venues must be actionable, not
- * compare only, free of a danger flag and not where the holding already is. Pools must carry `move`.
+ * a watch row, free of a danger flag and not where the holding already is. Pools must carry `move`.
  * A pool share is offered no pool at all: a move from one pool straight into another is not built, so the
  * row could only end in a refusal. It gets "Take both coins out" as its first line.
  */
@@ -209,7 +209,7 @@ function byValue(a: Mover, b: Mover): number {
 /**
  * "Move what?": the holdings that can go to one chosen place, same kind of coin first, then by value. Left out:
  * the holding already in that place, a pool share when the place is a pool, and anything when the place cannot
- * take coins (compare only, a pool without `move`, taking both coins out).
+ * take coins (a watch row or other place yield0r cannot maxx into, a pool without `move`, taking both coins out).
  */
 export function moversFor(holdings: Holding[], to: Destination): Mover[] {
   if (to.kind === "both") return [];

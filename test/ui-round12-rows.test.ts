@@ -62,11 +62,12 @@ describe('5. Maxx here on the row of All rates', () => {
       expect(b.match(/>Maxx here</g)?.length, v.id).toBe(1);
       expect(visible(b), v.id).toContain('>Maxx here<');
     }
-    const pool = bodies.find((b) => b.includes(`on ${MOCK_POOL.dex}`) && b.includes('You can maxx into this pool'))!;
+    // Round 13: Details no longer say "You can maxx into this pool", so the row is found by its name.
+    const pool = bodies.find((b) => b.includes(`${MOCK_POOL.tokenA.symbol} / ${MOCK_POOL.tokenB.symbol} on ${MOCK_POOL.dex}<`))!;
     expect(pool.match(/>Maxx here</g)?.length).toBe(1);
     expect(visible(pool)).toContain('>Maxx here<');
   });
-  it('a compare only row has none', () => {
+  it('a row yield0r cannot maxx into has none', () => {
     const watch = bodies.find((b) => b.includes('USDT on Drift'))!;
     expect(watch).not.toContain('Maxx here');
     const cmp = bodies.find((b) => b.includes(`on ${MOCK_POOL_COMPARE.dex}`))!;

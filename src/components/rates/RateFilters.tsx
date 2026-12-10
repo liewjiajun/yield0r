@@ -4,7 +4,7 @@ import { useId } from "react";
 import type { Family } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { FAMILY_TABS } from "@/lib/client/load";
-import { CATEGORY_LABEL, MOVE_LABEL, SORT_LABEL, type Category, type RateFilter, type RateSort } from "./rows";
+import { CATEGORY_LABEL, SORT_LABEL, type Category, type RateFilter, type RateSort } from "./rows";
 import { clearRateFilter, isRateFiltered } from "./view";
 
 interface Props {
@@ -16,7 +16,6 @@ interface Props {
 }
 
 const SORTS: RateSort[] = ["rate", "size"];
-const MOVES = ["yes", "no"] as const;
 
 /** One row of compact selects and a search box, a live count, and Clear. Every control has a visible label. */
 export function RateFilters({ value, onChange, options, found, total }: Props) {
@@ -41,7 +40,6 @@ export function RateFilters({ value, onChange, options, found, total }: Props) {
       {select("fam", "Asset type", "All", FAMILY_TABS.map((t) => ({ v: t.family as Family, t: t.label })))}
       {select("asset", "Asset", "All", options.assets.map((a) => ({ v: a, t: a })))}
       {select("venue", "Protocol", "All", options.venues.map((v) => ({ v, t: v })))}
-      {select("move", "Can maxx", "All", MOVES.map((m) => ({ v: m, t: MOVE_LABEL[m] })))}
       <div className="rate-filter rate-filter-q">
         <label htmlFor={`${id}-q`}>Search</label>
         <input

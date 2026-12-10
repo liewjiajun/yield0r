@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import type { Venue } from "@/lib/types";
 import { Sprite } from "@/components/ui/Sprite";
-import { Tip, TipMark } from "@/components/ui/Tip";
+import { TipMark } from "@/components/ui/Tip";
 import { Shell, SizeCell } from "./RateShell";
 import { LogoName, TokenLogo } from "@/components/ui/Logo";
 import { venueCoin } from "@/lib/client/logos";
@@ -14,7 +14,7 @@ import { MeanCell, Missing, RateCell } from "./RateCell";
 import type { RateRow } from "./rows";
 import { earnWord } from "./view";
 import { LpRows } from "./RateLpRows";
-import { MoveHere } from "./TopYields";
+import { RateAct } from "./RateAct";
 import type { Destination } from "@/lib/client/move";
 import "@/components/app/ux.css";
 
@@ -39,12 +39,6 @@ function VenueRows({ r, v, onMoveHere }: { r: RateRow; v: Venue; onMoveHere?: (t
       <p>
         Rate: <span className={`tag tag-${v.rate.method === "measured" ? "measured" : "stated"}`}>{v.rate.method === "measured" ? "measured" : "stated"}</span>{" "}
         {v.rate.source}.
-        {v.actionable ? null : (
-          <>
-            {" "}
-            <Tip text={TIP.compareOnly}>Compare only</Tip>.
-          </>
-        )}
       </p>
       {v.protocol === "lst" && stakingNote(v.rate.source) ? <p>{stakingNote(v.rate.source)}</p> : null}
     </>
@@ -55,7 +49,7 @@ function VenueRows({ r, v, onMoveHere }: { r: RateRow; v: Venue; onMoveHere?: (t
       where={<>{name}{fresh}</>}
       rate={<RateCell rate={v.rate} unknown={unknown} />}
       size={<SizeCell n={v.tvlUsd} />}
-      act={onMoveHere && v.actionable && v.protocol !== "watch" ? <MoveHere to={{ kind: "venue", venue: v }} onMoveHere={onMoveHere} /> : null}
+      act={<RateAct r={r} to={{ kind: "venue", venue: v }} onMoveHere={onMoveHere} />}
       more={more}
     />
   );

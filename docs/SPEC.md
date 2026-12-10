@@ -211,15 +211,15 @@ a content hash in `test/data-cg-lsts.test.ts`.
 |---|---|---|---|
 | Jupiter Lend | all 8 Earn vaults | Jupiter's rate, compounded; reward part split out | yes |
 | Kamino Lend | main market reserves with at least $5M supplied and a rate above 0 | Kamino's `supplyApy` | yes |
-| Liquid staking | staking coins in the registry (`isLst`), including those from the CoinGecko category | **measured** from CoinGecko history. When the measurement is missing or not trusted, DefiLlama's 30 day average for the coin's own staking row (see Staking window). With neither, the venue is marked `rateUnknown`: shown as "Not measured", ranked last, never suggested | yes, by swapping SOL for the coin. A coin that came in only through the CoinGecko category is movable only when the pool depth yield0r counts for it (the `thin-exit` figure) is known and at least $1M; otherwise compare only (`stakingActionable` in `risk.ts`) |
-| Watch only | up to 15 other Solana single-coin pools on DefiLlama with at least $10M. A DefiLlama staking row for a coin the board measures itself (matched by `llamaStaking`) is dropped, so no coin is listed twice. A pool DefiLlama lists twice (same coin, rate within 0.01 points, size within 1%) is shown once | DefiLlama | no, link out |
-| Liquidity pool | pools from `/api/lps`, appended to All rates when they arrive | fee yield (`lpFeeYield` in `src/lib/lp-yield.ts`, one rule everywhere): the last 24 hours of gross trading fees / liquidity x 365 x 100, the headline rate Raydium, Orca and Meteora each show; else, only when there is no 24 hour figure, 7 day fees / liquidity x 365/7 x 100 from Orca (`stats.7d.fees`) or Raydium (`week.volumeFee`) when it fits volume at the fee rate. Details names the window and, under a 24 hour headline, adds "Over the last 7 days it was X%." when the 7 day figure is known. Null, shown "Not reported", when either input is missing or liquidity is 0 or less | only Raydium standard pools that pass the pool admission rule below (they carry `move`). Every other pool is compare only. No pool is ever in Top yields, suggestions or wallet earnings |
+| Liquid staking | staking coins in the registry (`isLst`), including those from the CoinGecko category | **measured** from CoinGecko history. When the measurement is missing or not trusted, DefiLlama's 30 day average for the coin's own staking row (see Staking window). With neither, the venue is marked `rateUnknown`: shown as "Not measured", ranked last, never suggested | yes, by swapping SOL for the coin. A coin that came in only through the CoinGecko category is movable only when the pool depth yield0r counts for it (the `thin-exit` figure) is known and at least $1M; otherwise its row links to a Jupiter swap (`stakingActionable` in `risk.ts`) |
+| Watch only | up to 15 other Solana single-coin pools on DefiLlama with at least $10M. A DefiLlama staking row for a coin the board measures itself (matched by `llamaStaking`) is dropped, so no coin is listed twice. A pool DefiLlama lists twice (same coin, rate within 0.01 points, size within 1%) is shown once | DefiLlama | no, its row links to the protocol's app |
+| Liquidity pool | pools from `/api/lps`, appended to All rates when they arrive | fee yield (`lpFeeYield` in `src/lib/lp-yield.ts`, one rule everywhere): the last 24 hours of gross trading fees / liquidity x 365 x 100, the headline rate Raydium, Orca and Meteora each show; else, only when there is no 24 hour figure, 7 day fees / liquidity x 365/7 x 100 from Orca (`stats.7d.fees`) or Raydium (`week.volumeFee`) when it fits volume at the fee rate. Details names the window and, under a 24 hour headline, adds "Over the last 7 days it was X%." when the 7 day figure is known. Null, shown "Not reported", when either input is missing or liquidity is 0 or less | only Raydium standard pools that pass the pool admission rule below (they carry `move`). Every other pool's row links to the pool's page. No pool is ever in Top yields, suggestions or wallet earnings |
 
 All rates shows every row in one list, highest rate first, unknown rates last. Filters: category
 (Lending, Liquid staking, Liquidity pool, Other), asset type (Stables, SOL, Other), asset (a pool
 matches either coin), protocol, search over coin, venue and pair, and sort (rate, size, 30 day
 average). Category: Jupiter Lend and Kamino Lend are Lending; staking coins are Liquid staking; a
-compare only row naming a lending market is Lending, one that takes plain SOL otherwise is Liquid
+watch row naming a lending market is Lending, one that takes plain SOL otherwise is Liquid
 staking, anything else is Other. The first 15 rows show, then "Show all N".
 
 Family rule: automatic suggestions never change what the user is exposed to; a move the user picks
@@ -227,6 +227,26 @@ may, and the plan says so. SOL family suggestions move among SOL
 and staking coins. USD family moves among stablecoins, and when the coin itself changes (USDC to
 USDS) the suggestion and the plan say so, because the issuer changes. OTHER moves only to a venue
 for the very same coin.
+
+### Where a row yield0r cannot maxx into links (checked 10 Dec 2026)
+
+Each row of All rates has one action next to Details. A row yield0r can maxx into (a venue that is
+`actionable` and not `watch`, or a pool that carries `move`) has "Maxx here". Every other row has
+"Go to <place>", a link in a new tab, and a `?` tooltip saying the user must do it on that site. The
+screen never says in words whether a row can be maxxed: no "Compare only", no filter for it. The rules
+live in `elsewhere()` in `src/lib/client/elsewhere.ts`; a URL is built only from an address or mint
+our own API gave, and passes `safeUrl`. When no safe link can be made the row has no action.
+
+| Row | Link | Checked 10 Dec 2026 |
+|---|---|---|
+| Orca, kind `concentrated` | `https://www.orca.so/pools/<address>` | page showed the pair |
+| Raydium CLMM | `https://raydium.io/clmm/create-position/?pool_id=<address>` | page showed the pair |
+| Meteora, kind `concentrated` (DLMM) | `https://app.meteora.ag/dlmm/<address>` | page showed the pair |
+| Meteora, kind `other` | `https://app.meteora.ag/pools/<address>` | page showed the pair for the 4 that are DAMM pools. The other 9 of 13 were DLMM pools wrongly left `other` (they hang on a "DAMM V1" page here): `enrichDlmm` read only Meteora's first 100 pools. It now looks each missed pool up at `dlmm.datapi.meteora.ag/pools/<address>`; a 404 means a DAMM pool and it stays `other`. Checked 10 Dec 2026: 9 answered as DLMM, 4 answered 404 |
+| PancakeSwap v3 | `https://pancakeswap.finance/liquidity/pool/sol/<address>` | page showed the pair |
+| Orca `other`, Byreal, PumpSwap, any other dex | the pool's GeckoTerminal page (its `sourceUrl`, only when it is exactly `/solana/pools/<address>`), "Go to GeckoTerminal" | none of these has a pool page of its own that worked |
+| Watch venue | the protocol's app from `LLAMA_APP_URLS` in `llama.ts` (Kamino Lend, Jupiter Lend, Onre, SOL Strategies, JagPool); any other slug keeps the DefiLlama pool page, "Go to DefiLlama" | each app answered 200. DefiLlama's own `url` field is not used: Jupiter's carries a referral code |
+| Staking coin yield0r cannot maxx into | `https://jup.ag/swap?sell=<wrapped SOL>&buy=<mint>`, "Go to Jupiter" | SOL to sell and the coin to buy for PSOL, hyloSOL, bonkSOL, JSOL, BGSOL, gtSOL, stSOL. Jupiter did not name MXSOL, so MXSOL (`JUPITER_UNNAMED`) links to its issuer site, "Go to Mexc" |
 
 ## Where money can sit (`Protocol`)
 
@@ -305,7 +325,7 @@ now counts as a finished search with no pools. And a hosted function is frozen o
 refresh started after an older reading was sent stopped half way and its shorter list replaced the
 fuller one (inferred from the behaviour, not seen in Vercel's logs). Now `/api/lps` keeps the function
 open with `after` until the refresh ends, a failed search gets one more try after 20 seconds, and a
-refresh with more incomplete searches than the stored answer never replaces it (`lp:directory:v4`).
+refresh with more incomplete searches than the stored answer never replaces it (`lp:directory:v5`, bumped in round 13 so pools stored with the wrong Meteora kind are not reused).
 
 For an identified full range constant product pool, the price effect model compares an initial equal value of each coin with holding the same quantities. For relative price change r, the percentage difference is 100 times (2 sqrt(r) / (1 + r) minus 1). Use observed time matched CoinGecko prices near the two ends of a 30 day period. Exclude fees and incentives. Do not apply this formula to stable curves, concentrated positions, pools younger than the period or unspecified pool designs. A net return requires more data than price history.
 
@@ -336,6 +356,6 @@ For an identified full range constant product pool, the price effect model compa
 ## Not in v0.1 (listed on the site in the under construction strip)
 
 Borrowing and leveraged positions. Pool deposits and withdrawals work for Raydium standard pools
-only; concentrated pools (Orca, Raydium CLMM, Meteora DLMM) stay compare only because a deposit there
+only; concentrated pools (Orca, Raydium CLMM, Meteora DLMM) link out because a deposit there
 needs a price range. Kamino vaults. Claiming rewards.
 More protocols. Automatic rebalancing.

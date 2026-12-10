@@ -21,12 +21,12 @@ interface ShellProps {
   where: ReactNode;
   rate: ReactNode;
   size: ReactNode;
-  /** "Move here" for a row yield0r can move into. Compare only rows pass nothing. */
+  /** "Maxx here" for a row yield0r can maxx into, "Go to <place>" for every other row. */
   act?: ReactNode;
   more: ReactNode;
 }
 
-/** One row: where, category, rate, size, "Move here" when it can be moved into, and Details. Everything else is in Details. */
+/** One row: where, category, rate, size, its one action and Details. Everything else is in Details. */
 export function Shell({ r, where, rate, size, act, more }: ShellProps) {
   const [open, setOpen] = useState(false);
   const bodyId = useId();

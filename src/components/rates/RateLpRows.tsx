@@ -2,29 +2,20 @@
 
 import type { LpPool } from "@/lib/lp-types";
 import { CoinLogo } from "@/components/ui/Logo";
-import { Tip } from "@/components/ui/Tip";
 import { pct } from "@/lib/client/format";
-import { TIP } from "@/lib/client/tips";
 import { safeUrl, hostOf } from "@/components/pools/credits";
 import { feeWindowLine } from "@/components/pools/view";
 import { Missing } from "./RateCell";
 import { Shell, SizeCell } from "./RateShell";
 import type { RateRow } from "./rows";
 import { earnWord, lpFeeYield } from "./view";
-import { MoveHere } from "./TopYields";
+import { RateAct } from "./RateAct";
 import type { Destination } from "@/lib/client/move";
 
-/** "You can maxx into this pool from Your wallet." for a pool that carries `move`; "Compare only." for every other. */
-export function MoveMark({ pool }: { pool: LpPool }) {
-  if (pool.move) return <Tip text={TIP.canMove}>You can maxx into this pool from Your wallet.</Tip>;
-  return (
-    <>
-      <Tip text={TIP.compareOnly}>Compare only</Tip>.
-    </>
-  );
-}
-
-/** A pool row of All rates. A pool never reaches Top yields, suggestions or wallet totals; one that carries `move` appears in "Where to?". */
+/**
+ * A pool row of All rates: "Maxx here" when it carries `move`, else "Go to <place>". A pool never reaches Top
+ * yields, suggestions or wallet totals; one that carries `move` appears in "Where to?".
+ */
 export function LpRows({ r, p, onMoveHere }: { r: RateRow; p: LpPool; onMoveHere?: (to: Destination) => void }) {
   const fy = lpFeeYield(p);
   const src = safeUrl(p.sourceUrl);
@@ -46,7 +37,7 @@ export function LpRows({ r, p, onMoveHere }: { r: RateRow; p: LpPool; onMoveHere
       <p>You earn: {earnWord(r)}</p>
       <p>
         {feeWindowLine(p)}{" "}
-        Not a guaranteed return. <MoveMark pool={p} />
+        Not a guaranteed return.
         {incentives ? ` Incentives of ${pct(p.rewardAprPct as number)} a year are not in the rate.` : ""}
       </p>
       {src || (fees && fees !== src) ? (
@@ -71,7 +62,7 @@ export function LpRows({ r, p, onMoveHere }: { r: RateRow; p: LpPool; onMoveHere
       where={name}
       rate={fy === null ? <Missing kind="reported" /> : <span className="num rate">{pct(fy.pct)}</span>}
       size={<SizeCell n={p.tvlUsd} />}
-      act={onMoveHere && p.move ? <MoveHere to={{ kind: "pool", pool: p }} onMoveHere={onMoveHere} /> : null}
+      act={<RateAct r={r} to={{ kind: "pool", pool: p }} onMoveHere={onMoveHere} />}
       more={more}
     />
   );

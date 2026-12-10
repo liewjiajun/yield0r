@@ -7,6 +7,24 @@ export const LLAMA_URL = 'https://yields.llama.fi/pools';
 export const LLAMA_TTL_MS = 15 * 60_000;
 export const llamaPoolUrl = (pool: string) => `https://defillama.com/yields/pool/${pool}`;
 
+/**
+ * The protocol's own app for a DefiLlama project, by slug. A watch row links here so the user can deposit
+ * there. Each answered 200 on 10 Dec 2026. Never DefiLlama's own `url` field: Jupiter's carries a
+ * referral code. A slug not listed keeps the DefiLlama pool page.
+ */
+export const LLAMA_APP_URLS: Record<string, string> = {
+  'kamino-lend': 'https://kamino.com/',
+  'jupiter-lend': 'https://jup.ag/lend/earn',
+  'onre': 'https://app.onre.finance',
+  'stkesol-by-sol-strategies': 'https://app.solstrategies.io',
+  'jagpool-staked-sol': 'https://www.jagpool.xyz/',
+};
+
+/** Where a watch row links: the protocol's app when listed above, else the DefiLlama pool page. */
+export function llamaAppUrl(r: Pick<LlamaRow, 'project' | 'pool'>): string {
+  return Object.hasOwn(LLAMA_APP_URLS, r.project) ? LLAMA_APP_URLS[r.project] : llamaPoolUrl(r.pool);
+}
+
 export interface LlamaRow {
   pool: string;
   project: string;

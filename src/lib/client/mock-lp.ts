@@ -32,9 +32,13 @@ export const MOCK_POOL: LpPool = {
   move: { lpMint: "8HoQnePLqPj4M7PUDzfw8e3Ymdwgc7NLGnaTUapubyvu", lpDecimals: 9 },
 };
 
-/** A pool yield0r can only compare. It must never appear in "Where to?". */
+/**
+ * A pool yield0r cannot maxx into. It must never appear in "Where to?". Its row links to Orca. The address is
+ * Orca's SOL/USDC concentrated pool, copied from /api/lps on 10 Dec 2026; its figures are sample.
+ */
 export const MOCK_POOL_COMPARE: LpPool = {
-  ...MOCK_POOL, address: "sample-orca-whirlpool", dex: "Orca", kind: "concentrated", tvlUsd: 31_000_000, fee7dUsd: 410_000, move: undefined,
+  ...MOCK_POOL, address: "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE", dex: "Orca", kind: "concentrated", tvlUsd: 31_000_000, fee7dUsd: 410_000,
+  source: "GeckoTerminal (sample)", sourceUrl: "https://www.geckoterminal.com/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE", move: undefined,
 };
 
 export const MOCK_POOLS: LpPool[] = [MOCK_POOL, MOCK_POOL_COMPARE];
