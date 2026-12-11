@@ -597,6 +597,24 @@ html[data-theme="light"] .theme-to-light {
   color: var(--paper);
 }
 
+/* Under the digits: the place's logo and name, then its "Maxx here" button, on one line when it fits */
+.counter-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+}
+
+.counter-place .counter-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+  font-size: 20px;
+  line-height: 28px;
+}
+
 /* Marquee row */
 .marquee {
   margin-top: 24px;
@@ -768,6 +786,7 @@ html[data-theme="light"] .theme-to-light {
 
 .where-pair {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -838,6 +857,38 @@ html[data-theme="light"] .theme-to-light {
   width: 1%;
   text-align: right;
   white-space: nowrap;
+}
+
+/* Between the phone layout and a full width window, the action sits over Details and a long "Go to" name
+   wraps, so no row is wider than the table. Checked from 721 to 1280px wide with every row shown. */
+@media (720px < width <= 960px) {
+  .rates .row-act {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .rates .go-else .btn {
+    max-width: 160px;
+  }
+}
+
+@media (720px < width <= 800px) {
+  .rates-win > .win-body {
+    padding: 16px 8px;
+  }
+
+  .rates td,
+  .rates tbody th {
+    padding: 12px 8px;
+  }
+
+  .rates thead th {
+    padding: 4px 8px;
+  }
+
+  .rates .row-act .btn-small {
+    padding: 4px 8px;
+  }
 }
 
 .row-act {
@@ -1287,6 +1338,18 @@ html[data-theme="light"] .theme-to-light {
 
 .build-list li > * {
   color: var(--paper);
+}
+
+/* Footer: "Created by" and the maker's X button */
+.maker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.maker-x {
+  fill: currentColor;
 }
 
 /* Footer */

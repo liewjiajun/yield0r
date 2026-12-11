@@ -1,5 +1,5 @@
 // What the header counter shows: the best rate now, or what the loaded wallet earns per year.
-import type { Portfolio, YieldsResponse } from "@/lib/types";
+import type { Portfolio, Venue, YieldsResponse } from "@/lib/types";
 import type { Load } from "@/lib/client/load";
 import { TIP } from "@/lib/client/tips";
 import { hasDanger } from "@/components/rates/view";
@@ -12,6 +12,8 @@ export interface OdoView {
   note: string;
   /** What the label means, as a tooltip. */
   tip?: string;
+  /** The place behind the best rate: its logo and a "Maxx here" button sit under the digits. */
+  top?: Venue;
 }
 
 export function bestRate(load: Load<YieldsResponse>): OdoView {
@@ -23,7 +25,7 @@ export function bestRate(load: Load<YieldsResponse>): OdoView {
     .filter((v) => v.actionable && !v.rateUnknown && !hasDanger(v))
     .sort((a, b) => b.rate.apy - a.rate.apy)[0];
   if (!top) return { ...base, value: null, note: "No rates came back this time." };
-  return { ...base, value: `${top.rate.apy.toFixed(2)}%`, note: top.name };
+  return { ...base, value: `${top.rate.apy.toFixed(2)}%`, note: top.name, top };
 }
 
 export function yearlyEarning(p: Portfolio): OdoView {

@@ -285,8 +285,10 @@ describe('footer', () => {
     expect(LEGAL).toBe('yield0r is not responsible for any losses. Nothing here is financial advice. Use yield0r at your own risk.');
     expect(t).not.toContain('Rates change.');
     expect(t).not.toContain('This is not financial advice.');
-    expect(t).toContain('Created by @jjonlydown');
-    expect(html).toContain(`<a href="${MAKER_URL}" target="_blank" rel="noopener noreferrer">@jjonlydown</a>`);
+    // The maker is a small button with a hand-drawn X mark; its name says it opens X in a new tab.
+    expect(t).toContain('Created by @jjonlydown on X (opens in a new tab)');
+    expect(html).toContain(`href="${MAKER_URL}" target="_blank" rel="noopener noreferrer"`);
+    expect(html).toMatch(/<svg class="maker-x"[^>]*aria-hidden="true"/);
     expect(MAKER_URL).toBe('https://x.com/jjonlydown');
     expect(t).toContain('Data by CoinGecko API');
   });

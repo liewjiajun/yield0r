@@ -268,5 +268,19 @@
       "sha256": "3eb366ed9efbb5fedafb9f29c7b5f993458ac0a26d3bc98b6ed2856aaba73183",
       "svg": false
     }
+  ],
+  "protocols": [
+    {
+      "name": "kamino-lend",
+      "url": "https://kamino.com/apple-touch-icon.png",
+      "sha256": "b4b67efcbad4b2f0af9f5f1c5f97621816b71573953548a1cf939d7a3e32913c",
+      "svg": false
+    },
+    {
+      "name": "jupiter-lend",
+      "url": "https://jup.ag/apple-touch-icon.png",
+      "sha256": "f90f02e69b660102b6fc8caccd7a9213b0e09d63c95bb8064cf1f690112b2d9b",
+      "svg": false
+    }
   ]
 }

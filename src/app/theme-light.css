@@ -164,10 +164,21 @@ html[data-theme="light"] .counter .odo {
   padding: 8px;
 }
 
+html[data-theme="light"] .counter-foot {
+  margin: 0 8px 8px;
+}
+
+/* The best place stands out: a white field like the digits, navy words */
+html[data-theme="light"] .counter-place .counter-note {
+  flex: 1 1 auto;
+  background: var(--white);
+  color: var(--navy);
+}
+
 html[data-theme="light"] .counter-note {
   max-width: 360px;
   width: auto;
-  margin: 0 8px 8px;
+  margin: 0;
   padding: 4px 8px;
   background: var(--grey);
   color: var(--coal);

@@ -68,7 +68,7 @@ export function WalletWindow(p: Props) {
     );
   }
   const who = p.mode === "watch" ? "Watching" : "Connected to";
-  const status = p.load.state === "ok" ? walletStatus(p.load.data, ago(p.load.data.at), p.sample, smallNote(p.load.data.warnings)) : null;
+  const status = p.load.state === "ok" ? walletStatus(ago(p.load.data.at), p.sample, smallNote(p.load.data.warnings)) : null;
   return (
     <Window title={title} titleId="wallet-h" className="wallet-win" status={status} credit={p.load.state === "ok" && p.load.data.holdings.length > 0 ? <Credit /> : null}>
       {p.hint ? (

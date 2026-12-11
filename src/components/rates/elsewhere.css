@@ -6,6 +6,14 @@
   align-items: center;
 }
 
+/* A long place name ("Go to Stkesol By Sol Strategies") wraps inside its button, so "Show all" cannot push
+   the table wider than its window. 248px fits "Go to GeckoTerminal" on one line. */
+.rates .go-else .btn {
+  max-width: 248px;
+  white-space: normal;
+  text-align: left;
+}
+
 /* The "?" is drawn at 24px; its hit area is 44px square. Offsets count from inside its 2px border: it
    reaches up and down to the link's own height, left to the link's edge, right into the gap before Details. */
 .go-else .tip-mark::before {

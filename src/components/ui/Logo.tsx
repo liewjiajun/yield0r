@@ -2,10 +2,10 @@
 
 import { useCallback, useState, type ReactNode } from "react";
 import type { TokenInfo } from "@/lib/types";
-import { adapterIconSrc, tokenLogoSrc, walletLogoSrc } from "@/lib/client/logos";
+import { adapterIconSrc, protocolLogoSrc, tokenLogoSrc, walletLogoSrc } from "@/lib/client/logos";
 import "./logo.css";
 
-export type LogoSize = 16 | 20 | 24 | 32;
+export type LogoSize = 16 | 20 | 24 | 32 | 48;
 
 interface Props {
   /** Files to try in order. Empty entries are skipped; each one that fails to load is dropped. */
@@ -84,6 +84,14 @@ export function CoinLogo({ mint, symbol, size, label, fallback }: CoinProps) {
 /** The same, from a coin's details. Pass the coin the row is about: for liquid staking, the staking coin. */
 export function TokenLogo({ token, ...rest }: Omit<CoinProps, "mint" | "symbol"> & { token: TokenInfo }) {
   return <CoinLogo mint={token.mint} symbol={token.symbol} {...rest} />;
+}
+
+/**
+ * The mark of the place a rate comes from: the lender's own mark for Jupiter Lend and Kamino Lend, the
+ * staking coin itself for liquid staking, else the coin.
+ */
+export function PlaceLogo({ protocol, token, size, label }: { protocol: string; token: TokenInfo; size?: LogoSize; label?: string }) {
+  return <Logo srcs={[protocolLogoSrc(protocol), tokenLogoSrc(token.mint)]} text={token.symbol} size={size} label={label} />;
 }
 
 interface WalletProps {

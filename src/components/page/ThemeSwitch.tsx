@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { currentTheme, setTheme, subscribeTheme } from "@/lib/client/theme";
+import { runs } from "@/components/ui/pixelPath";
 
 // Hand-drawn 16 x 16 glyphs, one art pixel to 2 CSS px. k is the navy outline, y the sun fill.
 const SUN = [
@@ -41,25 +42,6 @@ const MOON = [
   ".....kkkkkk.....",
   "................",
 ];
-
-/** One SVG path per colour: every horizontal run of that letter becomes a 1 unit tall rectangle. */
-function runs(rows: readonly string[], ch: string): string {
-  let d = "";
-  rows.forEach((row, y) => {
-    let x = 0;
-    while (x < row.length) {
-      if (row[x] !== ch) {
-        x++;
-        continue;
-      }
-      let end = x;
-      while (end < row.length && row[end] === ch) end++;
-      d += `M${x} ${y}h${end - x}v1h${x - end}z`;
-      x = end;
-    }
-  });
-  return d;
-}
 
 const GLYPHS = {
   sun: { fill: runs(SUN, "y"), ink: runs(SUN, "k") },

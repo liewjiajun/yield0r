@@ -8,6 +8,7 @@ Why each source is trusted: docs/LOGOS.md.
 
 Writes:
   public/logos/wallets/{phantom,solflare,backpack}.png
+  public/logos/protocols/{kamino-lend,jupiter-lend}.png   each lender's own site icon
   public/logos/tokens/<exact mint>.png       one per coin in sources.json, nothing else
   src/lib/client/token-logo-mints.json       flat list of the mints that have a file
 
@@ -28,6 +29,7 @@ SOURCES = os.path.join(os.path.dirname(__file__), 'sources.json')
 REGISTRY = os.path.join(ROOT, 'src', 'lib', 'registry.json')
 OUT_TOKENS = os.path.join(ROOT, 'public', 'logos', 'tokens')
 OUT_WALLETS = os.path.join(ROOT, 'public', 'logos', 'wallets')
+OUT_PROTOCOLS = os.path.join(ROOT, 'public', 'logos', 'protocols')
 OUT_LIST = os.path.join(ROOT, 'src', 'lib', 'client', 'token-logo-mints.json')
 CACHE = '/tmp/y0r-logos-src'
 SIZE = 64
@@ -157,6 +159,15 @@ def main():
     for w in src['wallets']:
         n = save(fit(wallet_icon(w)), os.path.join(OUT_WALLETS, w['name'] + '.png'))
         print(f'wallet {w["name"]:9} {n:6} bytes  from {w["package"]}@{w["version"]}')
+
+    os.makedirs(OUT_PROTOCOLS, exist_ok=True)
+    for p in src.get('protocols', []):
+        def check_p(b, want=p['sha256'], name=p['name']):
+            if sha256(b) != want:
+                raise ValueError(f'{name}: source sha256 changed, check it by eye before re-pinning')
+        b = cached(p['sha256'], p['url'], check_p)
+        n = save(fit(open_image(b, p['svg'])), os.path.join(OUT_PROTOCOLS, p['name'] + '.png'))
+        print(f'proto  {p["name"]:12} {n:6} bytes  from {p["url"]}')
 
     os.makedirs(OUT_TOKENS, exist_ok=True)
     done = []

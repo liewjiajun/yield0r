@@ -19,7 +19,7 @@ export function heldWords(h: Holding): string {
 /** Where the money goes, as a name: "Jupiter Lend", "USDS on Jupiter Lend", "JitoSOL staking", "the SOL/USDC pool on Raydium". */
 export function destName(h: Holding, d: Destination): string {
   if (d.kind === "pool") return `the ${poolName(d.pool)}`;
-  if (d.kind === "both") return "your wallet";
+  if (d.kind === "both" || d.kind === "wallet") return "your wallet";
   const v = d.venue;
   if (v.protocol === "lst") return v.name;
   return venueCoin(v).mint === h.token.mint || h.lp ? v.protocolName : v.name;
@@ -39,6 +39,10 @@ export function moveTitle(ctx: MoveContext, sample = false): string {
   const end = sample ? " (sample)" : "";
   const h = ctx.holding;
   if (ctx.to.kind === "both" && h.lp) return `Take both coins out of the ${h.lp.a.symbol}/${h.lp.b.symbol} pool${end}`;
+  if (ctx.to.kind === "wallet") {
+    const from = h.protocol === "lst" ? `your staked ${h.token.symbol}` : `your ${h.token.symbol} from ${h.protocol === "kamino-lend" ? "Kamino Lend" : "Jupiter Lend"}`;
+    return `Take ${from} out to your wallet${end}`;
+  }
   return `Maxx ${titleHeld(h)} to ${titlePlace(h, ctx.to)}${end}`;
 }
 
@@ -84,6 +88,7 @@ export function gotLeast(plan: MovePlan, req: Pick<MoveRequest, "exitBoth">): st
 export function earnsLine(ctx: MoveContext): string {
   const h = ctx.holding;
   if (ctx.to.kind === "both") return "";
+  if (ctx.to.kind === "wallet") return "It is in your wallet now and earns nothing there.";
   if (ctx.to.kind === "pool") {
     const y = poolYield(ctx.to);
     return y === null ? "" : `The pool's fee yield was ${pct(y)} a year when you moved. It is not guaranteed.`;

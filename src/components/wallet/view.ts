@@ -1,16 +1,23 @@
 // Pure helpers for the wallet window: the one summary line and the line about coins yield0r does not track.
 import type { Portfolio } from "@/lib/types";
-import { usdWhole } from "@/lib/client/format";
+import { usd, usdWhole } from "@/lib/client/format";
 
 const finite = (n: number | null | undefined): n is number => typeof n === "number" && Number.isFinite(n);
 
-/** "Earning about $52 a year now. Could earn about $239." Whole dollars; nothing is guessed. */
-export function walletSummary(p: Pick<Portfolio, "earningPerYearUsd" | "bestPerYearUsd">): string {
+/**
+ * "Earning about $52 a year now. Could earn about $239." Whole dollars; nothing is guessed. A gain too small
+ * to change the whole dollars is said in cents ("Could earn $0.32 more."). "Already in the best places" only
+ * when there is no suggestion at all, so it never sits above a better place.
+ */
+export function walletSummary(p: Pick<Portfolio, "earningPerYearUsd" | "bestPerYearUsd"> & Partial<Pick<Portfolio, "suggestions">>): string {
   const now = p.earningPerYearUsd;
   if (!finite(now)) return "What this wallet earns cannot be added up, because some prices are missing.";
   const best = p.bestPerYearUsd;
+  const better = (p.suggestions?.length ?? 0) > 0;
   if (!finite(best)) return `Earning about ${usdWhole(now)} a year now.`;
-  if (finite(best) && Math.round(best) > Math.round(now)) return `Earning about ${usdWhole(now)} a year now. Could earn about ${usdWhole(best)}.`;
+  if (Math.round(best) > Math.round(now)) return `Earning about ${usdWhole(now)} a year now. Could earn about ${usdWhole(best)}.`;
+  if (best - now >= 0.01) return `Earning about ${usdWhole(now)} a year now. Could earn ${usd(best - now)} more.`;
+  if (better) return `Earning about ${usdWhole(now)} a year now. A better place is shown below.`;
   return `Earning about ${usdWhole(now)} a year. Already in the best places.`;
 }
 
@@ -36,10 +43,9 @@ export const isSourceNote = (w: string) =>
 /** That note, if the wallet has one. It belongs in the status line, not in a yellow box. */
 export const smallNote = (warnings: string[]): string | null => warnings.find(isSmallNote) ?? null;
 
-/** The window status line: when it was read, the tracked total, and the tiny holdings left out. */
-export function walletStatus(p: Pick<Portfolio, "totalUsd">, read: string, sample = false, small: string | null = null): string {
-  const total = finite(p.totalUsd) ? ` Worth ${usdWhole(p.totalUsd)} in coins yield0r tracks.` : "";
-  return `${sample ? "Sample wallet. " : ""}Read ${read}.${total}${small ? ` ${small}` : ""}`;
+/** The window status line: when it was read, and the tiny holdings left out. No total (owner, 11 Dec 2026). */
+export function walletStatus(read: string, sample = false, small: string | null = null): string {
+  return `${sample ? "Sample wallet. " : ""}Read ${read}.${small ? ` ${small}` : ""}`;
 }
 
 

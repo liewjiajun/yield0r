@@ -98,6 +98,16 @@ Rule 1 above prefers the issuer's on-chain image; these have not been cross-chec
 | stSOL | 7dHbWXmci3dT8UFYWYZweBLXgycu7Y3iL6trKn1Y7ARj | CoinGecko image for this coin (`coin-images.coingecko.com/coins/images/18369/large/logo_-_2021-09-15T100934.765.png`) | Coin added from CoinGecko's category; CoinGecko lists this mint as the coin's Solana address. Not yet compared by eye with the issuer's on-chain image or Jupiter's icon | fe262331d3d7 |
 | BGSOL | bgSoLfRx1wRPehwC9TyG568AGjnf1sQG1MYa8s3FbfY | CoinGecko image for this coin (`coin-images.coingecko.com/coins/images/54550/large/bgsol-logo.png`) | Coin added from CoinGecko's category; CoinGecko lists this mint as the coin's Solana address. Not yet compared by eye with the issuer's on-chain image or Jupiter's icon | 3eb366ed9efb |
 
+## Lenders
+
+The "Best rate right now" box shows the mark of the lender behind the rate. For liquid staking it shows
+the staking coin's own logo from the list above.
+
+| File | Source | Check | Hash |
+|---|---|---|---|
+| protocols/kamino-lend.png | `kamino.com/apple-touch-icon.png`, Kamino's own site icon (read 11 Dec 2026) | Same mark as DefiLlama's icon for kamino-lend | b4b67efcbad4 |
+| protocols/jupiter-lend.png | `jup.ag/apple-touch-icon.png`, Jupiter's own site icon (read 11 Dec 2026) | Same mark as DefiLlama's icon for jupiter-lend | f90f02e69b66 |
+
 ## Native SOL
 
 Native SOL and wrapped SOL share the registry mint `So11111111111111111111111111111111111111112`

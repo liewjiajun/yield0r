@@ -31,17 +31,25 @@ interface CounterProps {
   children: ReactNode;
   note: ReactNode;
   tip?: string;
+  /** The place's logo, shown before the note. */
+  logo?: ReactNode;
+  /** One button after the note, such as "Maxx here". */
+  action?: ReactNode;
 }
 
 /** The hit counter frame: a label in the webmaster's voice, the digits, and where the number came from. */
-export function Counter({ label, children, note, tip }: CounterProps) {
+export function Counter({ label, children, note, tip, logo, action }: CounterProps) {
   return (
-    <div className="counter">
+    <div className={logo || action ? "counter counter-place" : "counter"}>
       <p className="counter-label">{tip ? <Tip text={tip}>{label}</Tip> : label}</p>
       {children}
-      <p className="counter-note" aria-live="polite">
-        {note}
-      </p>
+      <div className="counter-foot">
+        <p className="counter-note" aria-live="polite">
+          {logo}
+          <span>{note}</span>
+        </p>
+        {action}
+      </div>
     </div>
   );
 }

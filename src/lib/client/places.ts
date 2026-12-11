@@ -4,7 +4,7 @@ import type { Family, Holding, Venue } from "@/lib/types";
 import type { LpPool } from "@/lib/lp-types";
 import { categoryOf, hasDanger, lpFeeYield } from "@/components/rates/view";
 import { venueRow, type Category } from "@/components/rates/rows";
-import type { Destination } from "./move";
+import { walletCoin, type Destination } from "./move";
 
 export type PlaceCategory = Exclude<Category, "other"> | "wallet";
 
@@ -15,7 +15,7 @@ export interface Place {
   cat: PlaceCategory;
   /** Yearly percent, or null when not known. For a pool this is its fee yield. */
   rate: number | null;
-  /** Which word explains the rate: a venue's rate, a pool's fee yield, or none (taking both coins out). */
+  /** Which word explains the rate: a venue's rate, a pool's fee yield, or none (taking coins out to the wallet). */
   rateKind: "rate" | "fee" | "none";
   /** "swaps to JitoSOL" or "becomes SOL and USDC", only when the coin you end with is not the coin you hold. */
   tag: string | null;
@@ -80,7 +80,8 @@ function byRate(a: Place, b: Place): number {
  * Every place this holding can go, highest rate first, unknown rates last. Venues must be actionable, not
  * a watch row, free of a danger flag and not where the holding already is. Pools must carry `move`.
  * A pool share is offered no pool at all: a move from one pool straight into another is not built, so the
- * row could only end in a refusal. It gets "Take both coins out" as its first line.
+ * row could only end in a refusal. It gets "Take both coins out" as its first line. A coin in lending or a
+ * staking coin gets "Your wallet" first: the coin taken out as it is, or a staking coin swapped back to SOL.
  */
 export function destinationsFor(h: Holding, venues: Venue[], pools: LpPool[]): Places {
   const kept: Place[] = [];
@@ -106,6 +107,19 @@ export function destinationsFor(h: Holding, venues: Venue[], pools: LpPool[]): P
       logos: [h.lp.a, h.lp.b],
     };
     kept.unshift(both);
+  }
+  const back = walletCoin(h);
+  if (back) {
+    kept.unshift({
+      id: "wallet",
+      to: { kind: "wallet" },
+      name: "Your wallet",
+      cat: "wallet",
+      rate: null,
+      rateKind: "none",
+      tag: back.mint === h.token.mint ? `take out as ${back.symbol}` : `swaps to ${back.symbol}`,
+      logos: [{ mint: back.mint, symbol: back.symbol }],
+    });
   }
   return { places: kept };
 }
@@ -141,6 +155,12 @@ export function exposureLine(h: Holding, to: Destination): string | null {
     if (!h.lp) return null;
     return `You will hold ${h.lp.a.symbol} and ${h.lp.b.symbol} instead of ${heldName(h)}.`;
   }
+  if (to.kind === "wallet") {
+    const back = walletCoin(h);
+    if (!back) return null;
+    const earn = "It earns nothing in your wallet.";
+    return back.mint === h.token.mint ? earn : `You will hold ${back.symbol} instead of ${heldName(h)}. ${earn}`;
+  }
   const v = to.venue;
   const coin = venueCoin(v);
   if (coin.mint === h.token.mint) return null;
@@ -153,6 +173,9 @@ export function exposureLine(h: Holding, to: Destination): string | null {
 export function staysInKind(h: Holding, to: Destination): boolean {
   return to.kind === "venue" && !h.lp && exposureLine(h, to) === null;
 }
+
+/** Taking coins out to the wallet: both coins of a pool share, or a lending or staking coin back to a plain coin. */
+export const toWallet = (to: Destination): boolean => to.kind === "both" || to.kind === "wallet";
 
 /** "Where to?" in groups: a pool share's "Take both coins out" first, then same kind of coin, then the rest. */
 export interface PlaceGroups {
@@ -168,7 +191,7 @@ export interface PlaceGroups {
 export function groupPlaces(h: Holding, list: Place[]): PlaceGroups {
   const g: PlaceGroups = { lead: [], same: [], change: [] };
   for (const p of list) {
-    if (p.to.kind === "both") g.lead.push(p);
+    if (toWallet(p.to)) g.lead.push(p);
     else if (staysInKind(h, p.to)) g.same.push(p);
     else g.change.push(p);
   }
@@ -191,6 +214,7 @@ export const groupSize = (g: PlaceGroups) => g.lead.length + g.same.length + g.c
 export const targetName = (to: Destination): string =>
   to.kind === "venue" ? to.venue.name : to.kind === "pool" ? poolName(to.pool) : "your wallet";
 
+
 /** One holding that can go to a chosen place, and whether the move keeps the same kind of coin. */
 export interface Mover {
   h: Holding;
@@ -212,7 +236,7 @@ function byValue(a: Mover, b: Mover): number {
  * take coins (a watch row or other place yield0r cannot maxx into, a pool without `move`, taking both coins out).
  */
 export function moversFor(holdings: Holding[], to: Destination): Mover[] {
-  if (to.kind === "both") return [];
+  if (toWallet(to)) return [];
   if (to.kind === "venue" && (!to.venue.actionable || to.venue.protocol === "watch")) return [];
   if (to.kind === "pool" && !to.pool.move) return [];
   const kept: Mover[] = [];

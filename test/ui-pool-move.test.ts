@@ -140,7 +140,9 @@ describe('wallet and Where to?', () => {
     const t = text(renderToStaticMarkup(createElement(WhereTo, { holding: h, venues: MOCK_VENUES, pools: MOCK_POOLS, onPick: () => undefined, onClose: () => undefined, inline: true })));
     expect(t).toContain('Where to? Maxx your USDC (4.18%)');
     expect(t).toContain('All Lending Liquid staking Liquidity pool');
-    expect(t).toContain('6 of 6 places');
+    // 6 places plus "Your wallet" at the top: a coin in Kamino Lend can come out as itself (owner, 11 Dec 2026).
+    expect(t).toContain('7 of 7 places');
+    expect(t).toContain('Search 7 of 7 places Your wallet take out as USDC Pick');
     // Short rows: under All, the kind of place and the tag sit under the name, the rate at the right (owner, 11 Dec 2026).
     expect(t).toContain('SOL/USDC pool on Raydium Liquidity pool becomes SOL and USDC 24.46% fee yield Pick');
     expect(t).toContain('JitoSOL staking Liquid staking swaps to JitoSOL 7.21% Pick');

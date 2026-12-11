@@ -84,8 +84,9 @@ describe('Where to? puts like for like first', () => {
       expect(groupSize(g)).toBe(places.length);
       for (const p of g.same) expect(staysInKind(h, p.to)).toBe(true);
       for (const p of g.change) expect(staysInKind(h, p.to)).toBe(false);
-      expect(g.lead.every((p) => p.to.kind === 'both')).toBe(true);
-      expect(g.lead.length).toBe(h.lp ? 1 : 0);
+      // Lead: "Take both coins out" for a pool share, "Your wallet" for a coin in lending or a staking coin.
+      expect(g.lead.every((p) => p.to.kind === (h.lp ? 'both' : 'wallet'))).toBe(true);
+      expect(g.lead.length).toBe(h.lp || h.protocol === 'kamino-lend' || h.protocol === 'jupiter-lend' || h.protocol === 'lst' ? 1 : 0);
       for (const list of [g.same, g.change]) {
         const rates = list.map((p) => p.rate);
         const firstNull = rates.indexOf(null);
@@ -136,7 +137,7 @@ describe('a holding has one main button', () => {
     expect(isSmallNote('12 holdings worth under $1 are not shown.')).toBe(true);
     expect(isSmallNote('SOL price is missing from CoinGecko.')).toBe(false);
     expect(smallNote(['x', '2 holdings worth under $1 are not shown.'])).toBe('2 holdings worth under $1 are not shown.');
-    expect(walletStatus({ totalUsd: 10 }, 'now', false, '1 holding worth under $1 is not shown.')).toBe('Read now. Worth $10 in coins yield0r tracks. 1 holding worth under $1 is not shown.');
+    expect(walletStatus('now', false, '1 holding worth under $1 is not shown.')).toBe('Read now. 1 holding worth under $1 is not shown.');
   });
 });
 

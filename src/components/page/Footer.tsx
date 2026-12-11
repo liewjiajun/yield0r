@@ -1,6 +1,29 @@
 import type { ReactNode } from "react";
 import type { Attribution } from "@/lib/types";
 import { CG_API_CREDIT } from "./Credit";
+import { runs } from "@/components/ui/pixelPath";
+
+// The X mark, drawn by hand on a 16 x 16 grid in the site's pixel style: a thick stroke from top left
+// to bottom right, a thin one from top right to bottom left. Nothing is loaded from X.
+const X_MARK = [
+  "................",
+  ".xxxx.......xx..",
+  "..xxxx.....xx...",
+  "...xxxx...xx....",
+  "....xxxx.xx.....",
+  ".....xxxxx......",
+  "......xxxx......",
+  ".....xxxxxx.....",
+  "....xx.xxxx.....",
+  "...xx...xxxx....",
+  "..xx.....xxxx...",
+  ".xx.......xxxx..",
+  "xx.........xxxx.",
+  "................",
+  "................",
+  "................",
+];
+const X_PATH = runs(X_MARK, "x");
 
 export const LEGAL = "yield0r is not responsible for any losses. Nothing here is financial advice. Use yield0r at your own risk.";
 export const MAKER_URL = "https://x.com/jjonlydown";
@@ -37,10 +60,16 @@ export function Footer({ credits, lead = CUSTODY }: { credits: Attribution[]; le
           </li>
         ))}
       </ul>
-      <p>
-        Created by{" "}
-        <a href={MAKER_URL} target="_blank" rel="noopener noreferrer">
-          @jjonlydown
+      <p className="maker">
+        <span>Created by</span>
+        <a className="btn raised btn-small maker-link" href={MAKER_URL} target="_blank" rel="noopener noreferrer">
+          <span className="btn-label">
+            <svg className="maker-x" viewBox="0 0 16 16" width="24" height="24" shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+              <path d={X_PATH} />
+            </svg>
+            @jjonlydown
+            <span className="sr"> on X (opens in a new tab)</span>
+          </span>
         </a>
       </p>
     </footer>

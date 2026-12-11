@@ -2,12 +2,16 @@
 import type { Holding, MoveLeg, MovePlan, MoveRequest, Protocol, Suggestion, Venue } from "@/lib/types";
 import type { LpPool } from "@/lib/lp-types";
 import { registryCoin } from "./coins";
+import registry from "@/lib/registry.json";
+
+const WSOL_MINT: string = registry.wsol;
 
 /**
- * Where a move goes: a lending or staking venue, a liquidity pool that carries `move`, or, for a pool
- * share only, both of its coins back to the wallet with no swap.
+ * Where a move goes: a lending or staking venue, a liquidity pool that carries `move`, for a pool share
+ * both of its coins back to the wallet with no swap, or, for a coin in lending or a staking coin, plain
+ * coins in the wallet ("wallet": a lending coin taken out as it is, a staking coin swapped back to SOL).
  */
-export type Destination = { kind: "venue"; venue: Venue } | { kind: "pool"; pool: LpPool } | { kind: "both" };
+export type Destination = { kind: "venue"; venue: Venue } | { kind: "pool"; pool: LpPool } | { kind: "both" } | { kind: "wallet" };
 
 export interface MoveContext {
   holding: Holding;
@@ -67,12 +71,29 @@ export function poolLeg(p: LpPool): MoveLeg {
   return { protocol: "raydium-lp", mint: p.move.lpMint, decimals: p.move.lpDecimals, symbol: lpSymbol(p), pool: p.address };
 }
 
+/**
+ * The plain wallet coin a holding goes back to: the same coin out of Jupiter Lend or Kamino Lend, SOL for a
+ * staking coin. Null for a plain wallet coin and for a pool share (that one has "Take both coins out").
+ */
+export function walletCoin(h: Holding): { mint: string; decimals: number; symbol: string } | null {
+  if (h.lp || h.protocol === "raydium-lp") return null;
+  if (h.protocol === "jupiter-lend" || h.protocol === "kamino-lend") return { mint: h.token.mint, decimals: h.token.decimals, symbol: h.token.symbol };
+  const sol = registryCoin(WSOL_MINT);
+  if (h.protocol === "lst" && sol && h.token.mint !== sol.mint) return { mint: sol.mint, decimals: sol.decimals, symbol: sol.symbol };
+  return null;
+}
+
 /** The request for a move. Throws a plain sentence when the destination cannot take this holding. */
 export function buildRequest(wallet: string, h: Holding, to: Destination | Venue, venues: Map<string, Venue>): MoveRequest {
   const d: Destination = "kind" in to ? to : { kind: "venue", venue: to };
   const base = { wallet, from: fromLeg(h, venues), amount: "max", slippageBps: 50 };
   if (d.kind === "venue") return { ...base, to: toLeg(d.venue) };
   if (d.kind === "pool") return { ...base, to: poolLeg(d.pool) };
+  if (d.kind === "wallet") {
+    const coin = walletCoin(h);
+    if (!coin) throw new Error(`${h.token.symbol} is already in your wallet as a plain coin.`);
+    return { ...base, to: { protocol: "wallet", mint: coin.mint, decimals: coin.decimals, symbol: coin.symbol } };
+  }
   if (!h.lp) throw new Error("Only a pool share can be taken out as two coins.");
   const a = registryCoin(h.lp.a.mint);
   if (!a) throw new Error(`yield0r does not know the coin ${h.lp.a.symbol}, so it cannot take it out.`);

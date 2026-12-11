@@ -43,7 +43,11 @@ describe('Top yields leaves out lending a staking coin that barely beats holding
 describe('wallet summary', () => {
   it('says now and could, in whole dollars', () => {
     expect(walletSummary({ earningPerYearUsd: 52.26, bestPerYearUsd: 238.9 })).toBe('Earning about $52 a year now. Could earn about $239.');
-    expect(walletSummary({ earningPerYearUsd: 52.26, bestPerYearUsd: 52.4 })).toBe('Earning about $52 a year. Already in the best places.');
+    // A better place too small to change the whole dollars is said in cents, never as "Already in the best places".
+    expect(walletSummary({ earningPerYearUsd: 52.26, bestPerYearUsd: 52.4 })).toBe('Earning about $52 a year now. Could earn $0.14 more.');
+    expect(walletSummary({ earningPerYearUsd: 0, bestPerYearUsd: 0.32, suggestions: [{} as never] })).toBe('Earning about $0 a year now. Could earn $0.32 more.');
+    expect(walletSummary({ earningPerYearUsd: 0, bestPerYearUsd: 0, suggestions: [{} as never] })).toBe('Earning about $0 a year now. A better place is shown below.');
+    expect(walletSummary({ earningPerYearUsd: 52.26, bestPerYearUsd: 52.26, suggestions: [] })).toBe('Earning about $52 a year. Already in the best places.');
     expect(walletSummary({ earningPerYearUsd: 0, bestPerYearUsd: null })).toBe('Earning about $0 a year now.');
     expect(walletSummary({ earningPerYearUsd: null, bestPerYearUsd: 10 })).not.toMatch(/\$/);
   });
@@ -54,8 +58,8 @@ describe('wallet summary', () => {
     expect(otherCoins({ otherTokens: 2 })).toBe('2 other coins here are not tracked yet.');
   });
   it('keeps the tracked total in the status line, never a made up one', () => {
-    expect(walletStatus({ totalUsd: 4812.4 }, 'just now')).toBe('Read just now. Worth $4,812 in coins yield0r tracks.');
-    expect(walletStatus({ totalUsd: null }, 'just now', true)).toBe('Sample wallet. Read just now.');
+    expect(walletStatus('just now')).toBe('Read just now.');
+    expect(walletStatus('just now', true)).toBe('Sample wallet. Read just now.');
     expect(usdWhole(null)).toBe('unknown');
   });
 });
@@ -80,7 +84,7 @@ describe('wallet window', () => {
   it('says the summary and the other coins in one short line each', () => {
     expect(t).toContain('Earning about $52 a year now. Could earn about $239.');
     expect(t).toContain('2 other coins here are not tracked yet.');
-    expect(t).toContain('Worth $4,812 in coins yield0r tracks.');
+    expect(t).not.toContain('coins yield0r tracks');
     expect(text(render(MOCK_PORTFOLIO_BEST))).toContain('Already in the best places.');
   });
   it('gives each holding one main button and one small Other places, and no Show N more', () => {
@@ -97,7 +101,8 @@ describe('wallet window', () => {
     const t = text(render(small));
     expect(t).toContain('Jupiter Lend pays 6.12%, 6.12% more Maxx it');
     expect(t).not.toContain('$0 more');
-    expect(t).toContain('Worth $4,812 in coins yield0r tracks. 1 holding worth under $1 is not shown.');
+    expect(t).toContain('1 holding worth under $1 is not shown.');
+    expect(t).not.toContain('coins yield0r tracks');
     expect(t).toContain('Notes on this wallet: A real warning.');
     const src = text(render({ ...MOCK_PORTFOLIO, warnings: ['Kamino did not return this wallet\'s deposits (timeout), so Kamino Lend positions are missing.', 'SOL price is missing from CoinGecko, so its value is not counted.'] }));
     expect(src).not.toContain('Notes on this wallet');
@@ -121,6 +126,9 @@ describe('header counter and footer', () => {
     const danger = { code: 'x', level: 'danger' as const, text: 'Small.', value: null, source: 'Sample' };
     const y2: YieldsResponse = { ...y, venues: [...y.venues, venue('b', 30, { name: 'Risky', risk: [danger] })] };
     expect(bestRate({ state: 'ok', data: y2 }).note).toBe('USDGO on Jupiter Lend');
+    // The box carries the place itself, so it can show the lender's mark and a "Maxx here" button.
+    expect(bestRate({ state: 'ok', data: y2 }).top?.id).toBe('a');
+    expect(bestRate({ state: 'loading' }).top).toBeUndefined();
   });
   it('keeps every credit link on one dotted line', () => {
     const html = renderToStaticMarkup(createElement(Footer, { credits: [{ label: 'Yield data by DefiLlama', url: 'https://defillama.com/yields' }] }));

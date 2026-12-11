@@ -5,6 +5,9 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletReadyState, type WalletName } from "@solana/wallet-adapter-base";
 import { Header, Counter } from "@/components/page/Header";
 import { Odometer } from "@/components/ui/Odometer";
+import { PlaceLogo } from "@/components/ui/Logo";
+import { MoveHere } from "@/components/rates/TopYields";
+import { venueCoin } from "@/lib/client/places";
 import { RatesWindow } from "@/components/rates/RatesWindow";
 import { TopYields } from "@/components/rates/TopYields";
 import { usePools } from "@/components/pools/usePools";
@@ -101,7 +104,7 @@ export function App() {
     <div className="page">
       <Header
         odometer={
-          <Counter label={odo.label} note={odo.note} tip={odo.tip}>
+          <Counter label={odo.label} note={odo.note} tip={odo.tip} logo={odo.top ? <PlaceLogo protocol={odo.top.protocol} token={venueCoin(odo.top)} size={32} /> : undefined} action={odo.top ? <MoveHere to={{ kind: "venue", venue: odo.top }} onMoveHere={moveHere} /> : undefined}>
             <Odometer value={odo.value} cells={odo.cells} tone={odo.tone} label={odo.label} />
           </Counter>
         }

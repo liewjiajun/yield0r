@@ -5,7 +5,7 @@ import { CoinLogo, TokenLogo } from "@/components/ui/Logo";
 import { Tip } from "@/components/ui/Tip";
 import { pct, points } from "@/lib/client/format";
 import { TIP } from "@/lib/client/tips";
-import type { Destination } from "@/lib/client/move";
+import { walletCoin, type Destination } from "@/lib/client/move";
 import { poolName, staysInKind, venueCoin } from "@/lib/client/places";
 import { poolYield } from "./words";
 
@@ -61,6 +61,11 @@ export function MoveRates({ holding, to }: { holding: Holding; to: Destination }
     toLogo = <Pair a={to.pool.tokenA} b={to.pool.tokenB} />;
     toRate = poolYield(to);
     toMissing = "not reported";
+  } else if (to.kind === "wallet" && walletCoin(holding)) {
+    const back = walletCoin(holding)!;
+    toKey = `${back.symbol} in your wallet earns`;
+    toLogo = <CoinLogo mint={back.mint} symbol={back.symbol} size={24} />;
+    toRate = 0;
   } else {
     toKey = `${lp ? `${lp.a.symbol} and ${lp.b.symbol}` : "Coins"} in your wallet earn`;
     toLogo = lp ? <Pair a={lp.a} b={lp.b} /> : null;

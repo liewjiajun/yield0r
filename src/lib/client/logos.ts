@@ -18,6 +18,16 @@ const WALLET_FILES: Record<string, string> = {
   backpack: "/logos/wallets/backpack.png",
 };
 
+const PROTOCOL_FILES: Record<string, string> = {
+  "kamino-lend": "/logos/protocols/kamino-lend.png",
+  "jupiter-lend": "/logos/protocols/jupiter-lend.png",
+};
+
+/** The local file for a lender's own mark, by protocol id, or null when this site has none. */
+export function protocolLogoSrc(protocol: string | null | undefined): string | null {
+  return protocol ? (PROTOCOL_FILES[protocol] ?? null) : null;
+}
+
 /** Wallets named, with their logos, when the browser has none installed. Examples only, never links. */
 export const EXAMPLE_WALLETS = ["Phantom", "Solflare", "Backpack"] as const;
 

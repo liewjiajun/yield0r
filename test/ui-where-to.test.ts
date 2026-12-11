@@ -29,17 +29,20 @@ describe('destinationsFor', () => {
     expect(ids).toContain(`kamino-lend:sample-cbbtc`);
     expect(ids).toContain(`lp:${MOCK_POOL.address}`);
     expect(ids).not.toContain(`lp:${MOCK_POOL_COMPARE.address}`);
-    const rates = places.map((p) => p.rate as number);
+    // "Your wallet" leads for a coin in lending; every place after it is highest rate first.
+    expect(places[0]).toMatchObject({ id: 'wallet', name: 'Your wallet', cat: 'wallet', rate: null, tag: 'take out as USDC' });
+    const rest = places.slice(1);
+    const rates = rest.map((p) => p.rate as number);
     expect(rates).toEqual([...rates].sort((a, b) => b - a));
-    expect(places[0].id).toBe(`lp:${MOCK_POOL.address}`);
-    expect(places[0].rate).toBeCloseTo(24.46, 2);
+    expect(rest[0].id).toBe(`lp:${MOCK_POOL.address}`);
+    expect(rest[0].rate).toBeCloseTo(24.46, 2);
   });
 
   it('puts unknown rates last and never as zero', () => {
     const unknown = venue('u', 0, { rateUnknown: true, name: 'A unknown' });
     const list = destinationsFor(kaminoUsdc, [unknown, venue('a', 1), venue('b', 9)], []).places;
-    expect(list.map((p) => p.id)).toEqual(['b', 'a', 'u']);
-    expect(list[2].rate).toBeNull();
+    expect(list.map((p) => p.id)).toEqual(['wallet', 'b', 'a', 'u']);
+    expect(list[3].rate).toBeNull();
   });
 
   it('tags a different coin: swaps to a coin, becomes two coins for a pool, nothing for the same coin', () => {
@@ -67,6 +70,22 @@ describe('destinationsFor', () => {
     // Any other holding still sees that pool.
     expect(destinationsFor(usdcIdle, MOCK_VENUES, [...MOCK_POOLS, other]).places.map((p) => p.id)).toContain(`lp:${other.address}`);
     expect(destinationsFor(usdcIdle, MOCK_VENUES, MOCK_POOLS).places.map((p) => p.id)).not.toContain('both');
+  });
+
+  it('offers "Your wallet" to a coin in lending and to a staking coin, never to a plain wallet coin or a pool share', () => {
+    const jito: Holding = { ...solIdle, id: `lst:${T.JitoSOL.mint}`, protocol: 'lst', venueId: `lst:${T.JitoSOL.mint}`, token: T.JitoSOL };
+    const back = destinationsFor(jito, MOCK_VENUES, []).places[0];
+    expect(back).toMatchObject({ id: 'wallet', to: { kind: 'wallet' }, tag: 'swaps to SOL', logos: [{ symbol: 'SOL' }] });
+    expect(exposureLine(jito, { kind: 'wallet' })).toBe('You will hold SOL instead of JitoSOL. It earns nothing in your wallet.');
+    expect(exposureLine(kaminoUsdc, { kind: 'wallet' })).toBe('It earns nothing in your wallet.');
+    expect(staysInKind(kaminoUsdc, { kind: 'wallet' })).toBe(false);
+    for (const h of [usdcIdle, solIdle, MOCK_LP_HOLDING]) {
+      expect(destinationsFor(h, MOCK_VENUES, MOCK_POOLS).places.map((p) => p.id)).not.toContain('wallet');
+    }
+    // The request: the plain coin in the wallet. A staking coin goes back to SOL.
+    expect(buildRequest(MOCK_WALLET, kaminoUsdc, { kind: 'wallet' }, byId).to).toEqual({ protocol: 'wallet', mint: T.USDC.mint, decimals: 6, symbol: 'USDC' });
+    expect(buildRequest(MOCK_WALLET, jito, { kind: 'wallet' }, byId).to).toMatchObject({ protocol: 'wallet', symbol: 'SOL' });
+    expect(() => buildRequest(MOCK_WALLET, usdcIdle, { kind: 'wallet' }, byId)).toThrow(/already in your wallet/);
   });
 
   it('search matches the name, the coins, the category and the tag', () => {
