@@ -3,6 +3,9 @@
   python3 tools/pixels/readme.py
 
 logo.gif     The wordmark (public/px/wordmark.png, six frames of 64 by 16) at 8 times, looping, clear ground.
+banner.gif   The hackathon line as a 1997 dialog: a dithered title bar, a grey bevelled panel, the spinning coin
+             (public/px/coin.png) and the words in Pixelify Sans, the site's pixel font, drawn at 1 art pixel
+             and scaled 2 times with hard edges.
 <name>.png   A meme, 96 by 96 art pixels at 4 times (384 square). The sources are tools/pixels/src/readme-<name>.png
              (1024 square, flat teal ground, MS Paint Wojak style, no words), made with an image model on
              11 Dec 2026. yielding.png uses tools/pixels/src/wojak-yielding.png, the same face as the site.
@@ -115,9 +118,77 @@ def logo():
     return path, frames[0].size, len(frames)
 
 
+FONT = os.path.join(ROOT, 'node_modules', '@fontsource', 'pixelify-sans', 'files', 'pixelify-sans-latin-400-normal.woff')
+BANNER_TITLE = 'Hackathon'
+# One line per row; the middle word of row 2 is bold in the README sentence, so it is drawn in royal blue here.
+BANNER_ROWS = [
+    [('Long Tail hackathon (CoinGecko API x Superteam)', 'navy')],
+    [('Trading and Financial Markets', 'royal'), (' track participant', 'navy')],
+]
+ROYAL = (0, 0, 153)
+LINK = (0, 0, 204)
+SHADE = (102, 102, 102)
+COAL = (51, 51, 51)
+BANNER_SCALE = 2
+
+
+def banner():
+    from PIL import ImageDraw, ImageFont
+    font = ImageFont.truetype(FONT, 16)
+    small = ImageFont.truetype(FONT, 12)
+    ink = {'navy': NAVY, 'royal': ROYAL}
+    coin = Image.open(os.path.join(ROOT, 'public', 'px', 'coin.png')).convert('RGBA')
+    cw = json.load(open(os.path.join(ROOT, 'src', 'lib', 'sprites.json')))['coin']
+    coin32 = [coin.crop((f * cw['w'], 0, (f + 1) * cw['w'], cw['h'])).resize((32, 32), Image.NEAREST) for f in range(cw['frames'])]
+    pad, gap, line = 12, 12, 20
+    text_w = max(sum(font.getlength(t) for t, _ in row) for row in BANNER_ROWS)
+    w = int(2 + pad + 32 + gap + text_w + pad + 2)
+    w += w % 2
+    bar = 14
+    body = pad * 2 + max(32, line * len(BANNER_ROWS))
+    h = 2 + bar + 2 + body + 2
+    frames = []
+    for f in range(cw['frames']):
+        im = Image.new('RGB', (w, h), GREY)
+        d = ImageDraw.Draw(im)
+        # Raised outer bevel: white top and left, coal bottom and right.
+        d.line([(0, 0), (w - 1, 0)], WHITE); d.line([(0, 0), (0, h - 1)], WHITE)
+        d.line([(0, h - 1), (w - 1, h - 1)], COAL); d.line([(w - 1, 0), (w - 1, h - 1)], COAL)
+        d.line([(1, h - 2), (w - 2, h - 2)], SHADE); d.line([(w - 2, 1), (w - 2, h - 2)], SHADE)
+        # Title bar: royal fading to link left to right, in a 4 by 4 ordered dither, as public/px/titlebar.png.
+        bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+        for y in range(2, 2 + bar):
+            for x in range(2, w - 2):
+                level = (x - 2) / (w - 5) * 16
+                d.point((x, y), LINK if bayer[y % 4][x % 4] < level else ROYAL)
+        d.text((6, 2 + (bar - 12) // 2 - 1), BANNER_TITLE, font=small, fill=WHITE)
+        top = 2 + bar + 2
+        im.paste(coin32[f], (2 + pad, top + (body - 32) // 2), coin32[f])
+        tx = 2 + pad + 32 + gap
+        ty = top + (body - line * len(BANNER_ROWS)) // 2
+        for i, row in enumerate(BANNER_ROWS):
+            x = tx
+            for text, colour in row:
+                d.text((x, ty + i * line), text, font=font, fill=ink[colour])
+                x += font.getlength(text)
+        # Snap anti aliased glyph edges to the nearest palette colour so the art stays hard edged.
+        pal = [GREY, WHITE, NAVY, ROYAL, LINK, SHADE, COAL, SUN, (153, 102, 0)] + [c[:3] for c in coin.get_flattened_data() if c[3] == 255]
+        pal = list(dict.fromkeys(pal))
+        px = im.load()
+        for y in range(h):
+            for x in range(w):
+                c = px[x, y]
+                px[x, y] = min(pal, key=lambda p: sum((a - b) ** 2 for a, b in zip(c, p)))
+        frames.append(im.resize((w * BANNER_SCALE, h * BANNER_SCALE), Image.NEAREST).quantize(colors=32, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE))
+    path = os.path.join(OUT, 'banner.gif')
+    frames[0].save(path, save_all=True, append_images=frames[1:], duration=cw['ms'], loop=0, disposal=1, optimize=False)
+    return path, frames[0].size, len(frames)
+
+
 def build():
     os.makedirs(OUT, exist_ok=True)
     print(*logo())
+    print(*banner())
     for name, (src, accent) in MEMES.items():
         im = meme(src, accent)
         path = os.path.join(OUT, name + '.png')

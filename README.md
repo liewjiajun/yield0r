@@ -4,11 +4,13 @@
 
 <p align="center"><b>Find where your Solana coins earn more. Maxx them with one approval.</b></p>
 
+<p align="center">
+  <a href="https://superteam.fun/earn/listing/long-tail-trading-and-financial-markets-with-coingecko-data"><img src="docs/readme/banner.gif" width="456" alt="Long Tail hackathon (CoinGecko API x Superteam), Trading and Financial Markets track participant."></a>
+</p>
+
 **Live app: https://yield0r.vercel.app**
 
 Every screen state on sample data: https://yield0r.vercel.app/lab
-
-Long Tail hackathon (CoinGecko API x Superteam), **Trading and Financial Markets** track.
 
 | | |
 |---|---|
@@ -302,6 +304,6 @@ yield0r cannot do these things yet:
 | `docs/SPEC.md` | Every rule, and what we checked against each source, with dates |
 | `docs/DESIGN.md` | The 1997 look. `tools/lint-design.py` checks it. |
 | `docs/POOL-MOVES.md` | Maxxes into and out of Raydium pools |
-| `tools/pixels` | Every picture, made by code. `tools/pixels/readme.py` makes the pictures in this README. |
+| `tools/pixels` | Every picture, made by code. `tools/pixels/readme.py` makes the logo, the banner and the pictures in this README. |
 
 Rates can change at any time. yield0r is not responsible for any losses and does not give financial advice. Proceed with caution and do your own research.
