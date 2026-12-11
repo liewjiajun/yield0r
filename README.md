@@ -1,68 +1,104 @@
-# yield0r
+<p align="center">
+  <img src="docs/readme/logo.gif" width="512" alt="yield0r">
+</p>
 
-Find where your Solana coins earn more, and maxx them there with one wallet approval.
+<p align="center"><b>Find where your Solana coins earn more. Maxx them with one approval.</b></p>
 
-**Live app: https://yield0r.vercel.app** · every screen state on sample data: https://yield0r.vercel.app/lab
+**Live app: https://yield0r.vercel.app**
+
+Every screen state on sample data: https://yield0r.vercel.app/lab
 
 Long Tail hackathon (CoinGecko API x Superteam), **Trading and Financial Markets** track.
 
 | | |
 |---|---|
-| ![Home: best rate right now and your wallet](docs/screenshots/1-home.png) | ![All rates: every lending, staking and pool rate, with Maxx here or a link to where you can do it](docs/screenshots/2-all-rates.png) |
+| ![Home: the best rate now and your wallet](docs/screenshots/1-home.png) | ![All rates: every lending, staking and pool rate](docs/screenshots/2-all-rates.png) |
 | ![A maxx plan for staked JitoSOL, sample data](docs/screenshots/3-maxx-plan-sample.png) | ![A finished maxx, sample data](docs/screenshots/4-maxx-done-sample.png) |
 
-Live site on 11 Dec 2026 (top). Sample states from `/lab` (bottom): no real wallet has signed a maxx yet.
+Top row: the live site on 11 Dec 2026. Bottom row: sample states from `/lab`.
+
+## Words in this README
+
+| Word | Meaning |
+|---|---|
+| **place** | A lending market, a staking coin or a liquidity pool. |
+| **rate** | What a place pays in one year, as a percent. |
+| **maxx** | Move a coin from where it is now to a different place. Usually the new place has a better rate. |
 
 ## What it does
 
-Most Solana holders leave yield on the table: USDC sitting idle, or a staking coin that earns less
-than the one next to it. Checking every lender, staking coin and pool by hand takes an afternoon,
-and moving between them takes three or four transactions in three apps.
+<p align="center">
+  <img src="docs/readme/tabs.png" width="192" alt="A tired wojak in front of a monitor with too many windows open">
+  <br><i>me when I check every lender, staking coin and pool by hand</i>
+</p>
 
-yield0r does it in one place:
+Many Solana holders get less than they can. Their USDC does not earn, or their staking coin
+earns less than a different one. To compare every place by hand takes a long time. To move
+between places can take three or four transactions in three apps.
 
-1. **Read a wallet.** Paste any address, or connect Phantom, Solflare or Backpack. It shows each
-   coin, what it earns where it sits, and what the whole wallet earns in a year.
-2. **Show where the same kind of coin earns more.** A stablecoin is only offered stablecoin places,
-   SOL and staking coins only SOL places, so a maxx never changes what you are exposed to. Up to
-   three better places per coin. All rates lists everything side by side: on 11 Dec 2026, 54
-   lending and staking places and 67 liquidity pools.
-3. **Build the maxx.** Take it out, swap if the coin changes, put it in: one to three Solana
-   transactions, test run on mainnet first, signed in one approval by the user's own wallet.
+yield0r does this work in one site:
 
-The strongest case is **restaking**: moving an already staked coin (JitoSOL, say) to a staking coin
-or lender that pays more, without going through SOL by hand.
+1. **It reads a wallet.** Paste any address, or connect Phantom, Solflare or Backpack. For each
+   coin, yield0r shows its rate where it is now. It also shows what the wallet earns in one year.
+2. **It shows better places for the same kind of coin.** A stablecoin gets stablecoin places.
+   SOL and staking coins get SOL places. You get up to three better places for each coin.
+3. **It builds the maxx.** yield0r takes the coin out, swaps it if necessary, and puts it in.
+   This is one to three Solana transactions. yield0r tests them on mainnet first. Your wallet
+   signs all of them with one approval.
 
-yield0r never holds money, never sees keys and takes no fee. The server builds unsigned
-transactions; the wallet signs. A place yield0r cannot maxx into yet (concentrated liquidity
-pools, some vaults and lenders) gets a "Go to" link to its own site instead.
+**All rates** shows every place in one list. On 11 Dec 2026 it had 54 lending and staking
+places and 68 liquidity pools.
+
+**Where to?** shows every place that a coin can go to, in this sequence:
+
+1. **Your wallet**, for a coin in Jupiter Lend or Kamino Lend. It takes the coin out to your
+   wallet as it is.
+2. **Your wallet**, for a staking coin. It swaps the coin back to SOL.
+3. **Take both coins out**, for a pool share. You get the two coins of the pool back.
+4. Places for the same kind of coin.
+5. Places that change what you hold, under their own heading.
+
+The strongest case is **restaking**. You can maxx a staking coin (for example JitoSOL) to a
+staking coin or lender with a better rate. You do not go through SOL by hand.
+
+yield0r does not hold your money. It does not see your keys. It does not take a fee. The server
+builds transactions that are not signed. Your wallet signs them.
+
+yield0r cannot maxx into some places yet. Those rows have a **Go to** link to a site that can.
 
 ## Built during the hackathon
 
-The repository starts on 3 Dec 2026 (first commit `9e5ef55`). All of the code was written from then.
+The repository starts on 3 Dec 2026 (first commit `9e5ef55`). All of the code was written from that date.
 
-| Date | What shipped |
+| Date | What we added |
 |---|---|
-| 3 Dec | Rates, wallet view, maxx plans with mainnet test runs, the 1997 interface |
-| 7 Dec | Liquidity pools, Top yields, filters on All rates, CoinGecko credit under every window |
-| 8 Dec | Maxx between any lender, staking coin or Raydium standard pool, in up to three transactions; CoinGecko's "Liquid Staked SOL" category coins; tooltips |
-| 9 Dec | Amount box for partial maxxes; pool fee yield from the last 24 hours |
-| 10 Dec | Retry for swaps that fail for a passing reason; staking rates over 60 days; DefiLlama fill for staking rates CoinGecko cannot measure |
-| 11 Dec | Rows yield0r cannot maxx into link to the place that can |
+| 3 Dec | Rates, the wallet view, maxx plans with mainnet tests, the 1997 look |
+| 7 Dec | Liquidity pools, Top yields, filters on All rates, the CoinGecko credit under every window |
+| 8 Dec | Maxx between any lender, staking coin or Raydium standard pool, in up to three transactions. Coins from CoinGecko's "Liquid Staked SOL" category. Tooltips. |
+| 9 Dec | An amount box to maxx part of a coin. Pool fee yield from the last 24 hours. |
+| 10 Dec | A new try for a swap that fails for a short time. Staking rates over 60 days. DefiLlama rates for staking coins that CoinGecko cannot measure. |
+| 11 Dec | Rows that yield0r cannot maxx into link to a site that can. Under **All**, each row in **Where to?** shows its kind of place. **Your wallet** in **Where to?** takes a coin out of lending, or swaps a staking coin back to SOL. The best rate box shows the place's logo and a **Maxx here** button. The wallet line tells you when a better place is shown below. |
 
 ## Try it
 
-1. Open https://yield0r.vercel.app. Top yields and All rates fill in within a few seconds; pool
-   rows arrive last.
-2. Paste any Solana address in **Your wallet** and press **Look at this wallet**. A pasted address
-   gets **Practice run** plans: the full plan with its mainnet test run, but nothing can be signed.
-3. To maxx for real, connect a wallet that holds a coin yield0r tracks (USDC, SOL, JitoSOL, mSOL
-   and others), press **Maxx it**, read the plan and approve once in the wallet.
-4. `/lab` shows every state (planning, sending, done, failed, rejected) on labelled sample data.
+<p align="center">
+  <img src="docs/readme/yielding.png" width="192" alt="A wojak who cries with joy">
+  <br><i>ahhh im yieldinggggg</i>
+</p>
 
-## Run it locally
+1. Open https://yield0r.vercel.app. Top yields and All rates show in a few seconds. The pool rows
+   come last.
+2. Paste any Solana address in **Your wallet**. Press **Look at this wallet**.
+3. A pasted address gets a **Practice run**. You see the full plan and its mainnet test. You
+   cannot sign it.
+4. To maxx with real money, connect a wallet with a coin that yield0r knows. Examples: USDC, SOL,
+   JitoSOL, mSOL.
+5. Press **Maxx it**. Read the plan. Approve one time in your wallet.
+6. Open `/lab` to see every state (planning, sending, done, failed, rejected) on sample data.
 
-Needs Node 24 (tested on v24.22.1).
+## Run it on your computer
+
+You need Node 24. We tested on v24.22.1.
 
 ```bash
 git clone https://github.com/liewjiajun/yield0r && cd yield0r
@@ -71,123 +107,201 @@ cp .env.example .env.local      # optional, see below
 npm run dev                     # http://localhost:3000
 ```
 
-`.env.example` lists three settings, all optional:
+`.env.example` has three settings. All three are optional.
 
-| Setting | What for |
+| Setting | What it does |
 |---|---|
-| `COINGECKO_API_KEY` | A CoinGecko key (Demo, Analyst or Pro). Hackathon builders can claim a free Analyst key. |
-| `COINGECKO_PLAN` | `demo` or `pro`. Leave empty and yield0r works it out with one call. |
-| `SOLANA_RPC_URL` | A private Solana RPC. The public one refuses bursts, so use your own for real maxxes. |
+| `COINGECKO_API_KEY` | Your CoinGecko key (Demo, Analyst or Pro). Hackathon builders can get a free Analyst key. |
+| `COINGECKO_PLAN` | `demo` or `pro`. If you leave it empty, yield0r finds the plan with one call. |
+| `SOLANA_RPC_URL` | Your own Solana RPC. The public RPC refuses many calls at one time. Use your own RPC to maxx with real money. |
 
-Without a key it still runs on CoinGecko's and GeckoTerminal's public endpoints. In a fresh clone
-with no key on 11 Dec 2026, the first `/api/yields` call answered in 7.5 s with all 54 places and
-15 of 19 staking rates; the rest fill in on later calls. Only the value of a wallet's untracked
-coins needs a key (`/onchain/wallets`), and shows as unknown without one.
+Without a key, yield0r uses the public CoinGecko and GeckoTerminal APIs. We tested a fresh clone
+with no key on 11 Dec 2026. The first `/api/yields` call answered in 7.5 seconds, with all 54
+places and 15 of 19 staking rates. The other staking rates come in on later calls.
+
+Only one thing needs a key: the value of the coins that yield0r does not know. It comes from
+`/onchain/wallets`. Without a key, that value shows as unknown.
 
 Checks:
 
 ```bash
-npm test                        # unit tests on saved API answers in test/fixtures (564 on 11 Dec)
-npm run typecheck               # generates Next.js route types, then tsc
+npm test                        # unit tests on saved API answers in test/fixtures (566 passed on 11 Dec)
+npm run typecheck               # next typegen && tsc --noEmit
 npm run lint
 python3 tools/lint-design.py    # the design rules in docs/DESIGN.md (needs Pillow)
-LIVE=1 npx vitest run test/live # against the real sources; test runs only, nothing is signed or sent
+LIVE=1 npx vitest run test/live # against the real sources: tests only, nothing is signed or sent
 ```
 
-Keys stay on the server. The browser never receives one, and no key is in this repository or its history.
+The keys stay on the server. The browser never gets a key. This repository and its history have no key.
 
 ## How CoinGecko API is used
 
-CoinGecko is the core data source. Without it there would be no measured staking rates, no dollar
-values, no coin risk checks and no pool list. Every call runs on the server (`src/lib/server/coingecko.ts`,
-`geckoterminal.ts`). A Pro or Analyst key goes to `pro-api.coingecko.com` with `x-cg-pro-api-key`,
-a Demo key to `api.coingecko.com` with `x-cg-demo-api-key`; with no key the public endpoints are used.
+<p align="center">
+  <img src="docs/readme/gecko.png" width="192" alt="A calm wojak with a green gecko on his shoulder">
+  <br><i>me, after the gecko measured my staking rate</i>
+</p>
+
+CoinGecko is the main data source. Without it, yield0r has no measured staking rates, no dollar
+values, no coin risk checks and no pool list.
+
+All calls go from the server (`src/lib/server/coingecko.ts`, `geckoterminal.ts`):
+
+- A Pro or Analyst key goes to `pro-api.coingecko.com` with `x-cg-pro-api-key`.
+- A Demo key goes to `api.coingecko.com` with `x-cg-demo-api-key`.
+- With no key, yield0r uses the public endpoints.
 
 | Endpoint | What yield0r does with it |
 |---|---|
-| `/coins/{id}/market_chart?days=60` | **Measures staking rates.** A staking coin is worth a little more SOL every day. yield0r divides the coin's hourly price by SOL's, takes each day's median and fits the yearly growth. It shows the rate only when the fit is clean (r2 at least 0.90), lands between 4% and 11%, and the coin's newest price is within 48 hours of SOL's. |
-| same history | **Risk checks**: a stablecoin's lowest price in the last 30 days, and a staking coin's deepest fall against SOL. A place at the danger level is never offered. |
-| `/simple/price` | **Dollar values** of every holding, rate and cost. A price older than 6 hours is not used. |
-| `/coins/markets?category=liquid-staked-sol` with `/coins/list?include_platform=true` | **Which staking coins are listed**: every coin in CoinGecko's "Liquid Staked SOL" category worth at least $5M, with its Solana mint (`tools/add-cg-lsts.py`). |
-| `/onchain/wallets/{address}/balances?networks=solana` | **The value of a wallet's other coins**, the ones yield0r does not track. |
-| `/onchain/networks/solana/tokens/{mint}/pools` | **How easily a coin can be sold**: the money in its trading pools. A pool counts only when it is over a week old and both coins are on yield0r's list, because on 1 Dec 2026 a day old pool claimed $2.3 billion against SOL. |
-| `/onchain/networks/solana/tokens/{mint}/pools?page=` | **The 67 liquidity pools in All rates** (Orca, Raydium, Meteora, PancakeSwap and others): pair, size, 24 hour volume. Pools under $100,000 or 7 days old or younger are left out. |
-| `/onchain/networks/solana/tokens/{mint}/info` | Whether the issuer can freeze the coin, and how much the ten largest wallets hold. |
-| `/onchain/simple/networks/solana/token_price/{mints}` | A price for a coin CoinGecko has no id for. |
+| `/coins/{id}/market_chart?days=60` | **Measures staking rates.** Each day, a staking coin is worth a little more SOL. yield0r divides the coin's hourly price by the SOL price and takes the median of each day. Then it fits the yearly growth. Three conditions are below this table. |
+| the same history | **Risk checks.** For a stablecoin: its lowest price in the last 30 days. For a staking coin: its largest fall against SOL. yield0r never offers a place with a danger flag. |
+| `/simple/price` | **Dollar values** of every coin, rate and cost. yield0r does not use a price that is more than 6 hours old. |
+| `/coins/markets?category=liquid-staked-sol` and `/coins/list?include_platform=true` | **Which staking coins yield0r lists.** It takes each coin in CoinGecko's "Liquid Staked SOL" category with a market value of $5M or more. The second call gives its Solana mint (`tools/add-cg-lsts.py`). |
+| `/onchain/wallets/{address}/balances?networks=solana` | **The value of the other coins in a wallet**, the coins that yield0r does not know. |
+| `/onchain/networks/solana/tokens/{mint}/pools` | **How easy it is to sell a coin:** the money in its trading pools. A pool counts only if it is more than 7 days old and yield0r knows both of its coins. On 1 Dec 2026 a pool one day old claimed $2.3 billion against SOL. |
+| `/onchain/networks/solana/tokens/{mint}/pools?page=` | **The liquidity pools in All rates.** For each pool: the pair, the size and the volume of the last 24 hours. yield0r does not list a pool under $100,000 or a pool that is 7 days old or less. |
+| `/onchain/networks/solana/tokens/{mint}/info` | If the issuer can freeze the coin, and how much the ten largest wallets hold. |
+| `/onchain/networks/solana/pools/{address}/ohlcv/day` | 30 days of price and volume for one listed pool (`/api/lps/{address}/history`). |
+| `/onchain/simple/networks/solana/token_price/{mints}` | A price for a coin that has no CoinGecko id. |
 
-With no key, the `/onchain` calls go to GeckoTerminal's public API (`api.geckoterminal.com/api/v2`), CoinGecko's own on-chain API.
+yield0r shows a measured staking rate only if all three conditions are true:
 
-On the live site on 11 Dec 2026, CoinGecko's history measured 10 of the 19 staking coins. Against
-what the issuers publish themselves on 10 Dec, the 60 day fit was within 0.12 points for Jito,
-Marinade and SolBlaze (table in `docs/SPEC.md`). For 7 coins CoinGecko's history was too thin or
-too noisy, so those show DefiLlama's 30 day average, labelled as such. 2 show "Not measured". An
-unmeasured rate is never shown as 0, never ranked and never offered.
+- The fit is clean: r2 is 0.90 or more.
+- The rate is between 4% and 11%.
+- The newest price of the coin is at most 48 hours older than the newest price of SOL.
 
-**Attribution.** "Data by CoinGecko API" links to CoinGecko under Top yields, All rates and Your
-wallet, in every state including loading and errors, and All rates adds "Pool data by
-GeckoTerminal". These are text links, following CoinGecko's attribution guide. Scores and labels
-yield0r works out itself are not presented as CoinGecko fields.
+With no key, the `/onchain` calls go to GeckoTerminal's public API (`api.geckoterminal.com/api/v2`).
+GeckoTerminal is CoinGecko's own onchain API.
 
-Other sources fill what CoinGecko does not cover: Jupiter Lend and Kamino Lend for their own
-lending rates and deposit instructions, DefiLlama for 30 day averages and extra Solana places,
-Orca, Raydium and Meteora for each pool's own 24 hour fees, and Jupiter's price API for coins with
-no fresh CoinGecko price.
+**Staking rates on the live site, 11 Dec 2026, 19 staking coins:**
+
+| Where the rate comes from | Coins |
+|---|---|
+| CoinGecko price history, 60 days | 10 |
+| DefiLlama, 30 day average (CoinGecko's price history could not give a rate) | 7 |
+| "Not measured" | 2 |
+
+On 10 Dec we compared the 60 day fit with the rates that three issuers give. For Jito, Marinade
+and BlazeStake, the difference was 0.12 points or less. The table is in `docs/SPEC.md`.
+
+yield0r never shows an unmeasured rate as 0. It never ranks it and never offers it.
+
+**Attribution.** Under Top yields, All rates and Your wallet, "Data by CoinGecko API" links to
+CoinGecko. It shows in every state, also during loading and after an error. All rates also has
+"Pool data by GeckoTerminal". These are text links, as CoinGecko's attribution guide asks.
+yield0r does not show its own scores or labels as CoinGecko data.
+
+Other sources give what CoinGecko does not:
+
+- Jupiter Lend and Kamino Lend: their lending rates and deposit instructions.
+- DefiLlama: 30 day averages and more Solana places.
+- Orca, Raydium and Meteora: the fees of each pool in the last 24 hours.
+- Jupiter's price API: a price for a coin that has no fresh CoinGecko price.
 
 ## How Solana is used
 
-- **Reads mainnet.** A wallet's SOL and token balances (Token and Token-2022) come from a Solana
-  RPC on the server. Its Jupiter Lend and Kamino deposits come from their public APIs.
-- **Builds real transactions.** A maxx becomes one version 0 transaction when it fits in 1,232
-  bytes, otherwise two or three. Instructions come from Jupiter Lend, Jupiter's swap, Kamino Lend
-  and Raydium's standard pools (AMM v4), packed with address lookup tables.
-- **Test runs every plan on mainnet** with Solana's simulation before showing it. A plan that
-  fails shows the reason in one sentence and is never offered for signing.
-- **Guards.** Every instruction must call a program on a short allowlist, the wallet must be the
-  only signer and the fee payer, and a token transfer or approval is refused. 0.02 SOL always
-  stays in the wallet for fees.
-- **The user's wallet signs** all of a maxx's transactions in one approval
-  (`signAllTransactions`, Wallet Standard). The server relays them in order and reports when each
-  lands, with a Solscan link. It never signs.
-- **Phones.** On a phone with no wallet in the browser, "Open in Phantom", "Open in Solflare" or
-  "Open in Backpack" opens yield0r inside that wallet's own browser.
+<p align="center">
+  <img src="docs/readme/button.png" width="192" alt="A determined wojak who pushes a big red button">
+  <br><i>one approval. up to three transactions. zero tabs.</i>
+</p>
 
-How it was checked: on 10 Dec 2026 a run over the live site test ran 195 routes on mainnet: 192 passed (95 in one
-transaction, 79 in two, 18 in three), median cost 0.05% of the amount. Nothing was signed or sent.
+### Protocols
+
+From the live site on 11 Dec 2026 (`/api/yields` and `/api/lps`):
+
+| Protocol | What yield0r does |
+|---|---|
+| **Jupiter Lend** | Maxx in and out. 8 coins: USDC, USDT, USDG, USDGO, USDS, JupUSD, EURC, SOL. |
+| **Kamino Lend** | Maxx in and out. 12 coins: USDC, USDT, USDG, PYUSD, SOL, JitoSOL, mSOL, JupSOL, vSOL, hSOL, cbBTC, xBTC. |
+| **Jupiter** (swap) | Every swap in a maxx. A staking coin is bought and sold through Jupiter's swap. |
+| **Staking coins** | Maxx in and out. 11 coins: JitoSOL (Jito), mSOL (Marinade), JupSOL (Jupiter), INF (Infinity), hSOL (Helius), dSOL (Drift), bSOL (BlazeStake), BNSOL (Binance), bbSOL (BybitSOL), vSOL (The Vault), dfdvSOL (DeFi Development Corp). |
+| **Raydium** standard pools (AMM v4) | Maxx in and out. 3 pools on the list: SOL/USDC, SOL/USDT, stSOL/USDC. |
+| **Other staking coins** | Shown, with **Go to Jupiter** (a swap from SOL into the coin). 8 coins: hyloSOL (Hylo), PSOL (Phantom), BGSOL (Bitget), bonkSOL, JSOL (JPool), gtSOL (Gate Wrapped SOL), stSOL (Lido), MXSOL (Mexc). Jupiter's swap page does not name MXSOL, so MXSOL links to its CoinGecko page. |
+| **Orca** | Shown. 27 pools: 26 with **Go to Orca**, 1 with **Go to GeckoTerminal**. |
+| **Meteora** | Shown, with **Go to Meteora**. 21 pools. |
+| **Raydium CLMM** | Shown, with **Go to Raydium**. 9 pools. |
+| **PancakeSwap v3** | Shown, with **Go to PancakeSwap**. 5 pools. |
+| **Byreal**, **PumpSwap** | Shown, with **Go to GeckoTerminal**. 2 Byreal pools, 1 PumpSwap pool. |
+| More lending and staking places from DefiLlama | Shown. 15 rows. 10 are more Kamino Lend and Jupiter Lend markets. The others are Onre, Jagpool Staked Sol, Stkesol By Sol Strategies, Sentora Curator and Phase Delegation. Each row links to its own app, or to DefiLlama when yield0r has no checked app link. |
+
+The pool counts change during the day, because yield0r lists only pools over $100,000.
+
+### What yield0r does on Solana
+
+- **It reads mainnet.** A Solana RPC on the server gives the SOL and token balances of a wallet.
+  This includes Token and Token-2022 coins. The public APIs of Jupiter Lend and Kamino give its
+  deposits there.
+- **It builds real transactions.** A maxx is one version 0 transaction if it fits in 1,232 bytes.
+  If not, it is two or three. Address lookup tables make the transactions smaller.
+- **It tests every plan on mainnet** with Solana's simulation before it shows the plan. If the
+  test fails, the plan shows the cause in one sentence. You cannot sign it.
+- **It guards each transaction.** Each instruction must call a program on a short allowlist. The
+  wallet must be the only signer and the fee payer. yield0r refuses a token transfer or an approval.
+  0.02 SOL always stays in the wallet for fees.
+- **Your wallet signs** all of the transactions of a maxx with one approval (`signAllTransactions`,
+  Wallet Standard). The server sends them in sequence. It tells you when each one lands, with a
+  Solscan link. The server never signs.
+- **Phones.** Some phone browsers have no wallet. There, use **Open in Phantom**, **Open in
+  Solflare** or **Open in Backpack**. yield0r then opens in the browser inside that wallet.
+
+How we checked it: on 10 Dec 2026, a run on the live site tested 195 routes on mainnet. 192
+passed: 95 in one transaction, 79 in two and 18 in three. The median cost was 0.05% of the
+amount. Nothing was signed or sent.
 
 ## Numbers and risk
 
-The track asks whether the numbers are right and the risk handled. What yield0r does about it:
+<p align="center">
+  <img src="docs/readme/squint.png" width="192" alt="A suspicious wojak who looks at a chart through a magnifying glass">
+  <br><i>a rate far above its 30 day mean? let me see your source</i>
+</p>
 
-- **Every rate names its source and time.** Lending rates come from the lender's own API, staking
-  rates from CoinGecko history or DefiLlama, pool rates from the exchange's own 24 hour fees.
-- **Unknown is never 0.** A missing number reads "Not measured" or "Not reported" and sorts last.
-- **Cross checked against the source.** On 9 Dec our fee yield for Raydium's SOL/USDC pool read
-  19.65% while Raydium's own page said 19.64%, in the same minute.
-- **Risk is worked out for every place** on the server: rewards share of the rate, a rate far
-  above its 30 day mean, money deposited, a stablecoin's lowest price, a staking coin's fall
-  against SOL, money in trading pools. A place with a danger level is never suggested, never in
-  Top yields and never the headline rate. The thresholds are yield0r's own (`docs/SPEC.md`).
-- **Prices that disagree are caught.** On 10 Dec GeckoTerminal priced dSOL at $68.05 while
-  Jupiter said $76.22 and a real swap gave $76.0. Jupiter now comes before GeckoTerminal, and a
-  plan's coin amounts always come from the swap quote itself.
+The track asks if the numbers are correct and if the risk is controlled. This is what yield0r does:
+
+- **Each rate shows its source and its time.** Lending rates come from the lender's own API.
+  Staking rates come from CoinGecko history or DefiLlama. Pool rates come from the fees of the
+  last 24 hours, from the exchange's own API.
+- **Unknown is never 0.** A missing number shows "Not measured" or "Not reported". It goes to the
+  bottom of the list.
+- **We compare with the source.** On 9 Dec, our fee yield for the Raydium SOL/USDC pool was
+  19.65%. In the same minute, Raydium's own page showed 19.64%.
+- **The server finds the risk of each place.** It looks at:
+  - the share of the rate that is rewards,
+  - a rate far above its 30 day mean,
+  - the money in the place,
+  - the lowest price of a stablecoin,
+  - the fall of a staking coin against SOL,
+  - the money in the trading pools of the coin.
+- **yield0r never offers a place with a danger flag.** That place is never a suggestion. It is not
+  in Top yields, and it is never the best rate. The limits are yield0r's own (`docs/SPEC.md`).
+- **yield0r finds prices that do not agree.** On 10 Dec, GeckoTerminal gave dSOL a price of
+  $68.05. Jupiter gave $76.22, and a real swap gave $76.0. So Jupiter now comes before
+  GeckoTerminal. The coin amounts in a plan always come from the swap quote.
 
 ## Limits
 
-- **No real wallet has signed a yield0r maxx yet.** Every maxx so far was built and test run on
-  mainnet, which signs and sends nothing. Connecting and signing are wired but untested with real money.
-- Pool rates are the whole pool's trading fees over its size, the figure the exchanges themselves
-  show. It is not what one position earns: a concentrated position earns only while the price is
-  in its range.
-- Not built: deposits into concentrated pools (Orca, Raydium CLMM, Meteora DLMM, which need a
-  price range), Kamino vaults, borrowing and leverage, claiming rewards, automatic rebalancing.
+<p align="center">
+  <img src="docs/readme/hardhat.png" width="192" alt="A wojak in a yellow hard hat with a wrench, next to a work barrier">
+  <br><i>concentrated pools: under construction</i>
+</p>
+
+yield0r cannot do these things yet:
+
+- Put money into concentrated pools (Orca, Raydium CLMM, Meteora DLMM). These need a price range.
+- Put money into Kamino vaults.
+- Borrow, or use leverage.
+- Claim rewards.
+- Rebalance automatically.
 
 ## Layout
 
-- `src/lib/server`: rates, prices, risk, wallets, pools. `src/lib/server/move`: the maxx engine.
-- `src/components`, `src/app`: the interface. `src/app/api`: the five JSON routes.
-- `docs/SPEC.md`: every rule, and what was checked against each source, with dates.
-- `docs/DESIGN.md`: the 1997 look, checked by `tools/lint-design.py`. `docs/POOL-MOVES.md`: Raydium pool maxxes.
-- `tools/pixels`: every picture, drawn by code.
+| Path | What is in it |
+|---|---|
+| `src/lib/server` | Rates, prices, risk, wallets, pools |
+| `src/lib/server/move` | The maxx engine |
+| `src/components`, `src/app` | The interface |
+| `src/app/api` | The JSON routes: yields, portfolio, lps, pool history, move plan, move send, move status |
+| `docs/SPEC.md` | Every rule, and what we checked against each source, with dates |
+| `docs/DESIGN.md` | The 1997 look. `tools/lint-design.py` checks it. |
+| `docs/POOL-MOVES.md` | Maxxes into and out of Raydium pools |
+| `tools/pixels` | Every picture, made by code. `tools/pixels/readme.py` makes the pictures in this README. |
 
-Rates change. A higher rate usually means more risk. This is not financial advice. yield0r is not
-responsible for losses. Do your own research.
+Rates can change at any time. yield0r is not responsible for any losses and does not give financial advice. Proceed with caution and do your own research.
