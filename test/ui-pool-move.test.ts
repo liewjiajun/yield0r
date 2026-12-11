@@ -141,9 +141,10 @@ describe('wallet and Where to?', () => {
     expect(t).toContain('Where to? Maxx your USDC (4.18%)');
     expect(t).toContain('All Lending Liquid staking Liquidity pool');
     expect(t).toContain('6 of 6 places');
-    // Short rows: the category word left the row; the tag sits under the name, the rate at the right.
-    expect(t).toContain('SOL/USDC pool on Raydium becomes SOL and USDC 24.46% fee yield Pick');
-    expect(t).toContain('Same kind of coin USDC on Jupiter Lend 6.12% Pick');
+    // Short rows: under All, the kind of place and the tag sit under the name, the rate at the right (owner, 11 Dec 2026).
+    expect(t).toContain('SOL/USDC pool on Raydium Liquidity pool becomes SOL and USDC 24.46% fee yield Pick');
+    expect(t).toContain('JitoSOL staking Liquid staking swaps to JitoSOL 7.21% Pick');
+    expect(t).toContain('Same kind of coin USDC on Jupiter Lend Lending 6.12% Pick');
     expect(t.indexOf('Same kind of coin')).toBeLessThan(t.indexOf('Changes what you hold'));
     expect(t).not.toMatch(/Higher risk|Caution|left out/);
   });

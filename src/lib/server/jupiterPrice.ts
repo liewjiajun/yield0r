@@ -35,4 +35,3 @@ export async function jupPrices(mints: string[]): Promise<Record<string, number>
   return out;
 }
 
-export const JUP_PRICE_ATTRIBUTION = { label: 'Prices for coins CoinGecko does not cover by Jupiter', url: 'https://jup.ag' };

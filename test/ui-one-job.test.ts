@@ -108,6 +108,19 @@ describe('Where to? puts like for like first', () => {
     expect(onlySame).not.toContain('Changes what you hold');
     expect(onlySame).not.toMatch(/Practice run|Liquid staking Lending/);
   });
+  it('with All, every row names its kind of place, and Take both coins out names none', () => {
+    const open = (h: Holding) => renderToStaticMarkup(createElement(WhereTo, { holding: h, venues: MOCK_VENUES, pools: MOCK_POOLS, onPick: () => undefined, onClose: () => undefined, inline: true }));
+    const kinds = (html: string) => [...html.matchAll(/<span class="wt-cat">([^<]*)<\/span>/g)].map((m) => m[1]);
+    const rows = (html: string) => (html.match(/<li class="wt-line">/g) ?? []).length;
+    const sol = open(solIdle);
+    expect(rows(sol)).toBeGreaterThan(1);
+    expect(kinds(sol).length).toBe(rows(sol));
+    expect(new Set(kinds(sol)).size).toBeGreaterThan(1);
+    for (const k of kinds(sol)) expect(['Lending', 'Liquid staking', 'Liquidity pool']).toContain(k);
+    const lp = open(MOCK_LP_HOLDING);
+    expect(lp).toContain('Take both coins out');
+    expect(kinds(lp).length).toBe(rows(lp) - 1);
+  });
 });
 
 describe('a holding has one main button', () => {

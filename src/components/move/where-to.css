@@ -100,6 +100,12 @@
   color: var(--green);
 }
 
+/* The kind of place, shown with the All chip */
+.wt-cat {
+  font-size: 16px;
+  line-height: 24px;
+}
+
 .wt-tag {
   margin-left: 0;
   font: 16px/24px var(--serif);

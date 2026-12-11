@@ -11,11 +11,11 @@ const STEPS: { sprite: SpriteName; head: string; text: string }[] = [
 
 /** The longer words for each step, inside the same fold. */
 const MORE = [
-  "If your coin sits in Jupiter Lend or Kamino Lend, it is withdrawn first. Coins idle in your wallet skip this.",
-  "When the better place takes a different coin of the same kind, Jupiter swaps it. You see the least you will get before you sign.",
-  "The coin goes into the new place. Your wallet asks you once, even when the maxx needs two transactions.",
-  "Before you see a plan, it is tested on Solana. A plan that fails the test is never offered for signing.",
-  "yield0r adds no fee of its own.",
+  "If your coin is in Jupiter Lend or Kamino Lend, yield0r takes it out first.",
+  "If the new place uses a different coin, Jupiter swaps your coin. The plan shows the minimum quantity that you get.",
+  "You approve one time in your wallet. A maxx can have 1, 2 or 3 transactions.",
+  "yield0r tests each plan on Solana before it shows the plan to you. You cannot sign a plan that fails the test.",
+  "yield0r does not take a fee.",
 ];
 
 /** One closed fold: the three steps and the longer words sit inside it, so the yields come sooner. */

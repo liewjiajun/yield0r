@@ -134,7 +134,7 @@ describe('quieter sections', () => {
     expect(how).not.toContain('<details class="fold how-fold" open');
     expect(how.indexOf('3. Put it in')).toBeGreaterThan(how.indexOf('<details'));
     expect(how.indexOf('More on yieldmaxxing')).toBeLessThan(how.indexOf('</details>'));
-    expect(text(how)).toContain('A plan that fails the test is never offered for signing.');
+    expect(text(how)).toContain('You cannot sign a plan that fails the test.');
     const build = renderToStaticMarkup(createElement(StillBuilding));
     expect(build).toContain('<details class="fold">');
     expect(text(build)).toContain('Kamino vaults');

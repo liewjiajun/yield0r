@@ -80,20 +80,23 @@ export function PlaceRow({ logos, name, sub, rate, onPick, label = "Pick" }: { l
   );
 }
 
-function Line({ p, onPick }: { p: Place; onPick: (p: Place) => void }) {
-  const sub = p.tag ? <span className="tag wt-tag">{p.tag}</span> : null;
+/** With the All chip, each row also names its kind of place. "Take both coins out" has none. */
+function Line({ p, onPick, showCat }: { p: Place; onPick: (p: Place) => void; showCat?: boolean }) {
+  const cat = showCat && p.cat !== "wallet" ? <span className="wt-cat">{CAT_WORD[p.cat]}</span> : null;
+  const tag = p.tag ? <span className="tag wt-tag">{p.tag}</span> : null;
+  const sub = cat || tag ? <>{cat}{tag}</> : null;
   return <PlaceRow logos={p.logos} name={p.name} sub={sub} rate={<Rate p={p} />} onPick={() => onPick(p)} />;
 }
 
 /** One group with its small heading. A group with no rows shows nothing at all, not even the heading. */
-function Group({ head, list, onPick }: { head?: string; list: Place[]; onPick: (p: Place) => void }) {
+function Group({ head, list, onPick, showCat }: { head?: string; list: Place[]; onPick: (p: Place) => void; showCat?: boolean }) {
   if (list.length === 0) return null;
   return (
     <>
       {head ? <h3 className="wt-group">{head}</h3> : null}
       <ul className="wt-list">
         {list.map((p) => (
-          <Line key={p.id} p={p} onPick={onPick} />
+          <Line key={p.id} p={p} onPick={onPick} showCat={showCat} />
         ))}
       </ul>
     </>
@@ -140,9 +143,9 @@ export function WhereTo({ holding, venues, pools, onPick, onClose, inline, sampl
         <p className="wt-none">{places.length === 0 ? `yield0r has no place to maxx ${holding.token.symbol} into yet.` : "No place matches. Try All or clear the search."}</p>
       ) : (
         <>
-          <Group list={shown.lead} onPick={onPick} />
-          <Group head="Same kind of coin" list={shown.same} onPick={onPick} />
-          <Group head="Changes what you hold" list={shown.change} onPick={onPick} />
+          <Group list={shown.lead} onPick={onPick} showCat={cat === ""} />
+          <Group head="Same kind of coin" list={shown.same} onPick={onPick} showCat={cat === ""} />
+          <Group head="Changes what you hold" list={shown.change} onPick={onPick} showCat={cat === ""} />
         </>
       )}
       {found.length > groupSize(shown) ? (

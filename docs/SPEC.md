@@ -49,8 +49,8 @@ with `x-cg-demo-api-key`. The key never reaches the browser.
 Credit: "Data by CoinGecko API" (link `https://www.coingecko.com/en/api`) as text directly under
 Top yields, All rates, Your wallet (when holdings show) and each pools table, in every load state.
 Pool tables add "Pool data by GeckoTerminal". The footer always lists the CoinGecko credit first.
-The credits list from `/api/yields` is, in order: CoinGecko, GeckoTerminal, "Prices for coins CoinGecko
-does not cover by Jupiter" (link `https://jup.ag`), DefiLlama, Jupiter Lend, Kamino Lend.
+The credits list from `/api/yields` is, in order: CoinGecko, GeckoTerminal, DefiLlama, Jupiter Lend,
+Kamino Lend. Jupiter's backup prices have no line of their own (owner decision, 11 Dec 2026).
 
 ### Price order (`getPricesUsd` in `src/lib/server/prices.ts`)
 1. CoinGecko `simple/price`, when the coin has a CoinGecko id and its price was updated in the last 6 hours.
