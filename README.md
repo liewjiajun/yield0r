@@ -42,8 +42,9 @@ yield0r does this work in one site:
 
 1. **It reads a wallet.** Paste any address, or connect Phantom, Solflare or Backpack. For each
    coin, yield0r shows its rate where it is now. It also shows what the wallet earns in one year.
-2. **It shows better places for the same kind of coin.** A stablecoin gets stablecoin places.
-   SOL and staking coins get SOL places. You get up to three better places for each coin.
+2. **It shows where a coin can go.** yield0r can suggest a place with a higher rate for a coin.
+   Press **Other places** to see the **Where to?** list for that coin. This list also has places
+   where a swap changes what you hold.
 3. **It builds the maxx.** yield0r takes the coin out, swaps it if necessary, and puts it in.
    This is one to three Solana transactions. yield0r tests them on mainnet first. Your wallet
    signs all of them with one approval.
@@ -172,7 +173,6 @@ yield0r shows a measured staking rate only if all three conditions are true:
 - The newest price of the coin is at most 48 hours older than the newest price of SOL.
 
 With no key, the `/onchain` calls go to GeckoTerminal's public API (`api.geckoterminal.com/api/v2`).
-GeckoTerminal is CoinGecko's own onchain API.
 
 **Staking rates on the live site, 11 Dec 2026, 19 staking coins:**
 
@@ -192,18 +192,11 @@ CoinGecko. It shows in every state, also during loading and after an error. All 
 "Pool data by GeckoTerminal". These are text links, as CoinGecko's attribution guide asks.
 yield0r does not show its own scores or labels as CoinGecko data.
 
-Other sources give what CoinGecko does not:
-
-- Jupiter Lend and Kamino Lend: their lending rates and deposit instructions.
-- DefiLlama: 30 day averages and more Solana places.
-- Orca, Raydium and Meteora: the fees of each pool in the last 24 hours.
-- Jupiter's price API: a price for a coin that has no fresh CoinGecko price.
-
 ## How Solana is used
 
 <p align="center">
   <img src="docs/readme/button.png" width="192" alt="A determined wojak who pushes a big red button">
-  <br><i>one approval. up to three transactions. zero tabs.</i>
+  <br><i>one approval needed to maxx. ezpz</i>
 </p>
 
 ### Protocols
@@ -263,8 +256,6 @@ The track asks if the numbers are correct and if the risk is controlled. This is
   last 24 hours, from the exchange's own API.
 - **Unknown is never 0.** A missing number shows "Not measured" or "Not reported". It goes to the
   bottom of the list.
-- **We compare with the source.** On 9 Dec, our fee yield for the Raydium SOL/USDC pool was
-  19.65%. In the same minute, Raydium's own page showed 19.64%.
 - **The server finds the risk of each place.** It looks at:
   - the share of the rate that is rewards,
   - a rate far above its 30 day mean,
@@ -274,9 +265,6 @@ The track asks if the numbers are correct and if the risk is controlled. This is
   - the money in the trading pools of the coin.
 - **yield0r never offers a place with a danger flag.** That place is never a suggestion. It is not
   in Top yields, and it is never the best rate. The limits are yield0r's own (`docs/SPEC.md`).
-- **yield0r finds prices that do not agree.** On 10 Dec, GeckoTerminal gave dSOL a price of
-  $68.05. Jupiter gave $76.22, and a real swap gave $76.0. So Jupiter now comes before
-  GeckoTerminal. The coin amounts in a plan always come from the swap quote.
 
 ## Limits
 
