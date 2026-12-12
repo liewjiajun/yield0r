@@ -113,11 +113,10 @@ the name; look up coins by mint, not by ticker. Sources are listed in `docs/LOGO
 Risk levels are not shown on screen (round 12). The server still works them out, and a place with a danger
 flag is still kept out of what the site offers.
 
-The wojak (`public/wojak/yielding.png`, 96 art pixels, `src/components/ui/Yielding.tsx`) shows in two places
-only: inside "How yieldmaxxing works" after the three steps, and on the done screen of a real maxx, above
-"Yieldmaxxed.". It only ever marks a finished maxx: never on a failure, a partial, a rejection, a wait that
-timed out or a practice run. 192px on a desktop, 96px at 720 wide and under, a 2px navy border, no motion.
-Its caption is real text: "ahhh im yieldinggggg".
+The three steps above Your wallet use the existing Wojaks at 96px, with a 2px navy border and no motion.
+The first two pictures come from the README. The third uses Yielding and its caption, "ahhh im yieldinggggg".
+In a maxx dialog, only a finished maxx shows that picture above "Yieldmaxxed.". It never appears on a failure,
+a partial, a rejection, a timeout or a practice run. The dialog keeps its 192px desktop and 96px phone sizes.
 
 ## Tooltips
 
@@ -155,13 +154,18 @@ Details or a tooltip.
   "Changes what you hold". Each group highest rate first, unknowns last; a group with no rows has no heading.
   A row is logos, name, the rate at the right, "Pick"; under the name only the tag.
 - A holding: its line, the best suggestion with one button ("Maxx it", or "Practice run" for a pasted
-  address), then one small "Other places" that opens "Where to?". Under $1 a year the gain is said as a rate
+  address), an optional Liquidity pool choice, then "Other places". Under $1 a year the gain is said as a rate
   gap. The tiny holdings note joins the status line; only a real warning about the wallet gets a yellow box.
+- A pool choice is a shortcut to a picked move, not a personal rate or a gain. Of actionable pairs containing
+  the held mint, show the highest known annualised gross fee yield from the last 24 hours. Put "Also on
+  liquidity pools" above a matching yellow suggestion row. Name the partial swap inside its outlined tag
+  before "Maxx it". No pool shares, unrelated pairs or weekly fallback here. "Other places" keeps its
+  full list even when there is no shortcut.
 - Top yields: two lists of three, Stables and SOL, side by side (stacked on a phone), with "Maxx here" on each
   row, and on the row of every movable place in All rates. With a wallet it opens "Maxx what?" (the holdings
   that can go there, same kind first) or, for exactly one, the plan itself. With no wallet it scrolls to the
   wallet box, focuses it and says "Connect or paste a wallet first. Then pick where to maxx."
-- "How yieldmaxxing works" is one closed fold. All rates has no filter for whether a row can be maxxed: the
+- "How yieldmaxxing works" is a heading. All three steps stay visible. Only "More on yieldmaxxing" folds. All rates has no filter for whether a row can be maxxed: the
   button or the link on each row says it.
 
 ## Where to?
@@ -224,8 +228,8 @@ a 24 hour headline, adds "Over the last 7 days it was X%." Nothing else about th
 
 ## Layout
 
-- Desktop: header (wordmark, one line of what it does, odometer), then **Your wallet**, the closed fold
-  "How yieldmaxxing works", **Top yields now**, **All rates**, the under construction strip,
+- Desktop: header (wordmark, one line of what it does, odometer), then **How yieldmaxxing works**,
+  **Your wallet**, **Top yields now**, **All rates**, the under construction strip,
   and the footer with the legal line, the maker credit and data credits.
 - Phone (390px wide): one column. Tables become two-line rows: name and rate on the first line,
   the rest under it. Nothing scrolls sideways except the marquee. Tap targets are 44px or taller.

@@ -1,49 +1,44 @@
-import { Sprite } from "@/components/ui/Sprite";
 import { Yielding } from "@/components/ui/Yielding";
-import type { SpriteName } from "@/lib/client/sprites";
 import "@/components/app/ux.css";
 
-const STEPS: { sprite: SpriteName; head: string; text: string }[] = [
-  { sprite: "step-out", head: "1. Take it out", text: "It leaves its current place, if lent out." },
-  { sprite: "step-swap", head: "2. Swap if needed", text: "Jupiter swaps to the right coin." },
-  { sprite: "step-in", head: "3. Put it in", text: "Your wallet signs once." },
-];
-
-/** The longer words for each step, inside the same fold. */
 const MORE = [
-  "If your coin is in Jupiter Lend or Kamino Lend, yield0r takes it out first.",
-  "If the new place uses a different coin, Jupiter swaps your coin. The plan shows the minimum quantity that you get.",
-  "You approve one time in your wallet. A maxx can have 1, 2 or 3 transactions.",
-  "yield0r tests each plan on Solana before it shows the plan to you. You cannot sign a plan that fails the test.",
-  "yield0r does not take a fee.",
+  "You can paste a wallet address for a practice run. You cannot approve a maxx with an address alone.",
+  "If you lent the coin, the plan takes it out first.",
+  "Some plans include a swap. A swap changes one coin into another. The plan shows the minimum amount you can get from the swap.",
+  "yield0r tests the plan on Solana. You cannot sign a plan that fails the test.",
+  "You approve the maxx once in your wallet. A maxx can include up to three transactions.",
+  "yield0r does not charge a fee. You pay network fees on Solana.",
 ];
 
-/** One closed fold: the three steps and the longer words sit inside it, so the yields come sooner. */
 export function HowItWorks() {
   return (
-    <section className="how" aria-label="How yieldmaxxing works">
+    <section className="how" aria-labelledby="how-heading">
+      <h2 className="section-h" id="how-heading">How yieldmaxxing works</h2>
+      <ol className="how-steps">
+        <li className="how-step">
+          <h3 className="how-h">1. Check your coins</h3>
+          {/* Use the original pixel art without resampling it for each device. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/wojak/tabs.png" width={96} height={96} alt="Wojak checks his coins on a computer" />
+          <p>Connect your wallet to see what each coin earns.</p>
+        </li>
+        <li className="how-step">
+          <h3 className="how-h">2. Choose a place</h3>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/wojak/squint.png" width={96} height={96} alt="Wojak compares rates with a magnifying glass" />
+          <p>Select Other places to compare rates for your coin.</p>
+        </li>
+        <li className="how-step">
+          <h3 className="how-h">3. Review the plan</h3>
+          <p>Check the amount and fees. Approve in your wallet.</p>
+          <Yielding />
+        </li>
+      </ol>
       <details className="fold how-fold">
-        <summary>
-          <span className="fold-label">How yieldmaxxing works</span>
-        </summary>
-        <ol className="how-steps">
-          {STEPS.map((s) => (
-            <li key={s.head} className="how-step">
-              <Sprite name={s.sprite} scale={4} label="" />
-              <div>
-                <h3 className="how-h">{s.head}</h3>
-                <p>{s.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <Yielding />
+        <summary><span className="fold-label">More on yieldmaxxing</span></summary>
         <div className="how-note">
-          <h3 className="how-h">More on yieldmaxxing</h3>
           <ul className="dots">
-            {MORE.map((x) => (
-              <li key={x}>{x}</li>
-            ))}
+            {MORE.map((x) => <li key={x}>{x}</li>)}
           </ul>
         </div>
       </details>

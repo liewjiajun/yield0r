@@ -5,6 +5,7 @@ import type { LpPool } from "@/lib/lp-types";
 import { categoryOf, hasDanger, lpFeeYield } from "@/components/rates/view";
 import { venueRow, type Category } from "@/components/rates/rows";
 import { walletCoin, type Destination } from "./move";
+import { halfAmount } from "./amount";
 
 export type PlaceCategory = Exclude<Category, "other"> | "wallet";
 
@@ -122,6 +123,27 @@ export function destinationsFor(h: Holding, venues: Venue[], pools: LpPool[]): P
     });
   }
   return { places: kept };
+}
+
+/** A shortcut to a picked move, never a personal rate. Only a direct pair can use a partial swap. */
+export function directPoolFor(h: Holding, pools: LpPool[]) {
+  if (!pools.length || h.lp || h.protocol === "raydium-lp") return null;
+  // Both sides need some of the movable amount, after keeping wallet SOL for fees.
+  const half = halfAmount(h);
+  if (!half || half === "0") return null;
+
+  // Use the same admission, ranking and tie breaks as Other places, but not its weekly fallback.
+  for (const { to } of destinationsFor(h, [], pools).places) {
+    if (to.kind !== "pool") continue;
+    const { tokenA, tokenB } = to.pool;
+    const a = h.token.mint === tokenA.mint;
+    const b = h.token.mint === tokenB.mint;
+    if (a === b) continue;
+    const fee = lpFeeYield(to.pool);
+    if (fee?.window !== "24h" || !finite(fee.pct)) continue;
+    return { pool: to.pool, other: a ? tokenB : tokenA, rate: fee.pct };
+  }
+  return null;
 }
 
 /** Every word of the search must appear in the name, the coins, the category or the tag. */

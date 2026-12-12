@@ -45,6 +45,7 @@ export function App() {
   const mode = connected ? "wallet" : watched ? "watch" : null;
   const { load: portfolio, reload } = usePortfolio(address);
   const venues = yields.state === "ok" ? yields.data.venues : [];
+  const poolRows = pools.state === "ok" ? pools.data.pools : [];
   const move = useMove(address, !connected, venues, connected ? w.signAllTransactions : undefined, reload);
 
   // The server knows no wallets, and Android Chrome has one from the very first client render. The
@@ -110,11 +111,14 @@ export function App() {
         }
       />
       <main id="main" className="main">
+        <HowItWorks />
         <WalletWindow
           address={address}
           mode={mode}
           load={portfolio}
           venues={venues}
+          pools={poolRows}
+          onPool={(h, pool) => move.aim({ kind: "pool", pool }, [h])}
           picker={<WalletPicker wallets={found} connecting={connecting} onConnect={connect} onPaste={setWatched} error={connectErr} />}
           onMove={move.open}
           onChoose={move.choose}
@@ -125,7 +129,6 @@ export function App() {
           canSign={connected !== null && w.signAllTransactions !== undefined}
           shared={yields.state === "ok" ? yields.data.warnings : []}
         />
-        <HowItWorks />
         <TopYields load={yields} onRetry={retry} onMoveHere={moveHere} />
         <RatesWindow load={yields} pools={pools} onRetry={retry} onMoveHere={moveHere} />
         <StillBuilding />
@@ -150,7 +153,7 @@ export function App() {
         <WhereTo
           holding={move.picking}
           venues={venues}
-          pools={pools.state === "ok" ? pools.data.pools : []}
+          pools={poolRows}
           poolsNote={pools.state === "loading" ? "Pools are still loading. They join this list when they arrive." : pools.state === "error" ? "The pool list could not be read, so no pools are listed." : null}
           error={move.pickError}
           onPick={(p) => move.pick(p.to)}

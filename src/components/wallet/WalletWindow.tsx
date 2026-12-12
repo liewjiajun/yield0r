@@ -10,11 +10,11 @@ import { ago, shortAddress } from "@/lib/client/format";
 import { TIP } from "@/lib/client/tips";
 import { isSmallNote, isSourceNote, otherCoins, smallNote, walletStatus, walletSummary } from "./view";
 import type { Load } from "@/lib/client/load";
-import { Holdings } from "./Holdings";
+import { Holdings, type PoolProps } from "./Holdings";
 
 export type WalletMode = "wallet" | "watch";
 
-interface Props {
+interface Props extends PoolProps {
   /** Null until a wallet connects or an address is pasted. */
   address: string | null;
   mode: WalletMode | null;
@@ -132,7 +132,10 @@ function WalletBody(p: Props & { load: Load<Portfolio> }) {
       <p className="wallet-sum">
         <Money text={walletSummary(pf)} />
       </p>
-      <Holdings portfolio={pf} venues={p.venues} onMove={p.onMove} onChoose={p.onChoose} busy={p.busy} canSign={p.canSign ?? p.mode === "wallet"} />
+      <Holdings
+        portfolio={pf} venues={p.venues} pools={p.pools} onPool={p.onPool}
+        onMove={p.onMove} onChoose={p.onChoose} busy={p.busy} canSign={p.canSign ?? p.mode === "wallet"}
+      />
       {own.length > 0 ? (
         <Well role="status" className="state warn">
           <p>Notes on this wallet:</p>

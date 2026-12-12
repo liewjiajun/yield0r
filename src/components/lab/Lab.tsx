@@ -30,7 +30,7 @@ export function Lab() {
   // "Other places" on any sample holding opens its "Where to?" in place.
   const [chosen, setChosen] = useState<{ state: string; h: Holding } | null>(null);
   // "Move here" on any sample row opens "Move what?" in place, or the wallet line when there is no wallet.
-  const [aimed, setAimed] = useState<{ state: string; to: Destination } | null>(null);
+  const [aimed, setAimed] = useState<{ state: string; to: Destination; holding?: Holding } | null>(null);
   // Times are shown in the visitor's clock, so the sample page draws only in the browser.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setReady(true), []);
@@ -74,11 +74,14 @@ export function Lab() {
         <main id="main" className="main">
           <TopYields load={s.yields} onMoveHere={moveHere} />
           <RatesWindow load={s.yields} pools={s.pools ? { state: "ok", data: { at: "2026-12-03T03:00:00Z", pools, warnings: [] } } : undefined} sample onMoveHere={moveHere} />
+          <HowItWorks />
           <WalletWindow
             address={s.wallet ? MOCK_WALLET : null}
             mode="wallet"
             load={s.wallet}
             venues={venues}
+            pools={pools}
+            onPool={(holding, pool) => setAimed({ state: id, to: { kind: "pool", pool }, holding })}
             picker={
               <WalletPicker
                 wallets={id === "nowallet" ? [] : [{ name: "Phantom", icon: "" }, { name: "Solflare", icon: "" }, { name: "Backpack", icon: "" }]}
@@ -110,12 +113,11 @@ export function Lab() {
             />
           ) : null}
           {!s.move && moveWhat ? (
-            <MoveWhat to={moveWhat} holdings={holdings ?? []} onPick={noop} onClose={() => setAimed(null)} inline sample />
+            <MoveWhat to={moveWhat} holdings={aimed?.state === id && aimed.holding ? [aimed.holding] : holdings ?? []} onPick={noop} onClose={() => setAimed(null)} inline sample />
           ) : null}
           {!s.move && !moveWhat && whereTo ? (
             <WhereTo holding={whereTo} venues={venues} pools={pools} onPick={noop} onClose={() => setChosen(null)} inline sample />
           ) : null}
-          <HowItWorks />
           <StillBuilding />
         </main>
         <Footer credits={MOCK_ATTRIBUTION} />

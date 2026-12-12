@@ -302,10 +302,15 @@ describe('footer', () => {
 
 describe('home page', () => {
   const app = readFileSync(new URL('../src/components/app/App.tsx', import.meta.url), 'utf8');
-  it('has no animation switch and keeps the order wallet, how it works, Top yields, All rates, still building', () => {
+  it('has no animation switch and keeps the order how it works, wallet, Top yields, All rates, still building', () => {
     expect(app).not.toMatch(/StopAnimations|Stop animations/);
     const at = (s: string) => app.indexOf(s);
-    const order = ['<WalletWindow', '<HowItWorks', '<TopYields', '<RatesWindow', '<StillBuilding', '<Footer'].map(at);
+    const lab = readFileSync(new URL('../src/components/lab/Lab.tsx', import.meta.url), 'utf8');
+    for (const source of [app, lab]) {
+      expect(source.match(/<HowItWorks\b/g)).toHaveLength(1);
+      expect(source).toMatch(/<HowItWorks \/>\s*<WalletWindow\b/);
+    }
+    const order = ['<HowItWorks', '<WalletWindow', '<TopYields', '<RatesWindow', '<StillBuilding', '<Footer'].map(at);
     expect(order.every((n) => n > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     const layout = readFileSync(new URL('../src/app/layout.tsx', import.meta.url), 'utf8');

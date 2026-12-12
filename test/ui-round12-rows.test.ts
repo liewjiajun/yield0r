@@ -139,10 +139,15 @@ describe('9. the wojak', () => {
     for (const s of LAB_STATES.filter((x) => x.move && x.move.phase.k !== 'done')) expect(count(dlg(s.id)), s.id).toBe(0);
     expect(count(dlg('done', true))).toBe(0);
   });
-  it('the explainer has it once, after the steps and before More on yieldmaxxing', () => {
+  it('the explainer shows it once in step three before More on yieldmaxxing', () => {
     const how = r(createElement(HowItWorks));
     expect(count(how)).toBe(1);
-    expect(how.indexOf('3. Put it in')).toBeLessThan(how.indexOf('class="yielding"'));
+    const third = how.indexOf('3. Review the plan');
+    expect(third).toBeGreaterThan(0);
+    const step = how.slice(third, how.indexOf('</li>', third));
+    expect(count(step)).toBe(1);
+    expect(step).toContain(YIELDING_CAPTION);
+    expect(how.indexOf('class="yielding"')).toBeLessThan(how.indexOf('<details'));
     expect(how.indexOf('class="yielding"')).toBeLessThan(how.indexOf('More on yieldmaxxing'));
   });
 });

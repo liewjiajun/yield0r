@@ -1252,30 +1252,35 @@ html[data-theme="light"] .theme-to-light {
   border-left: 2px solid var(--link);
 }
 
-/* How a move works */
+/* How yieldmaxxing works. Keep the instructions visible before the wallet. */
 .how {
   display: grid;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: -16px;
 }
 
+.how > .section-h,
 .how-fold > summary {
   width: fit-content;
+  max-width: 100%;
   padding: 0 8px;
   background: var(--navy);
 }
 
 .how-steps {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-  margin-top: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  list-style: none;
 }
 
 .how-step {
   display: grid;
-  grid-template-columns: 64px 1fr;
-  gap: 12px;
-  padding: 16px;
+  grid-template-columns: 100px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 8px;
+  padding: 8px;
   background: var(--deep);
   border: 2px solid;
   border-color: var(--shade) var(--white) var(--white) var(--shade);
@@ -1284,9 +1289,56 @@ html[data-theme="light"] .theme-to-light {
 }
 
 .how-h {
+  grid-column: 1 / -1;
   font: 400 22px/28px var(--pixel);
   color: var(--sun);
-  margin-bottom: 4px;
+}
+
+.how-step p {
+  grid-column: 2;
+  grid-row: 2;
+  text-wrap: pretty;
+  align-self: start;
+}
+
+.how-step .yielding {
+  display: contents;
+}
+
+.how-step img {
+  grid-column: 1;
+  grid-row: 2;
+  display: block;
+  width: 96px;
+  height: 96px;
+  box-sizing: content-box;
+  border: 2px solid var(--navy);
+  image-rendering: pixelated;
+}
+
+.how-step .yielding-cap {
+  grid-column: 1 / -1;
+  justify-self: center;
+  text-align: center;
+}
+
+/* On phones with room for one line of type beside the portrait, bring the wallet up. */
+@media (min-width: 384px) and (max-width: 720px) {
+  .how-step {
+    grid-template-rows: auto auto;
+    row-gap: 4px;
+  }
+
+  .how-step img {
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+
+  .how-h {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+  }
 }
 
 /* Small text never sits straight on the stars: it gets a navy block behind it, like bgcolor. */

@@ -3,6 +3,7 @@ import type { Portfolio, YieldsResponse } from "@/lib/types";
 import type { Load } from "@/lib/client/load";
 import type { Destination, MoveContext, MovePhase } from "@/lib/client/move";
 import { MOCK_VENUES, MOCK_WALLET, MOCK_YIELDS, MOCK_YIELDS_DOWN } from "@/lib/client/mock";
+import { MOCK_POOL } from "@/lib/client/mock-lp";
 import {
   MOCK_PLAN_FAILED, MOCK_PLAN_ONE, MOCK_PLAN_RESTAKE, MOCK_PLAN_TWO, MOCK_PORTFOLIO, MOCK_PORTFOLIO_BEST, MOCK_PORTFOLIO_EMPTY,
   MOCK_PORTFOLIO_RESTAKE, MOCK_RESTAKE_VENUES, MOCK_SIGNATURE, MOCK_YIELDS_RESTAKE,
@@ -44,6 +45,8 @@ function ctx(practice: boolean, two: boolean): MoveContext {
 }
 
 const full = { yields: ok(MOCK_YIELDS), wallet: ok(MOCK_PORTFOLIO) };
+// day.volumeFee from the same raydium-pool-info.json snapshot as MOCK_POOL. Keep the weekly sample too.
+const dailyPools = [{ ...MOCK_POOL, fee24hUsd: 5338.102519031424 }];
 
 // Restake: JitoSOL already staked moves to JupSOL, which measures higher. Mirrors a real simulated plan.
 const restakeById = new Map(MOCK_YIELDS_RESTAKE.venues.map((v) => [v.id, v]));
@@ -64,8 +67,8 @@ export const LAB_STATES: LabState[] = [
   { id: "nowallet", label: "No wallet", yields: ok(MOCK_YIELDS), wallet: null },
   { id: "walletload", label: "Reading wallet", yields: ok(MOCK_YIELDS), wallet: { state: "loading" } },
   { id: "empty", label: "Empty wallet", yields: ok(MOCK_YIELDS), wallet: ok(MOCK_PORTFOLIO_EMPTY) },
-  { id: "holdings", label: "Three holdings", ...full },
-  { id: "best", label: "Nothing better", yields: ok(MOCK_YIELDS), wallet: ok(MOCK_PORTFOLIO_BEST) },
+  { id: "holdings", label: "Three holdings", ...full, pools: dailyPools },
+  { id: "best", label: "Nothing better", yields: ok(MOCK_YIELDS), wallet: ok(MOCK_PORTFOLIO_BEST), pools: dailyPools },
   { id: "planning", label: "Planning", ...full, move: { phase: { k: "planning" }, ctx: ctx(false, false) } },
   { id: "plan1", label: "Plan, 1 transaction", ...full, move: { phase: { k: "plan", plan: MOCK_PLAN_ONE }, ctx: ctx(false, false) } },
   { id: "plan2", label: "Plan, 2 transactions", ...full, move: { phase: { k: "plan", plan: MOCK_PLAN_TWO }, ctx: ctx(false, true) } },

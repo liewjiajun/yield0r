@@ -127,14 +127,40 @@ describe('rates table', () => {
 });
 
 describe('quieter sections', () => {
-  it('keeps the how it works detail and the not yet list, folded', () => {
+  it('shows all three numbered instructions and their distinct pictures before the disclosure', () => {
     const how = renderToStaticMarkup(createElement(HowItWorks));
-    // One closed fold named "How yieldmaxxing works" holds the three steps and "More on yieldmaxxing".
-    expect(how).toContain('<details class="fold how-fold"><summary><span class="fold-label">How yieldmaxxing works</span>');
-    expect(how).not.toContain('<details class="fold how-fold" open');
-    expect(how.indexOf('3. Put it in')).toBeGreaterThan(how.indexOf('<details'));
-    expect(how.indexOf('More on yieldmaxxing')).toBeLessThan(how.indexOf('</details>'));
-    expect(text(how)).toContain('You cannot sign a plan that fails the test.');
+    const visible = how.slice(0, how.indexOf('<details'));
+    expect(visible).toContain('<h2 class="section-h" id="how-heading">How yieldmaxxing works</h2>');
+    expect(visible).not.toMatch(/<summary|<button|<a\b|\shidden\b|step-(out|swap|in)/);
+    expect(visible).toContain('</ol>');
+    const steps = [...visible.matchAll(/<li class="how-step">([\s\S]*?)<\/li>/g)].map((m) => m[1]);
+    const expected = [
+      ['1. Check your coins', 'Connect your wallet to see what each coin earns.', 'tabs'],
+      ['2. Choose a place', 'Select Other places to compare rates for your coin.', 'squint'],
+      ['3. Review the plan', 'Check the amount and fees. Approve in your wallet.', 'yielding'],
+    ];
+    expect(steps).toHaveLength(expected.length);
+    expected.forEach(([heading, instruction, art], i) => {
+      expect(steps[i]).toContain('<h3 class="how-h">' + heading + '</h3>');
+      expect(text(steps[i])).toContain(instruction);
+      expect(steps[i].match(/<img\b/g)).toHaveLength(1);
+      expect(steps[i]).toContain('src="/wojak/' + art + '.png"');
+    });
+    expect(how).not.toMatch(/Jupiter/i);
+  });
+
+  it('folds only the extra facts and keeps the not yet list folded', () => {
+    const how = renderToStaticMarkup(createElement(HowItWorks));
+    expect(how.match(/<details\b/g)).toHaveLength(1);
+    expect(how).toContain('<details class="fold how-fold"><summary><span class="fold-label">More on yieldmaxxing</span></summary>');
+    const more = how.slice(how.indexOf('</summary>'), how.indexOf('</details>'));
+    expect(more).not.toMatch(/<img\b|<ol\b/);
+    expect(more.match(/<li>/g)).toHaveLength(6);
+    for (const fact of ['practice run', 'cannot approve a maxx with an address alone', 'lent the coin',
+      'minimum amount', 'You cannot sign a plan that fails the test.', 'approve the maxx once',
+      'up to three transactions', 'does not charge a fee', 'network fees on Solana']) {
+      expect(text(more)).toContain(fact);
+    }
     const build = renderToStaticMarkup(createElement(StillBuilding));
     expect(build).toContain('<details class="fold">');
     expect(text(build)).toContain('Kamino vaults');

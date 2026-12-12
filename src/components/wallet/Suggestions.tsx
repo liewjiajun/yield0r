@@ -38,7 +38,7 @@ export function Suggestions({ holding, suggestions, byId, onMove, busy, canSign 
   if (!s) {
     return (
       <p className="sugg-none">
-        <Sprite name="ok" scale={2} label="" /> Nothing we list pays more for {holding.token.symbol} right now.
+        <Sprite name="ok" scale={2} label="" /> No higher lending or staking rate for {holding.token.symbol} right now.
       </p>
     );
   }

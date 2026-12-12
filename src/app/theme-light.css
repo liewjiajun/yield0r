@@ -225,21 +225,29 @@ html[data-theme="light"] .state.warn {
 /* How yieldmaxxing works: a window holding three white panels */
 html[data-theme="light"] .how {
   gap: 0;
+  margin: 0 0 -16px;
+  padding: 2px 4px 4px 2px;
+  border-color: var(--white) var(--coal) var(--coal) var(--white);
+}
+
+/* Draw the second edge inside the panel so it cannot widen the grid. */
+html[data-theme="light"] .how::after {
+  inset: 0;
+  border-color: transparent var(--shade) var(--shade) transparent;
+}
+
+html[data-theme="light"] .how > .section-h {
+  width: auto;
 }
 
 html[data-theme="light"] .how-fold > summary {
   width: auto;
-  padding: 0 16px;
+  padding: 0 8px;
   background: transparent;
 }
 
 html[data-theme="light"] .how-steps {
-  margin-top: 0;
-  padding: 16px;
-}
-
-html[data-theme="light"] .how .yielding {
-  margin: 0 16px 16px;
+  padding: 8px 8px 0;
 }
 
 html[data-theme="light"] .how .yielding-cap {
@@ -299,10 +307,6 @@ html[data-theme="light"] .tab-panel > :not(table):not(.well) {
 @media (max-width: 720px) {
   html[data-theme="light"] .counter {
     justify-items: stretch;
-  }
-
-  html[data-theme="light"] .how-steps {
-    padding: 12px;
   }
 
   html[data-theme="light"] .how-note {

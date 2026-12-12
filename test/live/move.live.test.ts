@@ -9,6 +9,7 @@ import { getConnection, withBackoff } from '../../src/lib/server/rpc';
 import { callJson, KAMINO_BASE, JUP_BASE } from '../../src/lib/server/move/http';
 import { jupLendPositionRaw } from '../../src/lib/server/move/jupiterLend';
 import { kaminoDepositWhole } from '../../src/lib/server/move/kamino';
+import { SOL_KEEP_LAMPORTS } from '../../src/lib/server/move/resolve';
 import { tokenBalanceRaw } from '../../src/lib/server/move/chain';
 
 const LIVE = process.env.LIVE === '1';
@@ -19,26 +20,44 @@ const leg = (protocol: MoveLeg['protocol'], sym: string, kamino?: MoveLeg['kamin
 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Wallets holding a coin: largest accounts when the RPC allows it, else owners in recent token balances. */
-async function holdersOf(mint: string, max = 40): Promise<string[]> {
+/** Limit transaction reads, pace public RPC calls and stop as soon as the caller has a match. */
+async function* recentTransactions(address: string, max: number) {
   const conn = getConnection();
-  const owners: string[] = [];
-  try {
-    const big = await withBackoff(() => conn.getTokenLargestAccounts(new PublicKey(mint)), 3, 2000);
-    const infos = await withBackoff(() => conn.getMultipleParsedAccounts(big.value.map((v) => v.address)));
-    for (const a of infos.value) {
-      const o = (a?.data as { parsed?: { info?: { owner?: string } } })?.parsed?.info?.owner;
-      if (o) owners.push(o);
-    }
-  } catch {
-    const sigs = await withBackoff(() => conn.getSignaturesForAddress(new PublicKey(mint), { limit: 100 }));
-    for (const s of sigs.filter((x) => !x.err).slice(0, max)) {
-      const tx = await withBackoff(() => conn.getTransaction(s.signature, { maxSupportedTransactionVersion: 0 }), 6).catch(() => null);
-      for (const b of tx?.meta?.postTokenBalances ?? []) if (b.mint === mint && b.owner && Number(b.uiTokenAmount.amount) > 0) owners.push(b.owner);
-      await sleep(250);
+  const sigs = await withBackoff(() => conn.getSignaturesForAddress(new PublicKey(address), { limit: 100 }));
+  for (const s of sigs.filter((x) => !x.err).slice(0, max)) {
+    await sleep(350);
+    const tx = await withBackoff(() => conn.getTransaction(s.signature, { maxSupportedTransactionVersion: 0 }), 3).catch(() => null);
+    if (tx?.meta && !tx.meta.err) yield tx;
+  }
+}
+
+/** Only use largest accounts as a head start for receipts, never as the entire search. */
+async function* holdersOf(mint: string, receipts = false) {
+  const conn = getConnection();
+  const seen = new Set<string>();
+  const fresh = (owner: string) => {
+    if (seen.has(owner)) return false;
+    seen.add(owner);
+    return PublicKey.isOnCurve(new PublicKey(owner).toBytes());
+  };
+  if (receipts) {
+    try {
+      const big = await withBackoff(() => conn.getTokenLargestAccounts(new PublicKey(mint)), 3, 2000);
+      const infos = await withBackoff(() => conn.getMultipleParsedAccounts(big.value.map((v) => v.address)));
+      for (const a of infos.value) {
+        const o = (a?.data as { parsed?: { info?: { owner?: string } } })?.parsed?.info?.owner;
+        if (o && fresh(o)) yield o;
+      }
+    } catch { /* Some RPCs disable largest accounts. Try recent balances below. */ }
+  }
+  let remaining = 24;
+  for await (const tx of recentTransactions(mint, 32)) {
+    for (const b of tx.meta?.postTokenBalances ?? []) {
+      if (b.mint !== mint || !b.owner || !(Number(b.uiTokenAmount.amount) > 0) || !fresh(b.owner)) continue;
+      yield b.owner;
+      if (--remaining === 0) return;
     }
   }
-  return [...new Set(owners)].filter((o) => PublicKey.isOnCurve(new PublicKey(o).toBytes()));
 }
 
 /** The Kamino main market's USDC reserve with the most supplied, from Kamino's API. */
@@ -56,28 +75,22 @@ async function kaminoDepositors(reserve: string): Promise<string[]> {
   const conn = getConnection();
   const found: { w: string; free: boolean }[] = [];
   const seen = new Set<string>();
-  let before: string | undefined;
-  for (let page = 0; page < 4 && !found.some((f) => f.free); page++) {
-    const sigs = await withBackoff(() => conn.getSignaturesForAddress(new PublicKey(reserve), { limit: 200, before }));
-    before = sigs.at(-1)?.signature;
-    for (const s of sigs.filter((x) => !x.err)) {
-      const tx = await withBackoff(() => conn.getTransaction(s.signature, { maxSupportedTransactionVersion: 0 }), 6).catch(() => null);
-      await sleep(150);
-      if (!(tx?.meta?.logMessages ?? []).some((l) => l.includes('DepositReserveLiquidityAndObligationCollateral'))) continue;
-      const payer = tx!.transaction.message.staticAccountKeys[0]?.toBase58();
-      if (!payer || seen.has(payer)) continue;
-      seen.add(payer);
-      const whole = await kaminoDepositWhole(payer, registry.kaminoMainMarket, reserve).catch(() => '0');
-      if (Number(whole) < 2) continue;
-      const loans = await callJson<{ obligationAddress: string }[]>(`${KAMINO_BASE}/kamino-market/${registry.kaminoMainMarket}/users/${payer}/obligations`);
-      let free = true;
-      for (const o of loans) {
-        const l = await callJson<{ loanInfo?: { debt?: { borrows?: unknown[] } } }>(`${KAMINO_BASE}/klend/loans/${o.obligationAddress}`);
-        if ((l.loanInfo?.debt?.borrows ?? []).length > 0) free = false;
-      }
-      found.push({ w: payer, free });
-      if (free) break;
+  for await (const tx of recentTransactions(reserve, 48)) {
+    if (!(tx.meta?.logMessages ?? []).some((l) => l.includes('DepositReserveLiquidityAndObligationCollateral'))) continue;
+    const payer = tx.transaction.message.staticAccountKeys[0]?.toBase58();
+    if (!payer || seen.has(payer) || !PublicKey.isOnCurve(new PublicKey(payer).toBytes())) continue;
+    seen.add(payer);
+    if (await withBackoff(() => conn.getBalance(new PublicKey(payer))) < 5_000_000) continue;
+    const whole = await kaminoDepositWhole(payer, registry.kaminoMainMarket, reserve).catch(() => '0');
+    if (!(Number(whole) >= 5)) continue;
+    const loans = await callJson<{ obligationAddress: string }[]>(`${KAMINO_BASE}/kamino-market/${registry.kaminoMainMarket}/users/${payer}/obligations`);
+    let free = true;
+    for (const o of loans) {
+      const l = await callJson<{ loanInfo?: { debt?: { borrows?: unknown[] } } }>(`${KAMINO_BASE}/klend/loans/${o.obligationAddress}`);
+      if ((l.loanInfo?.debt?.borrows ?? []).length > 0) free = false;
     }
+    found.push({ w: payer, free });
+    if (free) break;
   }
   return found.sort((a, b) => Number(b.free) - Number(a.free)).map((f) => f.w);
 }
@@ -101,21 +114,31 @@ describe.skipIf(!LIVE)('live moves on mainnet (simulation only)', () => {
     const vaults = await callJson<{ address: string; assetAddress: string }[]>(`${JUP_BASE}/lend/v1/earn/tokens`);
     const jlUsdc = vaults.find((t) => t.assetAddress === tok('USDC').mint)!.address;
     const conn = getConnection();
-    for (const h of await holdersOf(jlUsdc)) {
-      const key = new PublicKey(h);
-      const [pos, sol, usdc] = await Promise.all([
-        jupLendPositionRaw(h, tok('USDC').mint),
-        withBackoff(() => conn.getBalance(key)),
-        tokenBalanceRaw(conn, key, tok('USDC').mint),
-      ]);
-      console.log('candidate', h, 'jlUSDC', pos.toString(), 'SOL', sol / 1e9, 'USDC', usdc.toString());
-      if (!ctx.jl && pos >= BigInt(20_000_000) && sol >= 5_000_000) ctx.jl = h;
-      // Kamino opens accounts on a first deposit and locks about 0.023 SOL in them, so that path needs a wallet with more SOL.
-      if (!ctx.jlRoomy && pos >= BigInt(20_000_000) && sol >= 28_000_000) ctx.jlRoomy = h;
-      if (!ctx.walletUsdc && usdc >= BigInt(1_000_000) && sol >= 5_000_000) ctx.walletUsdc = h;
-      if (!ctx.walletSol && sol >= 25_000_000) ctx.walletSol = h;
-      if (ctx.jl && ctx.jlRoomy && ctx.walletUsdc && ctx.walletSol) break;
+    const usdc = tok('USDC').mint;
+    for await (const h of holdersOf(jlUsdc, true)) {
       await sleep(300);
+      const sol = await withBackoff(() => conn.getBalance(new PublicKey(h)));
+      if (sol < (ctx.jl ? 28_000_000 : 5_000_000)) continue;
+      const pos = await jupLendPositionRaw(h, usdc);
+      if (pos < BigInt(20_000_000)) continue;
+      ctx.jl ??= h;
+      // Kamino locks about 0.023 SOL on first deposit.
+      if (sol >= 28_000_000) { ctx.jlRoomy = h; break; }
+    }
+    for await (const h of holdersOf(usdc)) {
+      await sleep(300);
+      const key = new PublicKey(h);
+      if (await withBackoff(() => conn.getBalance(key)) < 5_000_000) continue;
+      if (await tokenBalanceRaw(conn, key, usdc) >= BigInt(1_000_000)) { ctx.walletUsdc = h; break; }
+    }
+    // Recent wrapped SOL activity gives us payers. Check native SOL, not their wrapped balance.
+    const payers = new Set<string>();
+    for await (const tx of recentTransactions(tok('SOL').mint, 20)) {
+      const payer = tx.transaction.message.staticAccountKeys[0];
+      if (!payer || payers.has(payer.toBase58()) || !PublicKey.isOnCurve(payer.toBytes())) continue;
+      payers.add(payer.toBase58());
+      const sol = await withBackoff(() => conn.getBalance(payer));
+      if (BigInt(sol) >= BigInt(10_000_000) + SOL_KEEP_LAMPORTS) { ctx.walletSol = payer.toBase58(); break; }
     }
     ctx.reserve = await kaminoUsdcReserve();
     ctx.kam = (await kaminoDepositors(ctx.reserve))[0];

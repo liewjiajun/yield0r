@@ -13,6 +13,38 @@
   line-height: 24px;
 }
 
+/* Keep the pool choice on the same paper row as the suggestion. */
+.wallet-pool-label {
+  margin: 8px 0 4px;
+  font: 400 22px/28px var(--pixel);
+}
+
+.wallet-pool .tip-word {
+  /* Centre a full tap target on the existing 28px line. */
+  min-height: 44px;
+  margin-block: -8px;
+}
+
+@media (max-width: 720px) {
+  .wallet-fee {
+    display: block;
+  }
+
+  .wallet-fee > [aria-hidden] {
+    display: none;
+  }
+
+  .wallet-pool .sugg-text {
+    text-wrap: balance;
+  }
+}
+
+@media (max-width: 360px) {
+  .wallet-pool .sugg-swap {
+    margin-left: 0;
+  }
+}
+
 /* Wallet picker: with no wallet in the browser the paste box comes first */
 .picker-none {
   font-size: 16px;
